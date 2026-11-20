@@ -1,42 +1,35 @@
 import type { FileSaver } from '../../core';
-import { EntityContext, useEntityLinks, type ElementRuntime } from '../../elements';
+import type { ElementRuntime } from '../../elements';
 import { t } from '../../i18n';
-import { Button, Dialog, Segmented } from '../../ui';
-import { ExportScene } from './ExportScene';
-import type { ExportSource, ExportScope } from './plan';
+import { Button, Segmented } from '../../ui';
+import { ExportStaging } from './ExportStaging';
+import type { ExportScope, ExportSource } from './plan';
 import { usePngExport } from './usePngExport';
 import styles from './Export.module.css';
 
-export function PngExportDialog({
+export function PngExportPanel({
   source,
   runtime,
   save,
   title,
-  onClose,
+  scopeOptions,
 }: {
   readonly source: ExportSource;
   readonly runtime: ElementRuntime;
   readonly save: FileSaver;
   readonly title: string;
-  readonly onClose: () => void;
+  readonly scopeOptions: readonly { readonly value: ExportScope; readonly label: string }[];
 }) {
   const state = usePngExport(source, runtime, save, title);
-  const entities = useEntityLinks();
-  const hasSelection = source.selection.size > 0 || source.connectionSelection.size > 0;
   return (
-    <Dialog title={t('export.title')} closeLabel={t('common.close')} onClose={onClose}>
+    <>
       <div className={styles.form} aria-busy={state.busy}>
         <fieldset className={styles.form} disabled={state.busy}>
           <Segmented<ExportScope>
             label={t('export.scope')}
             value={state.scope}
             onChange={state.setScope}
-            options={[
-              { value: 'board', label: t('export.board') },
-              ...(hasSelection
-                ? [{ value: 'selection' as const, label: t('export.selection') }]
-                : []),
-            ]}
+            options={scopeOptions}
           />
           <Segmented
             label={t('export.scale')}
@@ -85,18 +78,7 @@ export function PngExportDialog({
           {state.busy ? t('export.busy') : t('export.save')}
         </Button>
       </div>
-      {state.job !== null && (
-        <EntityContext.Provider
-          value={entities === null ? null : { ...entities, assets: state.job.tracker.assets }}
-        >
-          <ExportScene
-            plan={state.job.plan}
-            runtime={state.job.runtime}
-            transparent={state.transparent}
-            sceneRef={state.sceneRef}
-          />
-        </EntityContext.Provider>
-      )}
-    </Dialog>
+      <ExportStaging job={state.job} transparent={state.transparent} sceneRef={state.sceneRef} />
+    </>
   );
 }

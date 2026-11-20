@@ -1,0 +1,58 @@
+import { useState } from 'react';
+import type { FileSaver } from '../../core';
+import type { ElementRuntime } from '../../elements';
+import { t } from '../../i18n';
+import { Dialog, Segmented } from '../../ui';
+import { PdfExportPanel } from './PdfExportPanel';
+import { PngExportPanel } from './PngExportPanel';
+import type { ExportScope, ExportSource } from './plan';
+import type { PdfBoards } from './usePdfExport';
+import styles from './Export.module.css';
+
+type ExportFormat = 'png' | 'pdf';
+
+const NO_BOARDS: PdfBoards = { id: null, read: null };
+
+export function ExportDialog({
+  source,
+  runtime,
+  save,
+  title,
+  boards = NO_BOARDS,
+  onClose,
+}: {
+  readonly source: ExportSource;
+  readonly runtime: ElementRuntime;
+  readonly save: FileSaver;
+  readonly title: string;
+  readonly boards?: PdfBoards;
+  readonly onClose: () => void;
+}) {
+  const [format, setFormat] = useState<ExportFormat>('png');
+  const hasSelection = source.selection.size > 0 || source.connectionSelection.size > 0;
+  const scopeOptions: { value: ExportScope; label: string }[] = [
+    { value: 'board', label: t('export.board') },
+    ...(hasSelection ? [{ value: 'selection' as const, label: t('export.selection') }] : []),
+  ];
+  const panel = { source, runtime, save, title, scopeOptions };
+  return (
+    <Dialog title={t('export.title')} closeLabel={t('common.close')} onClose={onClose}>
+      <div className={styles.form}>
+        <Segmented<ExportFormat>
+          label={t('export.format')}
+          value={format}
+          onChange={setFormat}
+          options={[
+            { value: 'png', label: t('export.png') },
+            { value: 'pdf', label: t('export.pdf.label') },
+          ]}
+        />
+        {format === 'png' ? (
+          <PngExportPanel {...panel} />
+        ) : (
+          <PdfExportPanel {...panel} boards={boards} />
+        )}
+      </div>
+    </Dialog>
+  );
+}

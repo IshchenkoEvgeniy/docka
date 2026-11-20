@@ -10,6 +10,7 @@ import type { ProjectActions } from './projectActions';
 import type { FocusFeed } from './focusFeed';
 import type { ProjectUi } from './projectUi';
 import { createLinkedBoardPreview } from './linkedBoardPreview';
+import { createBoardReader } from './boardReader';
 import type { PreviewSource } from './BoardPreview';
 
 interface HostParts {
@@ -47,18 +48,27 @@ function projectWindows(ui: ProjectUi, currentId: BoardId, workspace: Workspace)
   };
 }
 
+/** Другие доски проекта: превью на карточках и чтение для вложенных досок в PDF. */
+function useOtherBoards(source: PreviewSource) {
+  return useMemo(
+    () => ({
+      BoardPreview: createLinkedBoardPreview(source),
+      readBoard: createBoardReader(source.project),
+    }),
+    [source],
+  );
+}
+
 /** Что доска получает от проекта: файлы, доски, сущности, «Поделиться», «На доску». */
 export function useProjectHost(parts: HostParts): BoardHost {
   const { assets, directory, workspace, actions, currentId, session, renameBoard, openAsset } =
     parts;
   const { tags, ui, focus } = parts;
-  const BoardPreview = useMemo(
-    () => createLinkedBoardPreview(parts.previewSource),
-    [parts.previewSource],
-  );
+  const { BoardPreview, readBoard } = useOtherBoards(parts.previewSource);
   return useMemo<BoardHost>(
     () => ({
       BoardPreview,
+      readBoard,
       assets,
       boards: directory,
       openBoard: workspace.openBoard,
@@ -94,6 +104,7 @@ export function useProjectHost(parts: HostParts): BoardHost {
       ui,
       focus,
       BoardPreview,
+      readBoard,
     ],
   );
 }

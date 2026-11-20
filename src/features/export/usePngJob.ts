@@ -1,27 +1,11 @@
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useRef, useState, type RefObject } from 'react';
 import type { FileSaver } from '../../core';
 import type { ElementRuntime } from '../../elements';
 import { t } from '../../i18n';
-import { trackExportAssets } from './assets';
-import { capturePng, nextFrame } from './capture';
+import { capturePng } from './capture';
+import { makeExportJob, useMounted, waitForScene, type ExportJob } from './exportJob';
 import { exportFileName, type ExportPlan } from './plan';
 
-function useMounted() {
-  const active = useRef(true);
-  useEffect(() => {
-    active.current = true;
-    return () => {
-      active.current = false;
-    };
-  }, []);
-  return (): boolean => active.current;
-}
-
-function makeJob(plan: ExportPlan, runtime: ElementRuntime) {
-  const tracker = trackExportAssets(runtime.assets);
-  return { plan, tracker, runtime: { ...runtime, assets: tracker.assets } };
-}
-type ExportJob = ReturnType<typeof makeJob>;
 interface JobState {
   readonly busy: boolean;
   readonly error: string | null;
@@ -38,12 +22,7 @@ async function performExport(
   title: string,
   isActive: () => boolean,
 ): Promise<boolean> {
-  await nextFrame();
-  await nextFrame();
-  await work.tracker.wait();
-  await nextFrame();
-  await work.tracker.wait();
-  await nextFrame();
+  await waitForScene(work);
   const node = nodeRef.current;
   if (!isActive() || node === null) return false;
   const bytes = await capturePng(node, work.plan, scale);
@@ -64,7 +43,7 @@ export function usePngJob(runtime: ElementRuntime, save: FileSaver, title: strin
   const run = async (plan: ExportPlan, scale: number): Promise<void> => {
     if (running.current) return;
     running.current = true;
-    const work = makeJob(plan, runtime);
+    const work = makeExportJob(plan, runtime);
     setState({ busy: true, error: null, saved: false, job: work });
     try {
       const saved = await performExport(work, sceneRef, scale, save, title, isActive);

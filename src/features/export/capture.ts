@@ -1,4 +1,4 @@
-import { boundsOf } from '../../canvas';
+import { boundsOf, type Rect } from '../../canvas';
 import { t } from '../../i18n';
 import { exportFits, paddedBounds, type ExportPlan } from './plan';
 import { waitForPreviews } from './waitForPreview';
@@ -10,8 +10,15 @@ export const nextFrame = (): Promise<void> =>
     }),
   );
 
+async function settleScene(node: HTMLElement): Promise<void> {
+  await document.fonts.ready;
+  await waitForPreviews(node);
+  await nextFrame();
+  await Promise.all([...node.querySelectorAll('img')].map((img) => img.decode()));
+}
+
 /** Реальная высота текста и ширина подписей могут отличаться от сохранённых размеров. */
-function fitScene(node: HTMLElement, plan: ExportPlan, scale: number) {
+function measureScene(node: HTMLElement, plan: ExportPlan): Rect {
   const origin = node.getBoundingClientRect();
   const measured = [...node.querySelectorAll('[data-export-bounds]')].map((child) => {
     const box = child.getBoundingClientRect();
@@ -23,15 +30,36 @@ function fitScene(node: HTMLElement, plan: ExportPlan, scale: number) {
     };
   });
   const bounds = boundsOf(measured);
-  const framed =
-    bounds === null ? plan.bounds : (boundsOf([plan.bounds, paddedBounds(bounds)]) ?? plan.bounds);
-  if (!exportFits(framed, scale)) throw new Error(t('export.tooLarge'));
+  return bounds === null
+    ? plan.bounds
+    : (boundsOf([plan.bounds, paddedBounds(bounds)]) ?? plan.bounds);
+}
+
+/** Сцена показывает ровно эту часть доски. */
+function showRegion(node: HTMLElement, region: Rect): void {
   const world = node.querySelector<HTMLElement>('[data-export-world]');
   if (world !== null)
-    world.style.transform = `translate(${String(-framed.x)}px, ${String(-framed.y)}px)`;
-  node.style.width = `${String(framed.width)}px`;
-  node.style.height = `${String(framed.height)}px`;
-  return framed;
+    world.style.transform = `translate(${String(-region.x)}px, ${String(-region.y)}px)`;
+  node.style.width = `${String(region.width)}px`;
+  node.style.height = `${String(region.height)}px`;
+}
+
+function renderOptions(region: Rect, pixelRatio: number) {
+  return {
+    width: region.width,
+    height: region.height,
+    pixelRatio,
+    skipAutoScale: true,
+    fontEmbedCSS: '',
+    // Системный шрифт уже установлен; сеть и внешние iframe в снимке не нужны.
+    filter: (child: HTMLElement) => !(child instanceof HTMLIFrameElement),
+  };
+}
+
+/** Границы содержимого после загрузки шрифтов, превью и картинок. */
+export async function sceneBounds(node: HTMLElement, plan: ExportPlan): Promise<Rect> {
+  await settleScene(node);
+  return measureScene(node, plan);
 }
 
 export async function capturePng(
@@ -39,21 +67,37 @@ export async function capturePng(
   plan: ExportPlan,
   scale: number,
 ): Promise<Uint8Array> {
-  await document.fonts.ready;
-  await waitForPreviews(node);
-  await nextFrame();
-  await Promise.all([...node.querySelectorAll('img')].map((img) => img.decode()));
-  const bounds = fitScene(node, plan, scale);
+  const bounds = await sceneBounds(node, plan);
+  if (!exportFits(bounds, scale)) throw new Error(t('export.tooLarge'));
+  showRegion(node, bounds);
   const { toBlob } = await import('html-to-image');
-  const blob = await toBlob(node, {
-    width: bounds.width,
-    height: bounds.height,
-    pixelRatio: scale,
-    skipAutoScale: true,
-    fontEmbedCSS: '',
-    // Системный шрифт уже установлен; сеть и внешние iframe в PNG не нужны.
-    filter: (child) => !(child instanceof HTMLIFrameElement),
-  });
+  const blob = await toBlob(node, renderOptions(bounds, scale));
   if (blob === null || blob.size === 0) throw new Error(t('export.failed'));
   return new Uint8Array(await blob.arrayBuffer());
+}
+
+export interface JpegShot {
+  readonly bytes: Uint8Array;
+  readonly width: number;
+  readonly height: number;
+}
+
+/** Снимок части сцены для страницы PDF; сцена уже подготовлена `sceneBounds`. */
+export async function captureJpeg(
+  node: HTMLElement,
+  region: Rect,
+  pixelRatio: number,
+): Promise<JpegShot> {
+  showRegion(node, region);
+  const { toCanvas } = await import('html-to-image');
+  const canvas = await toCanvas(node, renderOptions(region, pixelRatio));
+  const blob = await new Promise<Blob | null>((resolve) => {
+    canvas.toBlob(resolve, 'image/jpeg', 0.92);
+  });
+  if (blob === null || blob.size === 0) throw new Error(t('export.pdf.failed'));
+  return {
+    bytes: new Uint8Array(await blob.arrayBuffer()),
+    width: canvas.width,
+    height: canvas.height,
+  };
 }

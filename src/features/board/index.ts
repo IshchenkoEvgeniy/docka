@@ -6,3 +6,4 @@ export type { BoardEntities, BoardFeed } from './host';
 export { PLACE_MIME, serializePayload } from './clipboard';
 export type { ClipboardPayload } from './clipboard';
 export { entityPayload } from './references';
+export { readBoardContent } from './readBoard';

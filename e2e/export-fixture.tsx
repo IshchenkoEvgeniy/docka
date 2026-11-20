@@ -17,7 +17,7 @@ import {
   textOf,
 } from '../src/data';
 import { EntityContext, definitionFor, elementTypes, type ElementRuntime } from '../src/elements';
-import { PngExportDialog } from '../src/features/export';
+import { ExportDialog, type BoardContent } from '../src/features/export';
 import { downloadFile } from '../src/platform';
 import '../src/ui/global.css';
 import '../src/ui/tokens.css';
@@ -102,6 +102,27 @@ executeBoardCommand(
 );
 const connections = createBoardConnectionsStore(doc);
 const ignore = (): void => undefined;
+const nestedDoc = new Y.Doc();
+const nestedCreated = executeBoardCommand(
+  nestedDoc,
+  BoardIdSchema.parse('nested-fixture'),
+  {
+    kind: 'createElement',
+    type: 'note',
+    parentId: null,
+    placement: { x: 0, y: 0, width: 280, height: 120 },
+    data: {},
+    richText: plainToRichText('Заметка вложенной доски'),
+  },
+  environment,
+);
+if (!nestedCreated.ok) throw new Error(nestedCreated.error);
+const nested: BoardContent = {
+  elements: createBoardElementsStore(nestedDoc).getSnapshot(),
+  connections: new Map(),
+  textOf: (id) => textOf(nestedDoc, id),
+  release: () => Promise.resolve(),
+};
 const runtime: ElementRuntime = {
   textOf: (id) => textOf(doc, id),
   ensureText: () => null,
@@ -159,10 +180,14 @@ createRoot(root).render(
       tags: { subscribe: () => ignore, getSnapshot: () => tags },
     }}
   >
-    <PngExportDialog
+    <ExportDialog
       title={title}
       runtime={runtime}
       save={downloadFile}
+      boards={{
+        id: boardId,
+        read: (id) => Promise.resolve(id === 'nested-fixture' ? nested : null),
+      }}
       onClose={ignore}
       source={{
         elements: elements.getSnapshot(),

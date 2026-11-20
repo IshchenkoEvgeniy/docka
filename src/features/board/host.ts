@@ -5,6 +5,7 @@ import type { BoardDirectory, LinkedBoardPreviewProps } from '../../elements';
 import type { ProjectTags } from '../tags';
 import type { SharedItem } from '../workspace';
 import type { ClipboardPayload } from './clipboard';
+import type { BoardReader } from '../export';
 
 /** Поступающее на доску извне (общий вид для «Поделиться» и «На доску» из библиотеки). */
 export interface BoardFeed<T> {
@@ -63,6 +64,8 @@ export interface BoardHost {
   } | null;
   /** Полученное через «Поделиться»: открытая доска забирает его себе. */
   readonly inbox: BoardFeed<SharedItem> | null;
+  /** Другая доска проекта (вложенные доски в PDF); null — без проекта. */
+  readonly readBoard: BoardReader | null;
 }
 
 export const NO_HOST: BoardHost = {
@@ -87,4 +90,5 @@ export const NO_HOST: BoardHost = {
   openTagManager: () => undefined,
   editBoardTags: () => undefined,
   inbox: null,
+  readBoard: null,
 };

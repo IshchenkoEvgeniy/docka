@@ -49,7 +49,7 @@ test('PNG всех типов карточек: масштаб 1–3×, темы
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/e2e/export-fixture.html');
-  await expect(page.getByRole('dialog', { name: 'Экспорт в PNG' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Экспорт' })).toBeVisible();
   const one = await exportedPng(page);
   await writeFile(testInfo.outputPath('all-elements.png'), Buffer.from(one.base64, 'base64'));
   await page.screenshot({ path: testInfo.outputPath('export-dialog.png') });
@@ -77,6 +77,73 @@ test('PNG всех типов карточек: масштаб 1–3×, темы
   expect(errors).toEqual([]);
 });
 
+async function exportedPdf(page: Page) {
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Сохранить PDF…' }).click();
+  const result = await download;
+  expect(result.suggestedFilename()).toBe('Все элементы.pdf');
+  const bytes = await readFile(await result.path());
+  const text = bytes.toString('latin1');
+  expect(text.startsWith('%PDF-1.4')).toBe(true);
+  const sizes = [...text.matchAll(/\/MediaBox \[0 0 ([\d.]+) ([\d.]+)\]/g)].map((match) => [
+    Number(match[1]),
+    Number(match[2]),
+  ]);
+  const jpegs: string[] = [];
+  for (let at = text.indexOf('/DCTDecode'); at >= 0; at = text.indexOf('/DCTDecode', at + 1)) {
+    const start = text.indexOf('stream\n', at) + 'stream\n'.length;
+    const end = text.indexOf('\nendstream', start);
+    jpegs.push(bytes.subarray(start, end).toString('base64'));
+  }
+  return { count: Number(/\/Count (\d+)/.exec(text)?.[1]), sizes, jpegs };
+}
+
+/** Красные (картинка-маркер) и тёмные (текст) пиксели страницы PDF. */
+async function jpegColors(page: Page, base64: string) {
+  return page.evaluate(async (encoded) => {
+    const image = new Image();
+    image.src = `data:image/jpeg;base64,${encoded}`;
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const context = canvas.getContext('2d');
+    if (context === null) throw new Error('Нет Canvas');
+    context.drawImage(image, 0, 0);
+    const data = context.getImageData(0, 0, canvas.width, canvas.height).data;
+    let red = 0;
+    let ink = 0;
+    for (let index = 0; index < data.length; index += 4) {
+      if (data[index] > 230 && data[index + 1] < 40 && data[index + 2] < 40) red++;
+      if (data[index] < 100 && data[index + 1] < 100 && data[index + 2] < 100) ink++;
+    }
+    return { red, ink };
+  }, base64);
+}
+
+test('PDF: одна страница, листы A4 и вложенная доска отдельной страницей', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('/e2e/export-fixture.html');
+  await page.getByRole('radio', { name: 'PDF', exact: true }).check();
+  const single = await exportedPdf(page);
+  expect(single.count).toBe(1);
+  expect((await jpegColors(page, single.jpegs[0] ?? '')).red).toBeGreaterThan(5000);
+  await page.getByRole('radio', { name: 'Листы A4', exact: true }).check();
+  const sheets = await exportedPdf(page);
+  expect(sheets.count).toBeGreaterThan(1);
+  for (const [width, height] of sheets.sizes)
+    expect([width, height].sort((a, b) => a - b)).toEqual([595.28, 841.89]);
+  await page.getByRole('radio', { name: 'Одна страница', exact: true }).check();
+  await page.getByRole('checkbox', { name: 'Вложенные доски отдельными страницами' }).check();
+  const nested = await exportedPdf(page);
+  expect(nested.count).toBe(2);
+  // Текст заметки вложенной доски берётся из её собственного документа.
+  expect((await jpegColors(page, nested.jpegs[1] ?? '')).ink).toBeGreaterThan(200);
+  await expect(page.getByRole('status')).toHaveText('PDF сохранён.');
+  expect(errors).toEqual([]);
+});
+
 test('экспорт в приложении и модальные окна блокируют команды фонового холста', async ({
   page,
 }) => {
@@ -88,7 +155,7 @@ test('экспорт в приложении и модальные окна бл
   const cards = page.locator('[data-element-id]');
   await expect(cards.first()).toBeVisible();
   await page.getByRole('button', { name: 'Экспорт', exact: true }).click();
-  const modal = page.getByRole('dialog', { name: 'Экспорт в PNG' });
+  const modal = page.getByRole('dialog', { name: 'Экспорт' });
   await expect(modal).toBeVisible();
   const count = await cards.count();
   await page.getByRole('button', { name: 'Закрыть', exact: true }).focus();

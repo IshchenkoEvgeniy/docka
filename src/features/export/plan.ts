@@ -182,11 +182,11 @@ export function exportFits(bounds: Rect, scale: number): boolean {
   );
 }
 
-export function exportFileName(title: string): string {
+export function exportFileName(title: string, extension: 'png' | 'pdf' = 'png'): string {
   const clean = title.replace(/\p{Cc}/gu, '_');
   const safe = clean
     .replace(/[<>:"/\\|?*]/g, '_')
     .replace(/[. ]+$/g, '')
     .slice(0, 100);
-  return `${safe || 'Doska'}.png`;
+  return `${safe || 'Doska'}.${extension}`;
 }
