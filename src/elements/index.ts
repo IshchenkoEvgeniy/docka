@@ -15,6 +15,7 @@ export type {
   ElementDefinition,
   ElementMenuAction,
   ElementViewProps,
+  MarkdownContext,
   OpenTarget,
   RegisteredElement,
 } from './types';

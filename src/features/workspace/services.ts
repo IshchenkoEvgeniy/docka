@@ -2,6 +2,7 @@ import type {
   ClipboardReader,
   Clock,
   FileSaver,
+  FolderSaver,
   FileSystem,
   FolderWatcher,
   IdGenerator,
@@ -42,6 +43,8 @@ export interface OpenedFolder {
 export interface AppServices {
   readonly readClipboard: ClipboardReader;
   readonly saveFile: FileSaver;
+  /** Экспорт папкой (Markdown); null — на этой платформе нельзя выбрать папку. */
+  readonly saveFolder: FolderSaver | null;
   /** Папка настроек устройства (вне синхронизации). */
   readonly settingsFs: FileSystem;
   /** Папка проектов: подпапки «Название.doska». */

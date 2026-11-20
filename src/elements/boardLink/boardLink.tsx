@@ -105,6 +105,7 @@ export const boardLink = defineElement<BoardLinkData>({
   createData: () => ({ boardId: BoardIdSchema.parse('00000000') }),
   View: BoardLinkView,
   toPlainText: () => '',
+  toMarkdown: (data, _rich, context) => context.board(data.boardId),
   target: (data) => ({ kind: 'board', id: data.boardId }),
   withTarget: (_data, boardId) => BoardLinkDataSchema.parse({ boardId }),
 });

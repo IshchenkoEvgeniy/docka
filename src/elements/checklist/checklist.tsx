@@ -1,10 +1,11 @@
 import { useState, type KeyboardEvent } from 'react';
 import { z } from 'zod';
 import { CONTROL_ATTRIBUTE } from '../../canvas';
-import { richTextToPlain } from '../../core';
+import { escapeMarkdown, richTextToPlain } from '../../core';
 import { t } from '../../i18n';
 import { cardColor, cx } from '../../ui';
 import { defineElement } from '../defineElement';
+import { singleLine } from '../markdown';
 import { newLocalId } from '../localId';
 import { useElementRuntime } from '../runtime';
 import { TextBlock, useMeasuredHeight } from '../text';
@@ -164,6 +165,15 @@ export const checklist = defineElement<ChecklistData>({
     const title = rich === null ? '' : richTextToPlain(rich);
     const lines = liveItems(data).map((item) => `${item.done ? '[x]' : '[ ]'} ${item.text}`);
     return [title, ...lines].filter((line) => line !== '').join('\n');
+  },
+  toMarkdown: (data, rich) => {
+    const title = singleLine(rich);
+    const items = liveItems(data)
+      .filter((item) => item.text.trim() !== '')
+      .map((item) => `- [${item.done ? 'x' : ' '}] ${escapeMarkdown(item.text)}`);
+    return [title === '' ? '' : `**${escapeMarkdown(title)}**`, items.join('\n')]
+      .filter((part) => part !== '')
+      .join('\n\n');
   },
   toRichText: (_data, rich) => rich ?? [],
 });

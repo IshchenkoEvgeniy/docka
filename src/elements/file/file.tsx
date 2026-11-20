@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { CONTROL_ATTRIBUTE } from '../../canvas';
 import { formatFileSize, t } from '../../i18n';
 import { defineElement } from '../defineElement';
+import { fileLinkMarkdown } from '../markdown';
 import { useAsset } from '../image';
 import { useElementRuntime } from '../runtime';
 import type { ElementViewProps } from '../types';
@@ -85,6 +86,8 @@ export const file = defineElement<FileData>({
   View: FileView,
   Viewer: FileFullView,
   toPlainText: (data) => data.name,
+  toMarkdown: (data, _rich, context) =>
+    fileLinkMarkdown(data.name, context.asset(data.asset, data.name)),
   fromFile: {
     accepts: () => true,
     create: (stored) => ({

@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { richTextToPlain } from '../../core';
 import { t } from '../../i18n';
 import { defineElement } from '../defineElement';
+import { headingMarkdown } from '../markdown';
 import { TextBlock, useMeasuredHeight } from '../text';
 import type { ElementViewProps } from '../types';
 import styles from './Title.module.css';
@@ -36,5 +37,6 @@ export const title = defineElement<TitleData>({
   createData: () => ({}),
   View: TitleView,
   toPlainText: (_data, rich) => (rich === null ? '' : richTextToPlain(rich)),
+  toMarkdown: (_data, rich) => headingMarkdown(rich),
   toRichText: (_data, rich) => rich ?? [],
 });

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { markdownTable } from '../../core';
 
 /**
  * Таблица (ТЗ, раздел 5). Столбцы и строки — объекты по id (в Yjs — вложенные карты):
@@ -122,4 +123,13 @@ export function tableToText(data: TableData): string {
     ...rowsOf(data).map((row) => columns.map((column) => cellText(column, row.cells[column.id]))),
   ];
   return lines.map((cells) => cells.join('\t')).join('\n');
+}
+
+/** Таблица Markdown: заголовки столбцов и значения ячеек как в таблице на доске. */
+export function tableToMarkdown(data: TableData): string {
+  const columns = columnsOf(data);
+  return markdownTable(
+    columns.map((column) => column.name),
+    rowsOf(data).map((row) => columns.map((column) => cellText(column, row.cells[column.id]))),
+  );
 }

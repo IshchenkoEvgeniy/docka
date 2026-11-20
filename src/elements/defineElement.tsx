@@ -1,5 +1,5 @@
 import { memo, useMemo } from 'react';
-import type { BoardElement } from '../core';
+import { escapeMarkdown, richTextToMarkdown, type BoardElement } from '../core';
 import { ElementPlaceholder } from './ElementPlaceholder';
 import type { ElementData, ElementDefinition, RegisteredElement } from './types';
 
@@ -52,6 +52,13 @@ export function defineElement<D extends ElementData>(
     toPlainText: (element, rich) => {
       const parsed = dataSchema.safeParse(element.data);
       return parsed.success ? definition.toPlainText(parsed.data, rich) : '';
+    },
+    toMarkdown: (element, rich, context) => {
+      const data = parse(element.data);
+      if (data === null) return '';
+      if (definition.toMarkdown !== undefined) return definition.toMarkdown(data, rich, context);
+      if (definition.richText && rich !== null) return richTextToMarkdown(rich);
+      return escapeMarkdown(definition.toPlainText(data, rich));
     },
     toRichText: (element, rich) => {
       if (toRichText === undefined) return null;

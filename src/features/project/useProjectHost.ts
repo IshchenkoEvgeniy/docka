@@ -32,6 +32,7 @@ interface HostParts {
 function projectWindows(ui: ProjectUi, currentId: BoardId, workspace: Workspace) {
   return {
     saveFile: workspace.services.saveFile,
+    saveFolder: workspace.services.saveFolder,
     readClipboard: workspace.services.readClipboard,
     openTagManager: () => {
       ui.setState({ tagManager: true });

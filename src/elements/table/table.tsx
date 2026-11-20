@@ -12,6 +12,7 @@ import {
   columnSum,
   columnsOf,
   rowsOf,
+  tableToMarkdown,
   tableToText,
   type Cell,
   type TableData,
@@ -157,6 +158,7 @@ export const table = defineElement<TableData>({
   createData: emptyTable,
   View: TableView,
   toPlainText: tableToText,
+  toMarkdown: tableToMarkdown,
   fromPastedText: (text) => {
     const data = tableFromText(text, newLocalId);
     if (data === null) return null;

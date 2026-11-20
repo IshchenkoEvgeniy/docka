@@ -12,6 +12,7 @@ import {
   androidFileOpener,
   androidStorage,
   saveFileInSystem,
+  saveFolderInSystem,
   readSystemClipboard,
   downloadFile,
   createTauriNetwork,
@@ -93,6 +94,7 @@ async function createTauriPlatform(): Promise<Platform> {
       ]);
       return {
         saveFile: saveFileInSystem,
+        saveFolder: saveFolderInSystem,
         readClipboard: readSystemClipboard,
         settingsFs: createTauriFileSystem(settings),
         projectsFs: createTauriFileSystem(projects.root),
@@ -171,6 +173,7 @@ function createBrowserPlatform(): Platform {
       await seedExample(projectsFs, ids);
       return {
         saveFile: downloadFile,
+        saveFolder: null,
         readClipboard: readSystemClipboard,
         settingsFs,
         projectsFs,

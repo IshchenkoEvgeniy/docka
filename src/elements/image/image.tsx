@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { t } from '../../i18n';
 import { defineElement } from '../defineElement';
+import { fileLinkMarkdown } from '../markdown';
 import type { ElementViewProps } from '../types';
 import { useAsset } from './useAsset';
 import styles from './Image.module.css';
@@ -55,4 +56,8 @@ export const image = defineElement<ImageData>({
   View: ImageView,
   Viewer: ImageFullView,
   toPlainText: (data) => data.name ?? '',
+  toMarkdown: (data, _rich, context) => {
+    const name = data.name ?? '';
+    return fileLinkMarkdown(name, context.asset(data.asset, name), true);
+  },
 });

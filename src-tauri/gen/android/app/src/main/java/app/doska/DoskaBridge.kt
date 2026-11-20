@@ -24,6 +24,7 @@ class DoskaBridge(private val activity: Activity) {
   private val shared = mutableListOf<JSONObject>()
   private var webView: WebView? = null
   private val exports = ExportDocument(activity) { webView }
+  private val folders = ExportFolder(activity) { webView }
   private val clipboard = ClipboardReader(activity) { webView }
 
   @JavascriptInterface
@@ -34,8 +35,13 @@ class DoskaBridge(private val activity: Activity) {
     exports.save(name, mime, base64, requestId)
   }
 
+  @JavascriptInterface
+  fun saveExportFolder(name: String, filesJson: String, requestId: String) {
+    folders.save(name, filesJson, requestId)
+  }
+
   fun finishExport(requestCode: Int, resultCode: Int, data: Intent?): Boolean =
-    exports.finish(requestCode, resultCode, data)
+    exports.finish(requestCode, resultCode, data) || folders.finish(requestCode, resultCode, data)
 
   fun attach(view: WebView) {
     webView = view

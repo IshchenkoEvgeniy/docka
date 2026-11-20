@@ -14,6 +14,7 @@ import {
   createBoardElementsStore,
   createBoardConnectionsStore,
   executeBoardCommand,
+  fragmentToRich,
   textOf,
 } from '../src/data';
 import { EntityContext, definitionFor, elementTypes, type ElementRuntime } from '../src/elements';
@@ -189,6 +190,25 @@ createRoot(root).render(
         read: (id) => Promise.resolve(id === 'nested-fixture' ? nested : null),
       }}
       onClose={ignore}
+      markdown={{
+        elements: elements.getSnapshot(),
+        richTextOf: (id) => {
+          const fragment = textOf(doc, id);
+          return fragment === null ? null : fragmentToRich(fragment);
+        },
+        saveFolder: (folder) => {
+          // Тест читает записанную папку отсюда: в браузере нет системного выбора папки.
+          Reflect.set(window, 'exportedFolder', {
+            name: folder.name,
+            files: folder.files.map((file) => ({
+              path: file.path,
+              size: file.bytes.length,
+              text: file.path.endsWith('.md') ? new TextDecoder().decode(file.bytes) : '',
+            })),
+          });
+          return Promise.resolve(true);
+        },
+      }}
       source={{
         elements: elements.getSnapshot(),
         connections: connections.getSnapshot(),

@@ -17,4 +17,5 @@ export type { AndroidStorage, SharedItem } from './android';
 export { pickFolder } from './dialogs';
 export { createTauriNetwork, openFileInSystem, openUrlInSystem } from './system';
 export { saveFileInSystem, downloadFile } from './saveFile';
+export { saveFolderInSystem } from './saveFolder';
 export { readSystemClipboard } from './clipboard';

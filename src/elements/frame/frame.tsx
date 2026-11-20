@@ -3,6 +3,7 @@ import { richTextToPlain } from '../../core';
 import { t } from '../../i18n';
 import { inkColor } from '../../ui';
 import { defineElement } from '../defineElement';
+import { sectionMarkdown } from '../markdown';
 import { TextBlock } from '../text';
 import type { ElementViewProps } from '../types';
 import styles from './Frame.module.css';
@@ -44,5 +45,6 @@ export const frame = defineElement<FrameData>({
   createData: () => ({}),
   View: FrameView,
   toPlainText: (_data, rich) => (rich === null ? '' : richTextToPlain(rich)),
+  toMarkdown: (_data, rich) => sectionMarkdown(rich, ''),
   toRichText: (_data, rich) => rich ?? [],
 });

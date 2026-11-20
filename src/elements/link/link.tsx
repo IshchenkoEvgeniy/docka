@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { CONTROL_ATTRIBUTE } from '../../canvas';
+import { escapeMarkdown, markdownPath } from '../../core';
 import { t } from '../../i18n';
 import { defineElement } from '../defineElement';
 import { useAsset } from '../image';
@@ -111,6 +112,10 @@ export const link = defineElement<LinkData>({
   createData: () => ({ url: 'https://example.com/' }),
   View: LinkView,
   toPlainText: (data) => (data.title === undefined ? data.url : `${data.title}\n${data.url}`),
+  toMarkdown: (data) => {
+    const link = `[${escapeMarkdown(data.title ?? data.url)}](${markdownPath(data.url)})`;
+    return data.description === undefined ? link : `${link}  \n${escapeMarkdown(data.description)}`;
+  },
   fromPastedText: (text) => {
     const url = normalizeUrl(text);
     return url === null ? null : { data: { url }, width: 320, height: 120 };

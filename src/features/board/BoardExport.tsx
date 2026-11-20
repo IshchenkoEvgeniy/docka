@@ -2,10 +2,21 @@ import { useMemo, useState } from 'react';
 import type { CameraControls } from '../../canvas';
 import { t } from '../../i18n';
 import { Button } from '../../ui';
-import { ExportDialog, type ExportSource } from '../export';
+import { ExportDialog, type ExportSource, type MarkdownSource } from '../export';
 import type { BoardModel } from './model';
 import { createElementRuntime } from './runtime';
 import { measureElement } from './view';
+
+/** Markdown берёт и свёрнутые ветки майнд-карт: документ описывает всю карту. */
+function markdownSource(model: BoardModel): MarkdownSource | null {
+  const saveFolder = model.host.saveFolder;
+  if (saveFolder === null) return null;
+  return {
+    elements: model.mindMaps.getSnapshot().elements,
+    richTextOf: model.richTextOf,
+    saveFolder,
+  };
+}
 
 export function BoardExport({
   model,
@@ -40,6 +51,7 @@ export function BoardExport({
           runtime={runtime}
           save={save}
           boards={{ id: model.boardId, read: model.host.readBoard }}
+          markdown={markdownSource(model)}
           title={model.host.boards?.get(model.boardId)?.title ?? t('app.title')}
           onClose={() => {
             setSource(null);

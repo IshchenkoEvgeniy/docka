@@ -1,5 +1,12 @@
 import type { ComponentType } from 'react';
-import type { BoardBackground, BoardId, ClipboardReader, FileSaver, Network } from '../../core';
+import type {
+  BoardBackground,
+  BoardId,
+  ClipboardReader,
+  FileSaver,
+  FolderSaver,
+  Network,
+} from '../../core';
 import type { AssetStore, UndoHistory } from '../../data';
 import type { BoardDirectory, LinkedBoardPreviewProps } from '../../elements';
 import type { ProjectTags } from '../tags';
@@ -31,6 +38,8 @@ export interface BoardHost {
   readonly readClipboard: ClipboardReader | null;
   readonly BoardPreview?: ComponentType<LinkedBoardPreviewProps>;
   readonly saveFile: FileSaver | null;
+  /** Экспорт в Markdown папкой; null — нельзя. */
+  readonly saveFolder: FolderSaver | null;
   readonly assets: AssetStore | null;
   readonly boards: BoardDirectory | null;
   readonly openBoard: (boardId: BoardId) => void;
@@ -71,6 +80,7 @@ export interface BoardHost {
 export const NO_HOST: BoardHost = {
   readClipboard: null,
   saveFile: null,
+  saveFolder: null,
   assets: null,
   boards: null,
   openBoard: () => undefined,

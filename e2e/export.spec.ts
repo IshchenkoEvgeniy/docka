@@ -144,6 +144,42 @@ test('PDF: одна страница, листы A4 и вложенная дос
   expect(errors).toEqual([]);
 });
 
+interface ExportedFolder {
+  readonly name: string;
+  readonly files: readonly {
+    readonly path: string;
+    readonly size: number;
+    readonly text: string;
+  }[];
+}
+
+test('Markdown: документ всех типов карточек и файлы картинок в папке', async ({
+  page,
+}, testInfo) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('/e2e/export-fixture.html');
+  await page.getByRole('radio', { name: 'Markdown', exact: true }).check();
+  await page.getByRole('button', { name: 'Сохранить в папку…' }).click();
+  await expect(page.getByRole('status')).toHaveText('Папка с Markdown сохранена.');
+  const folder = await page.evaluate(
+    () => Reflect.get(window, 'exportedFolder') as ExportedFolder, // объект кладёт стенд экспорта
+  );
+  expect(folder.name).toBe('Все элементы');
+  const document = folder.files.find((file) => file.path === 'Все элементы.md');
+  const image = folder.files.find((file) => file.path === 'assets/Красный маркер.png');
+  expect(image?.size).toBeGreaterThan(50);
+  const text = document?.text ?? '';
+  await writeFile(testInfo.outputPath('all-elements.md'), text);
+  expect(text.startsWith('# Все элементы\n')).toBe(true);
+  expect(text).toContain('![Красный маркер](assets/Красный%20маркер.png)');
+  expect(text).toContain('### Трактирщик Борис · Персонаж');
+  expect(text).toContain('Доска «Вложенная доска»');
+  expect(text).toContain('Дочерняя заметка');
+  expect(text).not.toContain('[]()');
+  expect(errors).toEqual([]);
+});
+
 test('экспорт в приложении и модальные окна блокируют команды фонового холста', async ({
   page,
 }) => {

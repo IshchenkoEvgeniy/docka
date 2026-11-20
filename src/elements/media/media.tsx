@@ -2,10 +2,11 @@ import { z } from 'zod';
 import { CONTROL_ATTRIBUTE } from '../../canvas';
 import { t } from '../../i18n';
 import { defineElement } from '../defineElement';
+import { fileLinkMarkdown } from '../markdown';
 import { useAsset } from '../image';
 import { useElementRuntime } from '../runtime';
 import { useMeasuredHeight } from '../text';
-import type { ElementViewProps, StoredFile } from '../types';
+import type { ElementViewProps, MarkdownContext, StoredFile } from '../types';
 import styles from './Media.module.css';
 
 /** Видео и звук из assets/ проекта со встроенным плеером (ТЗ, раздел 5). */
@@ -69,6 +70,9 @@ const stored = (file: StoredFile): MediaData => ({
   mime: file.mime,
 });
 
+const mediaMarkdown = (data: MediaData, _rich: unknown, context: MarkdownContext): string =>
+  fileLinkMarkdown(data.name, context.asset(data.asset, data.name));
+
 export const video = defineElement<MediaData>({
   type: 'video',
   label: () => t('elementTypes.video'),
@@ -82,6 +86,7 @@ export const video = defineElement<MediaData>({
   View: VideoView,
   Viewer: VideoFullView,
   toPlainText: (data) => data.name,
+  toMarkdown: mediaMarkdown,
   fromFile: {
     accepts: (mime) => mime.startsWith('video/'),
     create: (file) => ({ data: stored(file), width: 480, height: 300 }),
@@ -100,6 +105,7 @@ export const audio = defineElement<MediaData>({
   createData: () => ({ asset: '', name: '', mime: 'audio/mpeg' }),
   View: AudioView,
   toPlainText: (data) => data.name,
+  toMarkdown: mediaMarkdown,
   fromFile: {
     accepts: (mime) => mime.startsWith('audio/'),
     create: (file) => ({ data: stored(file), width: 320, height: 96 }),

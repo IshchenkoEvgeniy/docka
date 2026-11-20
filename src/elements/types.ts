@@ -50,6 +50,18 @@ export interface EnrichTools {
   readonly assets: AssetStore | null;
 }
 
+/** Что нужно типу для Markdown: файлы, сущности, доски и вложенные элементы. */
+export interface MarkdownContext {
+  /** Путь к копии файла проекта в папке экспорта (файл попадёт в папку). */
+  readonly asset: (asset: string, name: string) => string;
+  /** Сущность: заголовок и список полей. */
+  readonly entity: (entityId: string) => string;
+  /** Ссылка на доску или её название. */
+  readonly board: (boardId: string) => string;
+  /** Markdown вложенных элементов этого контейнера по порядку. */
+  readonly children: () => string;
+}
+
 export interface ElementViewProps<D extends ElementData> {
   readonly element: BoardElement;
   /** `element.data`, уже проверенные схемой типа. */
@@ -87,6 +99,12 @@ export interface ElementDefinition<D extends ElementData> {
   readonly View: ComponentType<ElementViewProps<D>>;
   /** Текст элемента для буфера обмена, поиска и Markdown; rich — текст из Yjs, если есть. */
   readonly toPlainText: (data: D, rich: readonly RichNode[] | null) => string;
+  /** Markdown элемента; по умолчанию — форматированный текст или простой текст. */
+  readonly toMarkdown?: (
+    data: D,
+    rich: readonly RichNode[] | null,
+    context: MarkdownContext,
+  ) => string;
   /** Форматированный текст для копирования (у старых заметок — из data). */
   readonly toRichText?: (data: D, rich: readonly RichNode[] | null) => readonly RichNode[];
   readonly target?: (data: D) => OpenTarget;
@@ -124,6 +142,12 @@ export interface RegisteredElement {
   /** Содержимое элемента (memo: перерисовывается только при изменении самого элемента). */
   readonly Render: ComponentType<{ readonly element: BoardElement; readonly editing: boolean }>;
   readonly toPlainText: (element: BoardElement, rich: readonly RichNode[] | null) => string;
+  /** Пустая строка — элементу нечего вывести (или данные битые). */
+  readonly toMarkdown: (
+    element: BoardElement,
+    rich: readonly RichNode[] | null,
+    context: MarkdownContext,
+  ) => string;
   /** null — у типа нет текста. */
   readonly toRichText: (
     element: BoardElement,

@@ -41,6 +41,7 @@ export const entity = defineElement<EntityElementData>({
   View: EntityElementView,
   // Название живёт в документе проекта; в простой текст его подставит экспорт (этап 7).
   toPlainText: () => '',
+  toMarkdown: (data, _rich, context) => context.entity(data.entityId),
   target: (data) => ({ kind: 'entity', id: data.entityId }),
   reference: {
     entityId: (data) => data.entityId,

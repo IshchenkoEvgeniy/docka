@@ -5,6 +5,7 @@ import { richTextToPlain, type BoardElement } from '../../core';
 import { t } from '../../i18n';
 import { cardColor } from '../../ui';
 import { defineElement } from '../defineElement';
+import { sectionMarkdown } from '../markdown';
 import { useElementRuntime } from '../runtime';
 import { TextBlock, useMeasuredHeight } from '../text';
 import type { ElementViewProps } from '../types';
@@ -88,5 +89,6 @@ export const column = defineElement<ColumnData>({
   createData: () => ({}),
   View: ColumnView,
   toPlainText: (_data, rich) => (rich === null ? '' : richTextToPlain(rich)),
+  toMarkdown: (_data, rich, context) => sectionMarkdown(rich, context.children()),
   toRichText: (_data, rich) => rich ?? [],
 });
