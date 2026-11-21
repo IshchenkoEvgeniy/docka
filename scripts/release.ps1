@@ -34,8 +34,9 @@ $tag = "v$version"
 if (git tag --list $tag) { Stop-WithError "Тег $tag уже есть." }
 
 $previous = git describe --tags --abbrev=0 2>$null
-$range = if ($LASTEXITCODE -eq 0 -and $previous) { "$previous..HEAD" } else { 'HEAD' }
-$subjects = @(git log $range --pretty=format:'%s' --no-merges | Where-Object { $_ -notmatch '^chore\(release\)' })
+# Первый релиз (тегов ещё нет) — только последние коммиты, а не вся история.
+$range = if ($LASTEXITCODE -eq 0 -and $previous) { @("$previous..HEAD") } else { @('-n', '30', 'HEAD') }
+$subjects = @(git log @range --pretty=format:'%s' --no-merges | Where-Object { $_ -notmatch '^chore\(release\)' })
 
 Write-Step "Релиз $current → $version"
 Write-Host 'Что войдёт:'
