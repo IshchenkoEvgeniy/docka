@@ -1,6 +1,9 @@
 ﻿# Сборка установщика «Доски» для Windows (шаг 3.14). Запуск: build-windows.cmd в корне проекта.
 # Лог: build-windows-log.txt. Готовый установщик кладётся в папку release.
 
+# -NoPause: не ждать Enter в конце (запуск из release.ps1).
+param([switch]$NoPause)
+
 $ErrorActionPreference = 'Continue'
 $projectDir = Split-Path -Parent $PSScriptRoot
 Start-Transcript -Path (Join-Path $projectDir 'build-windows-log.txt') -Force | Out-Null
@@ -10,7 +13,7 @@ function Step($text) { Write-Host ''; Write-Host "=== $text ===" -ForegroundColo
 function Fail($text) {
     Write-Host $text -ForegroundColor Red
     Stop-Transcript | Out-Null
-    Read-Host 'Нажмите Enter, чтобы закрыть'
+    if (-not $NoPause) { Read-Host 'Нажмите Enter, чтобы закрыть' }
     exit 1
 }
 $machine = [Environment]::GetEnvironmentVariable('Path', 'Machine')
@@ -44,4 +47,4 @@ Write-Host "Установщик: $target" -ForegroundColor Green
 Write-Host 'Запустите его: приложение встанет для текущего пользователя, права администратора не нужны.'
 Stop-Transcript | Out-Null
 Start-Process explorer.exe "/select,`"$target`""
-Read-Host 'Нажмите Enter, чтобы закрыть'
+if (-not $NoPause) { Read-Host 'Нажмите Enter, чтобы закрыть' }

@@ -2,6 +2,9 @@
 # Инструменты (JDK, Android SDK, NDK) ставит setup-android.cmd — его нужно запустить хотя бы раз.
 # Лог: build-android-log.txt. Готовый APK кладётся в папку release.
 
+# -NoPause: не ждать Enter в конце (запуск из release.ps1).
+param([switch]$NoPause)
+
 $ErrorActionPreference = 'Continue'
 $projectDir = Split-Path -Parent $PSScriptRoot
 Start-Transcript -Path (Join-Path $projectDir 'build-android-log.txt') -Force | Out-Null
@@ -11,7 +14,7 @@ function Step($text) { Write-Host ''; Write-Host "=== $text ===" -ForegroundColo
 function Fail($text) {
     Write-Host $text -ForegroundColor Red
     Stop-Transcript | Out-Null
-    Read-Host 'Нажмите Enter, чтобы закрыть'
+    if (-not $NoPause) { Read-Host 'Нажмите Enter, чтобы закрыть' }
     exit 1
 }
 foreach ($name in 'JAVA_HOME', 'ANDROID_HOME', 'NDK_HOME') {
@@ -84,4 +87,4 @@ if ($devices) {
 Step 'Готово'
 Stop-Transcript | Out-Null
 Start-Process explorer.exe "/select,`"$target`""
-Read-Host 'Нажмите Enter, чтобы закрыть'
+if (-not $NoPause) { Read-Host 'Нажмите Enter, чтобы закрыть' }

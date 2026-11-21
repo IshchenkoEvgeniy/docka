@@ -12,7 +12,7 @@
     "build": "pnpm typecheck && vite build",
     "preview": "vite preview",
     "tauri": "tauri",
-    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p e2e/tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p e2e/tsconfig.json && tsc --noEmit -p scripts/tsconfig.json",
     "test:e2e": "playwright test",
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write \"src/**/*.{ts,tsx,css,json}\" \"*.{ts,js,cjs,json}\"",
@@ -20,7 +20,12 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "deps": "depcruise src --config .dependency-cruiser.cjs",
-    "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm deps"
+    "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm deps",
+    "commit": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/commit.ps1",
+    "push": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/push.ps1",
+    "save": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/save.ps1",
+    "release": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/release.ps1",
+    "app-version": "node scripts/version.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.12.4",
