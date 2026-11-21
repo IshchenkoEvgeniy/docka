@@ -32,6 +32,10 @@ export interface BoardSettings {
   readonly tagFilter: string | null;
   /** Поиск по доске (Ctrl+F); null — строка поиска закрыта. */
   readonly find: string | null;
+  /** Фокус на ветке майнд-карты: остальное приглушено; null — без фокуса. */
+  readonly mindMapFocus: string | null;
+  /** Узел, от которого открыта панель «Структура»; null — панель закрыта. */
+  readonly mindMapOutline: string | null;
 }
 
 export interface BoardNotice {
@@ -160,7 +164,13 @@ function boardHistory(doc: Y.Doc, host: BoardHost) {
   };
 }
 
-const INITIAL_SETTINGS: BoardSettings = { gridSnap: false, tagFilter: null, find: null };
+const INITIAL_SETTINGS: BoardSettings = {
+  gridSnap: false,
+  tagFilter: null,
+  find: null,
+  mindMapFocus: null,
+  mindMapOutline: null,
+};
 
 export function createBoardModel(
   doc: Y.Doc,

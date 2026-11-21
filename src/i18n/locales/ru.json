@@ -826,6 +826,26 @@
     "deleteRootOnly": "Только корень — остальные карточки останутся на доске",
     "newMap": "Новая карта",
     "pasteAsMap": "Вставить как майнд-карту",
-    "nothingToPaste": "В буфере нет текста для майнд-карты"
+    "nothingToPaste": "В буфере нет текста для майнд-карты",
+    "outline": {
+      "open": "Структура карты",
+      "title": "Структура",
+      "stats": "{{branches}} · {{words}}",
+      "branches_one": "{{count}} ветка",
+      "branches_few": "{{count}} ветки",
+      "branches_many": "{{count}} веток",
+      "branches_other": "{{count}} ветки",
+      "words_one": "{{count}} слово",
+      "words_few": "{{count}} слова",
+      "words_many": "{{count}} слов",
+      "words_other": "{{count}} слова",
+      "collapsed": "свёрнуто"
+    },
+    "focus": {
+      "enter": "Фокус на ветке",
+      "enterMap": "Фокус на всей карте",
+      "exit": "Выйти из фокуса",
+      "active": "Фокус: «{{title}}»"
+    }
   }
 }

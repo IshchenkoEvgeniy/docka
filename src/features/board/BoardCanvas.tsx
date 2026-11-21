@@ -28,6 +28,8 @@ import { useInlineEditing } from './useInlineEditing';
 import { ElementViewer } from './ElementViewer';
 import { HighlightSync } from './HighlightSync';
 import { FindBar } from './FindBar';
+import { MindMapFocusBar } from './MindMapFocusBar';
+import { MindMapOutlinePanel } from './MindMapOutlinePanel';
 import { useFocusFeed } from './useFocusFeed';
 import { useBoardPickers } from './pickers';
 import { insertShared } from './shared';
@@ -216,6 +218,8 @@ function BoardSurface({
       />
       <BoardNotice model={model} />
       <FindBar model={model} controls={controls} />
+      <MindMapFocusBar model={model} />
+      <MindMapOutlinePanel model={model} controls={controls} />
       {inputs}
       {menu !== null && (
         <Menu

@@ -18,6 +18,7 @@ import {
   moveMindMapSibling,
 } from './mindMapActions';
 import type { BoardModel } from './model';
+import { toggleMindMapFocus } from './mindMapOutline';
 
 const DIRECTIONS: readonly (readonly [MindMapDirection, TranslationKey])[] = [
   ['right', 'mindMap.directionRight'],
@@ -100,6 +101,19 @@ function branchCollapseEntries(model: BoardModel, node: MindMapNode): MenuEntry[
   ];
 }
 
+/** Для работы с сюжетом: структура списком и фокус на одной линии. */
+function storyEntries(model: BoardModel, id: string): MenuEntry[] {
+  const focused = model.settings.getState().mindMapFocus === id;
+  return [
+    action('mindMap-outline', 'mindMap.outline.open', () => {
+      model.settings.setState({ mindMapOutline: id });
+    }),
+    action('mindMap-focus', focused ? 'mindMap.focus.exit' : 'mindMap.focus.enter', () => {
+      toggleMindMapFocus(model, id);
+    }),
+  ];
+}
+
 /** Пункты майнд-карты для одной карточки: начать карту или управлять узлом. */
 export function mindMapEntries(model: BoardModel, element: BoardElement): MenuEntry[] {
   const node = mindMapNode(model, element.id);
@@ -140,6 +154,7 @@ export function mindMapEntries(model: BoardModel, element: BoardElement): MenuEn
             colorMindMapBranch(model, element.id);
           }),
         ]),
+    ...storyEntries(model, node.id),
     ...(node.parentId === null
       ? rootEntries(model, element.id, node.link.direction ?? 'right')
       : branchEntries(model, element.id, node.link.offset !== null, leaf)),

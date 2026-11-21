@@ -1,4 +1,5 @@
 import {
+  branchOf,
   hasTag,
   normalizeForSearch,
   taggedIds,
@@ -20,8 +21,16 @@ export function elementText(model: BoardModel, element: BoardElement): string {
   return definitionFor(element.type).toPlainText(element, model.richTextOf(element.id));
 }
 
+/** Ветка в фокусе (узел со всеми потомками); null — фокуса нет или узел пропал. */
+function focusedBranch(model: BoardModel): ReadonlySet<string> | null {
+  const id = model.settings.getState().mindMapFocus;
+  if (id === null) return null;
+  const { forest } = model.mindMaps.getSnapshot();
+  return forest.nodes.has(id) ? new Set(branchOf(forest, id)) : null;
+}
+
 /**
- * Что подсветить: элементы с тегом (и вложенными) и/или с найденным текстом.
+ * Что подсветить: ветка в фокусе, элементы с тегом (и вложенными) и/или с найденным текстом.
  * null — подсветки нет. Карточки в колонке подсвечивают и саму колонку.
  */
 export function computeHighlight(
@@ -30,10 +39,12 @@ export function computeHighlight(
 ): ReadonlySet<string> | null {
   const { tagFilter, find } = model.settings.getState();
   const query = find === null ? '' : normalizeForSearch(find);
-  if (tagFilter === null && query === '') return null;
+  const focus = focusedBranch(model);
+  if (tagFilter === null && query === '' && focus === null) return null;
   const elements = model.elements.getSnapshot();
   const result = new Set<string>();
   for (const element of elements.values()) {
+    if (focus !== null && !focus.has(element.id)) continue;
     const byTag = tagFilter === null || hasTag(elementTagIds(model, element), tagFilter, tags);
     const byText = query === '' || normalizeForSearch(elementText(model, element)).includes(query);
     if (!byTag || !byText) continue;

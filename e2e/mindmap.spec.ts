@@ -198,3 +198,34 @@ test('майнд-карта: развернуть всю ветку и свер�
   await expect(card(page, 'Засада гоблинов')).toHaveCount(0);
   await expect(card(page, 'Расспросить трактирщика')).toHaveCount(0);
 });
+
+for (const theme of ['light', 'dark']) {
+  test(`майнд-карта: структура списком и фокус на ветке (${theme})`, async ({ page }, info) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.goto(`/e2e/mindmap-fixture.html?theme=${theme}`);
+    const openMenu = async (text: string) => {
+      const box = await card(page, text).boundingBox();
+      if (box === null) throw new Error('нет карточки');
+      await page.mouse.click(box.x + 8, box.y + box.height - 6);
+      await page.mouse.click(box.x + 8, box.y + box.height - 6, { button: 'right' });
+    };
+    await openMenu('Таверна');
+    await page.getByRole('menuitem', { name: 'Структура карты' }).click();
+    const panel = page.getByRole('complementary', { name: 'Структура' });
+    await expect(panel.getByRole('listitem')).toHaveCount(9);
+    await expect(panel.getByText('8 веток', { exact: false })).toBeVisible();
+    await page.screenshot({ path: info.outputPath(`mindmap-outline-${theme}.png`) });
+    await panel.getByRole('button', { name: /Следы борьбы/ }).click();
+    await expect(card(page, 'Следы борьбы')).toBeVisible();
+
+    await openMenu('Старая шахта');
+    await page.getByRole('menuitem', { name: 'Фокус на ветке' }).click();
+    const bar = page.getByRole('status').filter({ hasText: 'Фокус: «Старая шахта»' });
+    await expect(bar).toBeVisible();
+    await page.screenshot({ path: info.outputPath(`mindmap-focus-${theme}.png`) });
+    await bar.getByRole('button', { name: 'Выйти из фокуса' }).click();
+    await expect(bar).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+}
