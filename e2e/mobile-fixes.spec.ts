@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 test.use({ viewport: { width: 390, height: 844 } });
 
@@ -88,19 +88,25 @@ test('телефон: изображение из paste вставляется �
   await expect(editor).toHaveCount(0);
 });
 
+/** Удаление проекта — в меню «⋯» плитки. */
+async function openDelete(page: Page, name: string) {
+  await page.getByRole('button', { name: `Действия с проектом «${name}»`, exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Удалить проект', exact: true }).click();
+}
+
 test('проект удаляется только после подтверждения названия; отмена сохраняет проект', async ({
   page,
 }, info) => {
   await page.goto('/');
-  const remove = page.getByRole('button', { name: 'Удалить проект «Пример»', exact: true });
+  const remove = page.getByRole('button', { name: 'Действия с проектом «Пример»', exact: true });
   await expect(remove).toBeVisible();
-  await remove.click();
+  await openDelete(page, 'Пример');
   const dialog = page.getByRole('dialog', { name: 'Удалить проект «Пример»' });
   await expect(dialog.getByRole('button', { name: 'Удалить проект', exact: true })).toBeDisabled();
   await page.screenshot({ path: info.outputPath('delete-project-mobile.png') });
   await dialog.getByRole('button', { name: 'Отмена', exact: true }).click();
   await expect(remove).toBeVisible();
-  await remove.click();
+  await openDelete(page, 'Пример');
   await dialog.getByRole('textbox').fill('Другой проект');
   await expect(dialog.getByRole('button', { name: 'Удалить проект', exact: true })).toBeDisabled();
   await dialog.getByRole('textbox').fill('Пример');
@@ -127,16 +133,16 @@ test('внешний проект удаляется из своей папки 
   await creation.getByRole('button', { name: 'Другая папка…', exact: true }).click();
   await creation.getByRole('button', { name: 'Создать', exact: true }).click();
   await page.getByRole('button', { name: '← Проекты', exact: true }).click();
-  await page.getByRole('button', { name: 'Удалить проект «Внешний проект»', exact: true }).click();
+  await openDelete(page, 'Внешний проект');
   const dialog = page.getByRole('dialog', { name: 'Удалить проект «Внешний проект»' });
   await expect(dialog).toContainText('/Игры/Внешний проект.doska');
   await dialog.getByRole('textbox').fill('Внешний проект');
   await dialog.getByRole('button', { name: 'Удалить проект', exact: true }).click();
   await expect(dialog).not.toBeVisible();
   await expect(
-    page.getByRole('button', { name: 'Удалить проект «Внешний проект»', exact: true }),
+    page.getByRole('button', { name: 'Действия с проектом «Внешний проект»', exact: true }),
   ).toHaveCount(0);
   await expect(
-    page.getByRole('button', { name: 'Удалить проект «Пример»', exact: true }),
+    page.getByRole('button', { name: 'Действия с проектом «Пример»', exact: true }),
   ).toBeVisible();
 });

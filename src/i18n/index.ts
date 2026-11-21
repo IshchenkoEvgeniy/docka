@@ -48,6 +48,18 @@ export function formatDateTime(milliseconds: number): string {
   }).format(milliseconds);
 }
 
+/** Время дня: «10:40». */
+export function formatTime(milliseconds: number): string {
+  return new Intl.DateTimeFormat(instance.language, { hour: '2-digit', minute: '2-digit' }).format(
+    milliseconds,
+  );
+}
+
+/** Дни относительно сегодня: −3 → «3 дня назад» (склонение — Intl). */
+export function formatRelativeDays(days: number): string {
+  return new Intl.RelativeTimeFormat(instance.language, { numeric: 'auto' }).format(days, 'day');
+}
+
 /** Дата из поля «дата» (ГГГГ-ММ-ДД): «31 октября 2026». */
 export function formatDate(isoDate: string): string {
   const [year, month, day] = isoDate.split('-').map(Number);

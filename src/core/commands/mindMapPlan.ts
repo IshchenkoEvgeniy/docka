@@ -11,6 +11,7 @@ import {
 } from '../mindMap';
 import type { BoardElement, BoardId, MindMapLink, RichNode } from '../model';
 import type { CommandEnvironment } from './environment';
+import { planArc, planArcRemoval, planArcRename } from './mindMapArcPlan';
 import {
   planBranchCollapse,
   planReveal,
@@ -261,5 +262,13 @@ export function planMindMapCommand(
       return withoutTrash(planBranchCollapse(state.forest, command.elementId, command.collapsed));
     case 'revealMindMapNode':
       return withoutTrash(planReveal(state.forest, command.elementId));
+    case 'setMindMapArc':
+      return withoutTrash(
+        planArc(state.forest, command.elementIds, command.title, context.environment.ids.next()),
+      );
+    case 'renameMindMapArc':
+      return withoutTrash(planArcRename(state.forest, command.elementId, command.title));
+    case 'removeMindMapArc':
+      return withoutTrash(planArcRemoval(state.forest, command.elementId));
   }
 }

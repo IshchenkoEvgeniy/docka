@@ -92,3 +92,44 @@ describe('ветки майнд-карты: порядок и сворачива
     expect(collapsed(ids.b)).toBe(false);
   });
 });
+
+describe('рамки-арки (ADR 0013)', () => {
+  it('арка вокруг соседних веток: раскладка раздвигает место под рамку и название', () => {
+    const { run, forest, y, ids } = setup();
+    const gapBefore = y(ids.b) - y(ids.a1x);
+    expect(run({ kind: 'setMindMapArc', elementIds: [ids.b, ids.c], title: ' Акт 2 ' }).ok).toBe(
+      true,
+    );
+    const arcB = forest().nodes.get(ids.b)?.link.arc;
+    expect(arcB?.title).toBe('Акт 2');
+    expect(forest().nodes.get(ids.c)?.link.arc).toEqual(arcB);
+    expect(forest().nodes.get(ids.a)?.link.arc ?? null).toBeNull();
+    expect(y(ids.b) - y(ids.a1x)).toBeGreaterThan(gapBefore);
+  });
+
+  it('переименование и удаление — у всей группы одним шагом отмены', () => {
+    const { doc, run, forest, ids } = setup();
+    run({ kind: 'setMindMapArc', elementIds: [ids.a, ids.b], title: 'Акт 1' });
+    const history = createUndoHistory(doc, ['elements', 'connections']);
+    expect(run({ kind: 'renameMindMapArc', elementId: ids.b, title: 'Пролог' }).ok).toBe(true);
+    expect([ids.a, ids.b].map((id) => forest().nodes.get(id)?.link.arc?.title)).toEqual([
+      'Пролог',
+      'Пролог',
+    ]);
+    expect(run({ kind: 'removeMindMapArc', elementId: ids.a }).ok).toBe(true);
+    expect([ids.a, ids.b].map((id) => forest().nodes.get(id)?.link.arc ?? null)).toEqual([
+      null,
+      null,
+    ]);
+    history.undo();
+    expect(forest().nodes.get(ids.b)?.link.arc?.title).toBe('Пролог');
+  });
+
+  it('корень и ветки разных родителей в одну арку не входят; без арки — нечего переименовать', () => {
+    const { run, ids } = setup();
+    expect(run({ kind: 'setMindMapArc', elementIds: [ids.root], title: 'x' }).ok).toBe(false);
+    expect(run({ kind: 'setMindMapArc', elementIds: [ids.a1, ids.b], title: 'x' }).ok).toBe(false);
+    expect(run({ kind: 'setMindMapArc', elementIds: [], title: 'x' }).ok).toBe(false);
+    expect(run({ kind: 'renameMindMapArc', elementId: ids.c, title: 'x' }).ok).toBe(false);
+  });
+});

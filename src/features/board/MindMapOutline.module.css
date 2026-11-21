@@ -75,6 +75,16 @@
   outline-offset: -2px;
 }
 
+.arcTitle {
+  margin: var(--space-2) 0 var(--space-1);
+  padding-left: calc(var(--space-2) + var(--outline-depth, 0) * var(--space-4));
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--color-accent);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
 .current {
   background: var(--color-overlay);
   box-shadow: inset 3px 0 0 var(--color-accent);

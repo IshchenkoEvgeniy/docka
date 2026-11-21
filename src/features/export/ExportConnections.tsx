@@ -1,4 +1,11 @@
-import { arrowHead, connectorGeometry, mindMapBranches, type Point } from '../../canvas';
+import {
+  arrowHead,
+  connectorGeometry,
+  MIND_MAP_ARC_FRAME,
+  mindMapArcFrames,
+  mindMapBranches,
+  type Point,
+} from '../../canvas';
 import type { Connection } from '../../core';
 import { inkColor } from '../../ui';
 import { exportEnd, type ExportPlan } from './plan';
@@ -26,9 +33,37 @@ export function ExportConnections({ plan }: { readonly plan: ExportPlan }) {
     return [{ connection, geometry: connectorGeometry(from, to, connection.lineStyle) }];
   });
   const branches = mindMapBranches(plan.elements);
+  const arcs = mindMapArcFrames(plan.elements);
   return (
     <>
       <svg className={styles.lines} aria-hidden="true">
+        {arcs.map((arc) => (
+          <g key={`arc-${arc.key}`}>
+            <rect
+              className={styles.arc}
+              x={arc.rect.x}
+              y={arc.rect.y}
+              width={arc.rect.width}
+              height={arc.rect.height}
+              rx={MIND_MAP_ARC_FRAME.radius}
+              // Цвет — прямо на рамке: снимок сцены переносит вычисленные стили каждого узла.
+              style={{
+                stroke: inkColor(arc.color),
+                fill: `color-mix(in srgb, ${inkColor(arc.color)} 7%, transparent)`,
+              }}
+            />
+            {arc.title !== null && arc.title !== '' && (
+              <text
+                className={styles.arcTitle}
+                x={arc.rect.x + MIND_MAP_ARC_FRAME.titleInset}
+                y={arc.rect.y + MIND_MAP_ARC_FRAME.titleBaseline}
+                style={{ fill: inkColor(arc.color) }}
+              >
+                {arc.title}
+              </text>
+            )}
+          </g>
+        ))}
         {branches.map((branch) => (
           <path
             key={`branch-${branch.childId}`}

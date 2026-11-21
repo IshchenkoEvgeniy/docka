@@ -62,6 +62,16 @@ fieldset.form {
   stroke: currentColor;
   stroke-width: 2;
 }
+.arc {
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+}
+.arcTitle {
+  font-family: var(--font-family);
+  font-size: var(--font-size-md);
+  font-weight: 600;
+  stroke: none;
+}
 .head {
   fill: currentColor;
   stroke: none;

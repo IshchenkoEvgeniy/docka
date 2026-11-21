@@ -18,6 +18,7 @@ import { appClipboard } from './clipboard';
 import type { BoardModel } from './model';
 import { connectionMenuEntries } from './connectionMenu';
 import { elementTypeEntries } from './elementMenu';
+import { mindMapArcEntries } from './mindMapArcMenu';
 import { mindMapEntries } from './mindMapMenu';
 import { pasteAsMindMap, pasteFromApp } from './pasting';
 
@@ -107,6 +108,7 @@ function elementEntries({ model, at }: MenuContext): MenuEntry[] {
   return [
     ...(only !== undefined && selected.length === 1 ? elementTypeEntries(model, only) : []),
     ...(only !== undefined && selected.length === 1 ? mindMapEntries(model, only) : []),
+    ...mindMapArcEntries(model, selected),
     ...clipboardEntries(model, at),
     action('duplicate', 'board.menu.duplicate', run(duplicateSelection), { hotkey: 'duplicate' }),
     separator('s1'),

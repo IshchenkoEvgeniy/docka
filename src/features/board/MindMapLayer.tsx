@@ -1,5 +1,12 @@
 import { useSyncExternalStore } from 'react';
-import { CONTROL_ATTRIBUTE, mindMapBranches, useInteraction, type Rect } from '../../canvas';
+import {
+  CONTROL_ATTRIBUTE,
+  MIND_MAP_ARC_FRAME,
+  mindMapArcFrames,
+  mindMapBranches,
+  useInteraction,
+  type Rect,
+} from '../../canvas';
 import type { BoardElement, ElementId } from '../../core';
 import { t } from '../../i18n';
 import { Icon, inkColor } from '../../ui';
@@ -23,8 +30,28 @@ export function MindMapLines({ model }: { readonly model: BoardModel }) {
   const { elements, maps, rectOf } = useMindMapState(model);
   if (maps.forest.nodes.size === 0) return null;
   const branches = mindMapBranches(elements, rectOf);
+  const arcs = mindMapArcFrames(elements, rectOf);
   return (
     <svg className={styles.lines} aria-hidden="true">
+      {arcs.map((arc) => (
+        <g key={arc.key} className={styles.arc} style={{ color: inkColor(arc.color) }}>
+          <rect
+            x={arc.rect.x}
+            y={arc.rect.y}
+            width={arc.rect.width}
+            height={arc.rect.height}
+            rx={MIND_MAP_ARC_FRAME.radius}
+          />
+          {arc.title !== null && arc.title !== '' && (
+            <text
+              x={arc.rect.x + MIND_MAP_ARC_FRAME.titleInset}
+              y={arc.rect.y + MIND_MAP_ARC_FRAME.titleBaseline}
+            >
+              {arc.title}
+            </text>
+          )}
+        </g>
+      ))}
       {branches.map((branch) => (
         <path
           key={branch.childId}

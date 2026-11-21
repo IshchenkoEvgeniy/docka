@@ -7,6 +7,7 @@ import { Button, ColorPalette, Dialog, Segmented, TextField, cardColor, inkColor
 import { createFromText, selectedElements, updateConnection } from './boardActions';
 import { TagPicker } from '../tags';
 import { CommentDialog } from './CommentDialog';
+import { MindMapArcDialog } from './MindMapArcDialog';
 import { MindMapDeleteDialog } from './MindMapDeleteDialog';
 import type { BoardModel } from './model';
 import { placeElements, placeWithCopies } from './references';
@@ -145,6 +146,15 @@ export function BoardDialogs({
   const close = (): void => {
     model.overlay.setState({ dialog: null });
   };
+  if (dialog.kind === 'mindMapArc')
+    return (
+      <MindMapArcDialog
+        model={model}
+        elementIds={dialog.elementIds}
+        rename={dialog.rename}
+        onClose={close}
+      />
+    );
   if (dialog.kind === 'comment')
     return <CommentDialog model={model} elementId={dialog.elementId} onClose={close} />;
   if (dialog.kind === 'mindMapDelete')

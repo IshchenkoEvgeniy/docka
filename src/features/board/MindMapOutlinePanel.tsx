@@ -27,6 +27,11 @@ function OutlineRow({
   const depth = { '--outline-depth': entry.depth } as CSSProperties;
   return (
     <li>
+      {entry.arcTitle !== null && (
+        <p className={styles.arcTitle} style={depth}>
+          {entry.arcTitle === '' ? t('mindMap.arc.untitled') : entry.arcTitle}
+        </p>
+      )}
       <button
         type="button"
         className={cx(

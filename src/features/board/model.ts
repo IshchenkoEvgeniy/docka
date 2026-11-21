@@ -57,7 +57,13 @@ export type BoardDialog =
   /** Удаление узлов майнд-карты с ветками: с ветками или только узлы. */
   | { readonly kind: 'mindMapDelete'; readonly elementIds: readonly string[] }
   /** Комментарий к элементу (подпись картинки). */
-  | { readonly kind: 'comment'; readonly elementId: string };
+  | { readonly kind: 'comment'; readonly elementId: string }
+  /** Название арки майнд-карты: новая вокруг веток или переименование. */
+  | {
+      readonly kind: 'mindMapArc';
+      readonly elementIds: readonly string[];
+      readonly rename: boolean;
+    };
 
 /** Поверх доски: картинка на весь экран или окно настройки. */
 export interface BoardOverlay {

@@ -229,3 +229,43 @@ for (const theme of ['light', 'dark']) {
     expect(errors).toEqual([]);
   });
 }
+
+test('майнд-карта: рамка-арка вокруг соседних веток, переименование и удаление', async ({
+  page,
+}, info) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('/e2e/mindmap-fixture.html');
+  await select(page, 'Расспросить трактирщика');
+  const guard = await card(page, 'Подслушать стражу').boundingBox();
+  if (guard === null) throw new Error('нет карточки');
+  await page.keyboard.down('Shift');
+  await page.mouse.click(guard.x + 8, guard.y + guard.height - 6);
+  await page.keyboard.up('Shift');
+  await page.mouse.click(guard.x + 8, guard.y + guard.height - 6, { button: 'right' });
+  await page.getByRole('menuitem', { name: 'Обвести рамкой-аркой…' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Новая арка' });
+  await dialog.getByLabel('Название').fill('Сцены в таверне');
+  await dialog.getByRole('button', { name: 'Обвести' }).click();
+  const title = page.locator('svg text').filter({ hasText: 'Сцены в таверне' });
+  await expect(title).toBeAttached();
+  await page.screenshot({ path: info.outputPath('mindmap-arc.png') });
+
+  await select(page, 'Подслушать стражу');
+  const box = await card(page, 'Подслушать стражу').boundingBox();
+  if (box === null) throw new Error('нет карточки');
+  await page.mouse.click(box.x + 8, box.y + box.height - 6, { button: 'right' });
+  await page.getByRole('menuitem', { name: 'Переименовать арку…' }).click();
+  const rename = page.getByRole('dialog', { name: 'Название арки' });
+  await expect(rename.getByLabel('Название')).toHaveValue('Сцены в таверне');
+  await rename.getByLabel('Название').fill('Акт 1');
+  await rename.getByRole('button', { name: 'Сохранить' }).click();
+  await expect(page.locator('svg text').filter({ hasText: 'Акт 1' })).toBeAttached();
+
+  await page.mouse.click(box.x + 8, box.y + box.height - 6, { button: 'right' });
+  await page.getByRole('menuitem', { name: 'Убрать арку' }).click();
+  await expect(page.locator('svg text').filter({ hasText: 'Акт 1' })).toHaveCount(0);
+  await page.keyboard.press('Control+z');
+  await expect(page.locator('svg text').filter({ hasText: 'Акт 1' })).toBeAttached();
+  expect(errors).toEqual([]);
+});

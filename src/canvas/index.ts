@@ -61,3 +61,5 @@ export { arrowHead, connectorGeometry, facingSide } from './connectors';
 export { mindMapBranches } from './mindMapLines';
 export type { MindMapBranch } from './mindMapLines';
 export type { AnchorSide, ConnectorEnd, ConnectorGeometry, LineStyle, Side } from './connectors';
+export { MIND_MAP_ARC_FRAME, mindMapArcFrames } from './mindMapArcs';
+export type { MindMapArcFrame } from './mindMapArcs';

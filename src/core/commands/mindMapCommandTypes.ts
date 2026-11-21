@@ -65,7 +65,15 @@ export type MindMapCommand =
       readonly collapsed: boolean;
     }
   /** Развернуть свёрнутых предков, чтобы узел стал виден. */
-  | { readonly kind: 'revealMindMapNode'; readonly elementId: ElementId };
+  | { readonly kind: 'revealMindMapNode'; readonly elementId: ElementId }
+  /** Рамка-арка вокруг соседних веток одного родителя (ADR 0013). */
+  | {
+      readonly kind: 'setMindMapArc';
+      readonly elementIds: readonly ElementId[];
+      readonly title: string;
+    }
+  | { readonly kind: 'renameMindMapArc'; readonly elementId: ElementId; readonly title: string }
+  | { readonly kind: 'removeMindMapArc'; readonly elementId: ElementId };
 
 export type MindMapCommandKind = MindMapCommand['kind'];
 
@@ -83,6 +91,9 @@ const MIND_MAP_KINDS: ReadonlySet<string> = new Set<MindMapCommandKind>([
   'moveMindMapSibling',
   'setMindMapBranchCollapsed',
   'revealMindMapNode',
+  'setMindMapArc',
+  'renameMindMapArc',
+  'removeMindMapArc',
 ]);
 
 /** Команда карты среди команд доски. */

@@ -14,3 +14,4 @@ export { planMindMapCommand } from './mindMapPlan';
 export type { MindMapPlan, MindMapPlanContext } from './mindMapPlan';
 export { isMindMapCommand } from './mindMapCommandTypes';
 export type { MindMapCommand, MindMapCommandKind } from './mindMapCommandTypes';
+export { MIND_MAP_ARC_TITLE_LIMIT, arcMembers } from './mindMapArcPlan';

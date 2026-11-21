@@ -234,7 +234,7 @@ describe('миграция проекта', () => {
     expect(readBoards(opened.value.projectDoc.doc).invalid).toEqual([]);
   });
 
-  it('формат 4: старая доска открывается без изменений карточек, поле tree появляется только по команде', async () => {
+  it('форматы 4 и 5: старая доска открывается без изменений карточек, tree и arc — только по команде', async () => {
     const fs = createMemoryFileSystem();
     const boardId = await oldProject(fs);
     const opened = await openProject(context(fs));
@@ -243,8 +243,9 @@ describe('миграция проекта', () => {
     const elements = readElements(board.doc);
     expect(elements.invalid).toEqual([]);
     expect(elements.items[0]?.tree).toBeUndefined();
-    expect(documentFormatVersion(board.doc)).toBe(4);
-    expect(projectJson(fs).formatVersion).toBe(4);
+    expect(documentFormatVersion(board.doc)).toBe(5);
+    expect(projectJson(fs).formatVersion).toBe(5);
+    expect(FORMAT_VERSION).toBe(5);
   });
 
   it('версия документа при слиянии только растёт', () => {

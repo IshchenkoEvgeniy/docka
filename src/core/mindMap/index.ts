@@ -1,6 +1,8 @@
 export { buildMindMapForest } from './forest';
 export type { MindMapForest, MindMapInput, MindMapNode, MindMapRepair } from './forest';
 export {
+  MIND_MAP_ARC_LABEL,
+  MIND_MAP_ARC_PADDING,
   MIND_MAP_DOWN_LEVEL_GAP,
   MIND_MAP_LEVEL_GAP,
   MIND_MAP_SIBLING_GAP,

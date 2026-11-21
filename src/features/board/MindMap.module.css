@@ -8,6 +8,21 @@
   pointer-events: none;
 }
 
+/* Рамка арки (ADR 0013): пунктир цвета первой ветки, лёгкая заливка, название сверху. */
+.arc rect {
+  fill: color-mix(in srgb, currentcolor 7%, transparent);
+  stroke: currentcolor;
+  stroke-width: calc(1.5px / var(--canvas-zoom, 1));
+  stroke-dasharray: calc(6px / var(--canvas-zoom, 1)) calc(4px / var(--canvas-zoom, 1));
+}
+
+.arc text {
+  font-family: var(--font-family);
+  font-size: var(--font-size-md);
+  font-weight: 600;
+  fill: currentcolor;
+}
+
 .branch {
   fill: none;
   stroke: currentcolor;

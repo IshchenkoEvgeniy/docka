@@ -13,6 +13,13 @@ export type MindMapSide = (typeof MIND_MAP_SIDES)[number];
 const OFFSET_LIMIT = 10_000_000;
 const offsetComponent = z.number().min(-OFFSET_LIMIT).max(OFFSET_LIMIT);
 
+/** Рамка-арка вокруг соседних веток (ADR 0013): id группы и название. */
+export const MindMapArcSchema = z.object({
+  group: z.string().min(1).max(64),
+  title: z.string().max(200),
+});
+export type MindMapArc = z.infer<typeof MindMapArcSchema>;
+
 /**
  * Место элемента в майнд-карте (поле `tree` элемента, ADR 0011).
  * `parentId` null — корень карты.
@@ -25,6 +32,8 @@ export const MindMapLinkSchema = z.object({
   offset: z.object({ dx: offsetComponent, dy: offsetComponent }).nullable(),
   direction: z.enum(MIND_MAP_DIRECTIONS).optional(),
   side: z.enum(MIND_MAP_SIDES).optional(),
+  /** Узел входит в арку; null или нет поля — не входит. */
+  arc: MindMapArcSchema.nullable().optional(),
 });
 export type MindMapLink = z.infer<typeof MindMapLinkSchema>;
 

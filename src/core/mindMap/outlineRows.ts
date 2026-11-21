@@ -10,6 +10,8 @@ export interface MindMapOutlineRow {
   /** Узел лежит внутри свёрнутой ветки и на доске не виден. */
   readonly hidden: boolean;
   readonly collapsed: boolean;
+  /** Узел начинает отрезок арки (ADR 0013): её название; иначе null. */
+  readonly arcTitle: string | null;
 }
 
 /**
@@ -18,21 +20,32 @@ export interface MindMapOutlineRow {
  */
 export function mindMapOutlineRows(forest: MindMapForest, rootId: string): MindMapOutlineRow[] {
   const rows: MindMapOutlineRow[] = [];
-  const visit = (id: string, depth: number, number: string, hidden: boolean): void => {
+  const visit = (
+    id: string,
+    depth: number,
+    number: string,
+    hidden: boolean,
+    arcTitle: string | null,
+  ): void => {
     const node = forest.nodes.get(id);
     if (node === undefined) return;
-    rows.push({ id, depth, number, hidden, collapsed: node.link.collapsed });
+    rows.push({ id, depth, number, hidden, collapsed: node.link.collapsed, arcTitle });
+    let previous: string | null = null;
     node.children.forEach((child, index) => {
       const own = String(index + 1);
+      const arc = forest.nodes.get(child)?.link.arc ?? null;
+      const starts = arc !== null && arc.group !== previous;
+      previous = arc?.group ?? null;
       visit(
         child,
         depth + 1,
         number === '' ? own : `${number}.${own}`,
         hidden || node.link.collapsed,
+        starts ? arc.title : null,
       );
     });
   };
-  visit(rootId, 0, '', false);
+  visit(rootId, 0, '', false, null);
   return rows;
 }
 

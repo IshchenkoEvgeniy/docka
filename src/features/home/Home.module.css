@@ -20,6 +20,58 @@
 .title {
   margin: 0;
   font-size: var(--font-size-xl);
+  line-height: 1.1;
+}
+
+.subtitle {
+  margin: 2px 0 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.brand {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+/* Знак приложения: три карточки на доске. */
+.logo {
+  position: relative;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  background: var(--color-accent);
+  border-radius: var(--radius-md);
+}
+
+.logo span {
+  position: absolute;
+  background: var(--color-on-accent);
+  border-radius: 2px;
+}
+
+.logo span:nth-child(1) {
+  top: 8px;
+  left: 8px;
+  width: 11px;
+  height: 14px;
+}
+
+.logo span:nth-child(2) {
+  top: 8px;
+  left: 22px;
+  width: 10px;
+  height: 9px;
+  opacity: 0.7;
+}
+
+.logo span:nth-child(3) {
+  top: 25px;
+  left: 8px;
+  width: 24px;
+  height: 7px;
+  opacity: 0.85;
 }
 
 .content {
@@ -50,63 +102,6 @@
 
 .sectionHeader .sectionTitle {
   margin: 0;
-}
-
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: var(--space-4);
-}
-
-.tile {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  padding: var(--space-3);
-  font: inherit;
-  color: var(--color-text);
-  text-align: left;
-  cursor: pointer;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-card);
-}
-
-.tile:hover:not(:disabled) {
-  border-color: var(--color-accent);
-}
-
-.tile:focus-visible {
-  outline: 2px solid var(--color-accent);
-}
-
-.tileDisabled {
-  cursor: default;
-  opacity: 0.7;
-}
-
-.cover {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 96px;
-  margin-bottom: var(--space-2);
-  font-size: 40px;
-  font-weight: 600;
-  color: var(--color-text-muted);
-  background: var(--color-card-blue);
-  border-radius: var(--radius-md);
-}
-
-.tileName {
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
-.tileMeta {
-  font-size: var(--font-size-sm);
-  color: var(--color-text-muted);
 }
 
 .chips {
@@ -152,27 +147,6 @@
   margin: 0;
 }
 
-.tileWrap {
-  position: relative;
-  display: grid;
-}
-
-.tilePath {
-  font-size: var(--font-size-sm);
-  color: var(--color-text-muted);
-  overflow-wrap: anywhere;
-}
-
-.tileActions {
-  display: flex;
-  gap: var(--space-2);
-  flex-wrap: wrap;
-  padding: var(--space-2);
-}
-.tileActions button {
-  min-height: var(--touch-target);
-}
-
 .location {
   display: grid;
   gap: var(--space-1);
@@ -216,4 +190,177 @@
   padding: var(--space-3) var(--space-4);
   background: var(--color-card-blue);
   border-radius: var(--radius-md);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--space-4);
+}
+
+.tileWrap {
+  position: relative;
+  display: grid;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+  font: inherit;
+  color: var(--color-text);
+  text-align: left;
+  cursor: pointer;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  transition:
+    transform 120ms ease,
+    box-shadow 120ms ease,
+    border-color 120ms ease;
+}
+
+.tile:hover:not(:disabled) {
+  border-color: var(--color-accent);
+  box-shadow: var(--shadow-menu);
+  transform: translateY(-2px);
+}
+
+.tile:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.tileDisabled {
+  cursor: default;
+  opacity: 0.7;
+}
+
+/* Обложка: цвет проекта, крупные буквы и набросок карточек его доски. */
+.cover {
+  position: relative;
+  display: block;
+  height: 120px;
+  overflow: hidden;
+  background-color: var(--cover-background);
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--cover-ink) 22%, transparent) 1px,
+    transparent 1.5px
+  );
+  background-size: 14px 14px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.initials {
+  position: absolute;
+  bottom: var(--space-3);
+  left: var(--space-4);
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--cover-ink);
+  letter-spacing: 0.02em;
+}
+
+.coverCard {
+  position: absolute;
+  background: var(--color-surface);
+  border: 1px solid color-mix(in srgb, var(--cover-ink) 35%, transparent);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-card);
+}
+
+.coverCardInk {
+  background: var(--cover-ink);
+  opacity: 0.85;
+}
+
+.tileBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4) var(--space-4);
+}
+
+.tileName {
+  padding-right: var(--space-6);
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.tileMeta,
+.tilePath {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.tilePath {
+  overflow-wrap: anywhere;
+}
+
+.tileBadges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.badge {
+  padding: 2px var(--space-2);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  background: var(--color-overlay);
+  border-radius: var(--radius-sm);
+}
+
+/* Меню плитки — в правом верхнем углу под названием, на поверхности, чтобы читалось на любой обложке. */
+.tileMenu {
+  position: absolute;
+  top: calc(120px + var(--space-1));
+  right: var(--space-1);
+  min-width: var(--touch-target);
+  min-height: var(--touch-target);
+  font-size: var(--font-size-lg);
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+  margin-bottom: var(--space-4);
+}
+
+.search {
+  flex: 1 1 220px;
+  max-width: 360px;
+  min-height: var(--touch-target);
+  padding: 0 var(--space-3);
+  font: inherit;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  user-select: text;
+}
+
+.search:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 0;
+}
+
+.emptyState {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+  padding: var(--space-6);
+  background: var(--color-surface);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.emptyState .empty {
+  margin: 0;
 }

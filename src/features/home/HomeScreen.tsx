@@ -3,9 +3,8 @@ import { THEMES, type Theme } from '../../core';
 import { t } from '../../i18n';
 import { Button, Segmented } from '../../ui';
 import { useWorkspace, useWorkspaceState } from '../workspace';
-import { FolderBar } from './FolderBar';
 import { NewProjectDialog } from './NewProjectDialog';
-import { ProjectTile } from './ProjectTile';
+import { ProjectsSection } from './ProjectsSection';
 import { useProjects } from './useProjects';
 import type { ProjectEntry } from '../../data';
 import { DeleteProjectDialog } from './DeleteProjectDialog';
@@ -26,7 +25,7 @@ function Favorites() {
               workspace.openProject(favorite.projectFolder, favorite.boardId);
             }}
           >
-            {`★ ${favorite.title}`}
+            {t('home.favoriteChip', { title: favorite.title })}
           </Button>
         ))}
       </div>
@@ -48,7 +47,17 @@ export function HomeScreen() {
   return (
     <div className={styles.home}>
       <header className={styles.header}>
-        <h1 className={styles.title}>{t('app.title')}</h1>
+        <div className={styles.brand}>
+          <span className={styles.logo} aria-hidden="true">
+            <span />
+            <span />
+            <span />
+          </span>
+          <div>
+            <h1 className={styles.title}>{t('app.title')}</h1>
+            <p className={styles.subtitle}>{t('home.subtitle')}</p>
+          </div>
+        </div>
         <div className={styles.headerActions}>
           <Segmented<Theme>
             label={t('settings.theme.label')}
@@ -70,33 +79,15 @@ export function HomeScreen() {
           </p>
         )}
         <Favorites />
-        <section className={styles.section}>
-          <div className={styles.sectionHeader}>
-            <h2 className={styles.sectionTitle}>
-              {entries === null
-                ? t('home.projects')
-                : t('home.projectsCount', { count: entries.length })}
-            </h2>
-            <Button
-              variant="primary"
-              onClick={() => {
-                setCreating(true);
-              }}
-            >
-              {t('home.newProject')}
-            </Button>
-          </div>
-          <FolderBar />
-          {error !== null && <p className={styles.error}>{error}</p>}
-          {entries !== null && entries.length === 0 && (
-            <p className={styles.empty}>{t('home.empty')}</p>
-          )}
-          <div className={styles.grid}>
-            {entries?.map((entry) => (
-              <ProjectTile key={entry.folder} entry={entry} onDelete={setDeleting} />
-            ))}
-          </div>
-        </section>
+        <ProjectsSection
+          entries={entries}
+          error={error}
+          now={services.clock.now()}
+          onCreate={() => {
+            setCreating(true);
+          }}
+          onDelete={setDeleting}
+        />
       </main>
       {creating && (
         <NewProjectDialog

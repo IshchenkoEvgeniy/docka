@@ -17,6 +17,42 @@ export interface NodePosition {
 export const MIND_MAP_LEVEL_GAP = 80;
 export const MIND_MAP_DOWN_LEVEL_GAP = 64;
 export const MIND_MAP_SIBLING_GAP = 24;
+/** Рамка арки (ADR 0013): поле вокруг веток и строка названия над ними. */
+export const MIND_MAP_ARC_PADDING = 14;
+export const MIND_MAP_ARC_LABEL = 22;
+
+const arcOf = (forest: MindMapForest, id: string): string | null =>
+  forest.nodes.get(id)?.link.arc?.group ?? null;
+
+/**
+ * Отступ перед каждым ребёнком ряда и после последнего: между братьями — обычный зазор,
+ * на границах отрезков арок — ещё место под рамку (перед отрезком — и под название).
+ * Название пишется сверху рамки, поэтому место под него нужно только поперёк горизонтального ряда.
+ */
+function rowGaps(context: Context, kids: readonly string[]): { before: number[]; after: number } {
+  const label = context.axis.cross === 'y' ? MIND_MAP_ARC_LABEL : 0;
+  const before: number[] = [];
+  const groups = kids.map((kid) => arcOf(context.forest, kid));
+  groups.forEach((group, index) => {
+    const previous = index === 0 ? null : (groups[index - 1] ?? null);
+    let gap = index === 0 ? 0 : MIND_MAP_SIBLING_GAP;
+    if (previous !== null && previous !== group) gap += MIND_MAP_ARC_PADDING;
+    if (group !== null && group !== previous) gap += MIND_MAP_ARC_PADDING + label;
+    before.push(gap);
+  });
+  const last = groups[groups.length - 1] ?? null;
+  return { before, after: last === null ? 0 : MIND_MAP_ARC_PADDING };
+}
+
+/** Длина ряда детей поперёк направления вместе с зазорами и местом под арки. */
+function rowLength(context: Context, kids: readonly string[]): number {
+  const gaps = rowGaps(context, kids);
+  return (
+    kids.reduce((sum, kid) => sum + extent(context, kid), 0) +
+    gaps.before.reduce((sum, gap) => sum + gap, 0) +
+    gaps.after
+  );
+}
 
 /** Ось раскладки: main — от родителя к детям, cross — вдоль ряда братьев. */
 interface Axis {
@@ -66,8 +102,7 @@ function extent(context: Context, id: string): number {
   if (cached !== undefined) return cached;
   const kids = visibleChildren(context.forest, id);
   const own = box(context, id)[context.axis.crossSize];
-  const row = kids.reduce((sum, kid) => sum + extent(context, kid), 0);
-  const value = Math.max(own, row + MIND_MAP_SIBLING_GAP * Math.max(0, kids.length - 1));
+  const value = Math.max(own, rowLength(context, kids));
   context.extents.set(id, value);
   return value;
 }
@@ -80,15 +115,14 @@ function placeChildren(context: Context, parent: NodeBox, kids: readonly string[
     sign > 0
       ? parent[axis.main] + parent[axis.mainSize] + axis.levelGap
       : parent[axis.main] - axis.levelGap;
-  const row =
-    kids.reduce((sum, kid) => sum + extent(context, kid), 0) +
-    MIND_MAP_SIBLING_GAP * (kids.length - 1);
-  let start = parent[axis.cross] + parent[axis.crossSize] / 2 - row / 2;
-  for (const kid of kids) {
+  const gaps = rowGaps(context, kids);
+  let start = parent[axis.cross] + parent[axis.crossSize] / 2 - rowLength(context, kids) / 2;
+  kids.forEach((kid, index) => {
     const size = extent(context, kid);
+    start += gaps.before[index] ?? 0;
     placeNode(context, kid, near, start + size / 2, sign);
-    start += size + MIND_MAP_SIBLING_GAP;
-  }
+    start += size;
+  });
 }
 
 /** Узел: ближний край к родителю и центр поперёк; ручной сдвиг двигает его вместе с веткой. */

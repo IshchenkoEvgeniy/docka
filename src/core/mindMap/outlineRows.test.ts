@@ -13,6 +13,11 @@ const node = (id: string, parent: string | null, order = 0, collapsed = false): 
   return { id, deletedAt: null, tree };
 };
 
+const link = (input: MindMapInput): MindMapLink => {
+  if (input.tree === undefined || input.tree === null) throw new Error('нет tree');
+  return input.tree;
+};
+
 describe('структура карты', () => {
   it('порядок чтения, уровни и номера; свёрнутые ветки — скрытые строки', () => {
     const forest = buildMindMapForest([
@@ -33,6 +38,7 @@ describe('структура карты', () => {
       ['scene-c', 2, '2.1', false],
     ]);
     expect(rows[1]?.collapsed).toBe(true);
+    expect(rows.every((row) => row.arcTitle === null)).toBe(true);
   });
 
   it('ветка как корень структуры — нумерация от неё', () => {
@@ -43,6 +49,27 @@ describe('структура карты', () => {
     ]);
     expect(mindMapOutlineRows(forest, 'act').map((row) => row.number)).toEqual(['', '1']);
     expect(mindMapOutlineRows(forest, 'missing')).toEqual([]);
+  });
+
+  it('название арки — у первой ветки каждого отрезка группы', () => {
+    const withArc = (input: MindMapInput, title: string): MindMapInput => ({
+      ...input,
+      tree: { ...link(input), arc: { group: 'act-one', title } },
+    });
+    const forest = buildMindMapForest([
+      node('story', null),
+      withArc(node('a', 'story', 0), 'Акт 1'),
+      withArc(node('b', 'story', 1), 'Акт 1'),
+      node('c', 'story', 2),
+      withArc(node('d', 'story', 3), 'Акт 1'),
+    ]);
+    expect(mindMapOutlineRows(forest, 'story').map((row) => row.arcTitle)).toEqual([
+      null,
+      'Акт 1',
+      null,
+      null,
+      'Акт 1',
+    ]);
   });
 
   it('слова: русский и английский текст, дефис и апостроф, числа', () => {
