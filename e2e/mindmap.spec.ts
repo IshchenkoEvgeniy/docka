@@ -142,3 +142,59 @@ test('майнд-карта: вложенный список вставляет�
   await expect(page.locator('[data-element-id]').filter({ hasText: 'Битва' })).toHaveCount(2);
   expect(errors).toEqual([]);
 });
+
+test('майнд-карта: Alt+стрелки ходят по узлам, Alt+Shift переставляет ветки', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('/e2e/mindmap-fixture.html');
+  const frame = (text: string) =>
+    page
+      .locator('[data-element-id]')
+      .filter({ has: page.getByText(text, { exact: true }) })
+      .first();
+  await select(page, 'Таверна');
+  const towards = (await card(page, 'Расспросить трактирщика').boundingBox())?.x ?? 0;
+  const tavernX = (await card(page, 'Таверна').boundingBox())?.x ?? 0;
+  await page.keyboard.press(towards > tavernX ? 'Alt+ArrowRight' : 'Alt+ArrowLeft');
+  await expect(frame('Расспросить трактирщика')).toHaveClass(/selected/);
+  await page.keyboard.press('Alt+ArrowDown');
+  await expect(frame('Подслушать стражу')).toHaveClass(/selected/);
+
+  await page.keyboard.press('Alt+Shift+ArrowUp');
+  await expect
+    .poll(async () => {
+      const guard = await card(page, 'Подслушать стражу').boundingBox();
+      const keeper = await card(page, 'Расспросить трактирщика').boundingBox();
+      return (guard?.y ?? 0) < (keeper?.y ?? 0);
+    })
+    .toBe(true);
+  await expect(frame('Подслушать стражу')).toHaveClass(/selected/);
+  await page.keyboard.press('Control+z');
+  await expect
+    .poll(async () => {
+      const guard = await card(page, 'Подслушать стражу').boundingBox();
+      const keeper = await card(page, 'Расспросить трактирщика').boundingBox();
+      return (guard?.y ?? 0) > (keeper?.y ?? 0);
+    })
+    .toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test('майнд-карта: развернуть всю ветку и свернуть вложенные из меню корня', async ({ page }) => {
+  await page.goto('/e2e/mindmap-fixture.html');
+  const openMenu = async (text: string) => {
+    const box = await card(page, text).boundingBox();
+    if (box === null) throw new Error('нет карточки');
+    await page.mouse.click(box.x + 8, box.y + box.height - 6);
+    await page.mouse.click(box.x + 8, box.y + box.height - 6, { button: 'right' });
+  };
+  await openMenu('Квест: пропавший кузнец');
+  await page.getByRole('menuitem', { name: 'Развернуть всю ветку' }).click();
+  await expect(card(page, 'Следы борьбы')).toBeVisible();
+  await openMenu('Квест: пропавший кузнец');
+  await page.getByRole('menuitem', { name: 'Свернуть вложенные ветки' }).click();
+  await expect(card(page, 'Таверна')).toBeVisible();
+  await expect(card(page, 'Следы борьбы')).toHaveCount(0);
+  await expect(card(page, 'Засада гоблинов')).toHaveCount(0);
+  await expect(card(page, 'Расспросить трактирщика')).toHaveCount(0);
+});

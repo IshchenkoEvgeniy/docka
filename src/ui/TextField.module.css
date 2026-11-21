@@ -35,3 +35,9 @@
   font-size: var(--font-size-sm);
   color: var(--color-danger);
 }
+
+.multiline {
+  min-height: calc(var(--touch-target) * 3);
+  padding: var(--space-2) var(--space-3);
+  resize: vertical;
+}

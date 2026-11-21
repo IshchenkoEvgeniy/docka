@@ -1,7 +1,22 @@
 import { memo, useMemo } from 'react';
 import { escapeMarkdown, richTextToMarkdown, type BoardElement } from '../core';
 import { ElementPlaceholder } from './ElementPlaceholder';
-import type { ElementData, ElementDefinition, RegisteredElement } from './types';
+import type { ElementData, ElementDefinition, RegisteredComment, RegisteredElement } from './types';
+
+function registerComment<D extends ElementData>(
+  definition: ElementDefinition<D>,
+  parse: (data: Readonly<Record<string, unknown>>) => D | null,
+): RegisteredComment | null {
+  const { comment } = definition;
+  if (comment === undefined) return null;
+  return {
+    read: (element) => {
+      const data = parse(element.data);
+      return data === null ? '' : comment.read(data);
+    },
+    changes: (text) => comment.write(text),
+  };
+}
 
 /** Регистрирует тип: битые данные из файла показываются заглушкой, а не роняют доску. */
 export function defineElement<D extends ElementData>(
@@ -89,6 +104,7 @@ export function defineElement<D extends ElementData>(
         ? []
         : definition.menuActions(data);
     },
+    comment: registerComment(definition, parse),
     Viewer: RenderViewer,
     fromPastedText: definition.fromPastedText ?? null,
     fromFile: definition.fromFile ?? null,

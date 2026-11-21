@@ -76,6 +76,42 @@ export const BOARD_HOTKEYS: readonly HotkeyDefinition[] = [
     group: 'hotkeys.group.edit',
   },
   {
+    id: 'mindMapMoveUp',
+    combos: ['Alt+Shift+ArrowUp'],
+    label: 'hotkeys.mindMapMoveUp',
+    group: 'hotkeys.group.edit',
+  },
+  {
+    id: 'mindMapMoveDown',
+    combos: ['Alt+Shift+ArrowDown'],
+    label: 'hotkeys.mindMapMoveDown',
+    group: 'hotkeys.group.edit',
+  },
+  {
+    id: 'mindMapGoLeft',
+    combos: ['Alt+ArrowLeft'],
+    label: 'hotkeys.mindMapGoLeft',
+    group: 'hotkeys.group.selection',
+  },
+  {
+    id: 'mindMapGoRight',
+    combos: ['Alt+ArrowRight'],
+    label: 'hotkeys.mindMapGoRight',
+    group: 'hotkeys.group.selection',
+  },
+  {
+    id: 'mindMapGoUp',
+    combos: ['Alt+ArrowUp'],
+    label: 'hotkeys.mindMapGoUp',
+    group: 'hotkeys.group.selection',
+  },
+  {
+    id: 'mindMapGoDown',
+    combos: ['Alt+ArrowDown'],
+    label: 'hotkeys.mindMapGoDown',
+    group: 'hotkeys.group.selection',
+  },
+  {
     id: 'selectAll',
     combos: ['Mod+KeyA'],
     label: 'hotkeys.selectAll',

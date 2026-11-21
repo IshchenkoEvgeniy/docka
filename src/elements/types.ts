@@ -23,6 +23,19 @@ export interface ElementMenuAction {
   readonly changes: Readonly<Record<string, unknown>>;
 }
 
+/** Комментарий к элементу (подпись картинки): где он лежит в data. */
+export interface ElementComment<D> {
+  readonly read: (data: D) => string;
+  /** Правка data; пустая строка — комментарий убран. */
+  readonly write: (comment: string) => Partial<D>;
+}
+
+/** Комментарий зарегистрированного типа: без дженериков. */
+export interface RegisteredComment {
+  readonly read: (element: BoardElement) => string;
+  readonly changes: (comment: string) => Readonly<Record<string, unknown>>;
+}
+
 /** Элемент — представление сущности проекта: для подсчёта мест и выбора «ссылка или копия». */
 export interface EntityReference<D> {
   readonly entityId: (data: D) => string;
@@ -112,6 +125,8 @@ export interface ElementDefinition<D extends ElementData> {
   readonly withTarget?: (data: D, targetId: string) => D;
   readonly reference?: EntityReference<D>;
   readonly menuActions?: (data: D) => readonly ElementMenuAction[];
+  /** К элементу можно написать комментарий (пункт меню «Комментарий…»). */
+  readonly comment?: ElementComment<D>;
   /** Просмотр на весь экран (activate = 'view'): картинка, PDF. */
   readonly Viewer?: ComponentType<ElementViewProps<D>>;
   /** Распознать вставленный текст (таблица из Excel); null — не этот тип. */
@@ -167,6 +182,8 @@ export interface RegisteredElement {
     entityId: string,
   ) => Readonly<Record<string, unknown>> | null;
   readonly menuActions: (element: BoardElement) => readonly ElementMenuAction[];
+  /** null — у типа нет комментария. */
+  readonly comment: RegisteredComment | null;
   /** Просмотр на весь экран; null — у типа его нет или данные битые. */
   readonly Viewer: ComponentType<{ readonly element: BoardElement }> | null;
   readonly fromPastedText: ((text: string) => ElementDraft | null) | null;

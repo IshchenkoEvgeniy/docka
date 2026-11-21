@@ -1,4 +1,11 @@
-import type { BoardElement, ElementId, MindMapDirection } from '../../core';
+import {
+  branchOf,
+  siblingsOf,
+  type BoardElement,
+  type ElementId,
+  type MindMapDirection,
+  type MindMapNode,
+} from '../../core';
 import { t, type TranslationKey } from '../../i18n';
 import type { MenuEntry } from '../../ui';
 import { mark } from './connectionMenu';
@@ -8,6 +15,7 @@ import {
   canJoinMindMap,
   colorMindMapBranch,
   mindMapNode,
+  moveMindMapSibling,
 } from './mindMapActions';
 import type { BoardModel } from './model';
 
@@ -52,6 +60,46 @@ function branchEntries(model: BoardModel, id: ElementId, offset: boolean, leaf: 
   ];
 }
 
+/** «Поднять» и «Опустить» среди соседних веток; у корня и единственной ветки — нет. */
+function orderEntries(model: BoardModel, node: MindMapNode): MenuEntry[] {
+  const siblings = siblingsOf(model.mindMaps.getSnapshot().forest, node.id);
+  if (siblings.length < 2) return [];
+  const index = siblings.indexOf(node.id);
+  const move = (step: -1 | 1) => () => {
+    moveMindMapSibling(model, node.id, step);
+  };
+  return [
+    action('mindMap-up', 'mindMap.moveUp', move(-1), {
+      disabled: index === 0,
+      hotkey: 'mindMapMoveUp',
+    }),
+    action('mindMap-down', 'mindMap.moveDown', move(1), {
+      disabled: index === siblings.length - 1,
+      hotkey: 'mindMapMoveDown',
+    }),
+  ];
+}
+
+/** Свернуть все вложенные ветки или развернуть всю ветку — если это что-то изменит. */
+function branchCollapseEntries(model: BoardModel, node: MindMapNode): MenuEntry[] {
+  const { forest } = model.mindMaps.getSnapshot();
+  const branch = branchOf(forest, node.id).map((id) => forest.nodes.get(id));
+  const nested = branch.filter(
+    (item) => item !== undefined && item.id !== node.id && item.children.length > 0,
+  );
+  const set = (collapsed: boolean) => () => {
+    model.run({ kind: 'setMindMapBranchCollapsed', elementId: node.id as ElementId, collapsed }); // узел доски
+  };
+  return [
+    ...(nested.some((item) => item?.link.collapsed === false)
+      ? [action('mindMap-collapseAll', 'mindMap.collapseNested', set(true))]
+      : []),
+    ...(branch.some((item) => item?.link.collapsed === true)
+      ? [action('mindMap-expandAll', 'mindMap.expandAll', set(false))]
+      : []),
+  ];
+}
+
 /** Пункты майнд-карты для одной карточки: начать карту или управлять узлом. */
 export function mindMapEntries(model: BoardModel, element: BoardElement): MenuEntry[] {
   const node = mindMapNode(model, element.id);
@@ -83,7 +131,8 @@ export function mindMapEntries(model: BoardModel, element: BoardElement): MenuEn
     heading,
     action('mindMap-child', 'mindMap.addChild', add('child'), { hotkey: 'mindMapChild' }),
     action('mindMap-sibling', 'mindMap.addSibling', add('sibling'), { hotkey: 'editText' }),
-    ...(leaf ? [] : [collapse]),
+    ...orderEntries(model, node),
+    ...(leaf ? [] : [collapse, ...branchCollapseEntries(model, node)]),
     ...(leaf
       ? []
       : [

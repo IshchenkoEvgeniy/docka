@@ -2,7 +2,9 @@ import type { Point } from '../../canvas';
 import {
   branchOf,
   compareStacking,
+  mindMapNeighbor,
   plainToRichText,
+  type MindMapArrow,
   type BoardElement,
   type ElementId,
   type MindMapNode,
@@ -99,6 +101,30 @@ export function attachToMindMap(model: BoardModel, ids: readonly string[], paren
     parentId: parentId as ElementId,
   });
   model.markForMeasure(joining);
+}
+
+/** Ветка меняется местами с соседней; выделение остаётся на ней. */
+export function moveMindMapSibling(model: BoardModel, nodeId: string, step: -1 | 1): void {
+  model.run({ kind: 'moveMindMapSibling', elementId: nodeId as ElementId, step }); // узел доски
+}
+
+/**
+ * Стрелка у выделенного узла: выделение переходит к соседнему узлу карты.
+ * false — выделен не узел, клавиша достаётся обычному сдвигу.
+ */
+export function selectMindMapNeighbor(model: BoardModel, arrow: MindMapArrow): boolean {
+  const node = selectedMindMapNode(model);
+  if (node === null) return false;
+  const next = mindMapNeighbor(model.mindMaps.getSnapshot().forest, node.id, arrow);
+  if (next !== null && model.elements.getSnapshot().has(next))
+    model.interaction.setState({ selection: new Set([next]) });
+  return true;
+}
+
+/** Узел внутри свёрнутой ветки (переход из поиска): развернуть путь к нему. */
+export function revealMindMapNode(model: BoardModel, id: string): void {
+  if (!model.mindMaps.getSnapshot().hidden.has(id)) return;
+  model.run({ kind: 'revealMindMapNode', elementId: id as ElementId }); // скрытый узел доски
 }
 
 /** Перекрасить ветку целиком цветом узла. */

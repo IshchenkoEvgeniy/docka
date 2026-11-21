@@ -27,6 +27,8 @@
   --color-viewer: rgb(0 0 0 / 85%);
   --color-on-viewer: #ffffff;
   --color-scrim: rgb(0 0 0 / 35%);
+  /* Подпись поверх картинки — тёмная в обеих темах, как просмотр. */
+  --color-caption: rgb(0 0 0 / 62%);
 }
 
 :root,

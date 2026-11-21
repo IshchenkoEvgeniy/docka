@@ -6,6 +6,7 @@ import { t } from '../../i18n';
 import { Button, ColorPalette, Dialog, Segmented, TextField, cardColor, inkColor } from '../../ui';
 import { createFromText, selectedElements, updateConnection } from './boardActions';
 import { TagPicker } from '../tags';
+import { CommentDialog } from './CommentDialog';
 import { MindMapDeleteDialog } from './MindMapDeleteDialog';
 import type { BoardModel } from './model';
 import { placeElements, placeWithCopies } from './references';
@@ -144,6 +145,8 @@ export function BoardDialogs({
   const close = (): void => {
     model.overlay.setState({ dialog: null });
   };
+  if (dialog.kind === 'comment')
+    return <CommentDialog model={model} elementId={dialog.elementId} onClose={close} />;
   if (dialog.kind === 'mindMapDelete')
     return <MindMapDeleteDialog model={model} elementIds={dialog.elementIds} onClose={close} />;
   if (dialog.kind === 'label')

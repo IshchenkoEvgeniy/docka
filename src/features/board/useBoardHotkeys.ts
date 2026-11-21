@@ -17,7 +17,13 @@ import {
 } from './boardActions';
 import type { AddPickers } from './addMenu';
 import { BOARD_HOTKEYS } from './boardHotkeys';
-import { addMindMapBranch, selectedMindMapNode } from './mindMapActions';
+import type { MindMapArrow } from '../../core';
+import {
+  addMindMapBranch,
+  moveMindMapSibling,
+  selectMindMapNeighbor,
+  selectedMindMapNode,
+} from './mindMapActions';
 import type { BoardModel } from './model';
 import { fitAll, worldPoint, zoomBy, zoomTo } from './view';
 
@@ -115,6 +121,26 @@ function mindMapHandlers(model: BoardModel): HotkeyHandlers {
       addMindMapBranch(model, node.id, 'child');
       return true;
     },
+    ...mindMapMoveHandlers(model),
+  };
+}
+
+/** Alt+стрелка — к соседнему узлу; Alt+Shift+↑/↓ — переставить ветку среди соседних. */
+function mindMapMoveHandlers(model: BoardModel): HotkeyHandlers {
+  const go = (arrow: MindMapArrow) => () => selectMindMapNeighbor(model, arrow);
+  const move = (step: -1 | 1) => () => {
+    const node = selectedMindMapNode(model);
+    if (node === null) return false;
+    moveMindMapSibling(model, node.id, step);
+    return true;
+  };
+  return {
+    mindMapGoLeft: go('left'),
+    mindMapGoRight: go('right'),
+    mindMapGoUp: go('up'),
+    mindMapGoDown: go('down'),
+    mindMapMoveUp: move(-1),
+    mindMapMoveDown: move(1),
   };
 }
 

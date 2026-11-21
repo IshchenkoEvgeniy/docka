@@ -11,6 +11,12 @@ import {
 } from '../mindMap';
 import type { BoardElement, BoardId, MindMapLink, RichNode } from '../model';
 import type { CommandEnvironment } from './environment';
+import {
+  planBranchCollapse,
+  planReveal,
+  planSiblingMove,
+  type MindMapLinkPlan,
+} from './mindMapBranchPlan';
 import type { MindMapCommand } from './mindMapCommandTypes';
 import { planElement } from './plan';
 
@@ -215,6 +221,9 @@ function setLink(
   return ok(plan([{ id, changes: { tree: changes } }], [id]));
 }
 
+const withoutTrash = (planned: Result<MindMapLinkPlan>): Result<MindMapPlan> =>
+  planned.ok ? ok({ ...planned.value, trash: [] }) : planned;
+
 /** Планирует команду карты над элементами доски (включая удалённые). Ошибка — ничего не меняется. */
 export function planMindMapCommand(
   elements: readonly BoardElement[],
@@ -246,5 +255,11 @@ export function planMindMapCommand(
       return setLink(state, command.rootId, { direction: command.direction }, true);
     case 'setMindMapOffset':
       return setLink(state, command.elementId, { offset: command.offset }, false);
+    case 'moveMindMapSibling':
+      return withoutTrash(planSiblingMove(state.forest, command.elementId, command.step));
+    case 'setMindMapBranchCollapsed':
+      return withoutTrash(planBranchCollapse(state.forest, command.elementId, command.collapsed));
+    case 'revealMindMapNode':
+      return withoutTrash(planReveal(state.forest, command.elementId));
   }
 }

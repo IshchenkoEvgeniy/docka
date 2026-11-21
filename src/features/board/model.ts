@@ -51,7 +51,9 @@ export type BoardDialog =
   /** Вставка элементов-ссылок на сущности: ссылка на те же или независимые копии. */
   | { readonly kind: 'references'; readonly elements: readonly NewElement[] }
   /** Удаление узлов майнд-карты с ветками: с ветками или только узлы. */
-  | { readonly kind: 'mindMapDelete'; readonly elementIds: readonly string[] };
+  | { readonly kind: 'mindMapDelete'; readonly elementIds: readonly string[] }
+  /** Комментарий к элементу (подпись картинки). */
+  | { readonly kind: 'comment'; readonly elementId: string };
 
 /** Поверх доски: картинка на весь экран или окно настройки. */
 export interface BoardOverlay {

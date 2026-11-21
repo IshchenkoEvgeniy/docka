@@ -12,3 +12,5 @@ export type { ElementMove, MindMapMoveSplit } from './moves';
 export { branchOf, isInBranch, lighterSide, orderAfter, orderAfterLast } from './tree';
 export { OUTLINE_LIMIT, formatOutline, parseOutline } from './outline';
 export type { OutlineItem } from './outline';
+export { mindMapNeighbor, siblingsOf } from './navigate';
+export type { MindMapArrow } from './navigate';

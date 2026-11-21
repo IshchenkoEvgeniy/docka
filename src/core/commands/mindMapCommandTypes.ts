@@ -55,7 +55,17 @@ export type MindMapCommand =
       readonly kind: 'setMindMapOffset';
       readonly elementId: ElementId;
       readonly offset: { readonly dx: number; readonly dy: number } | null;
-    };
+    }
+  /** Узел меняется местами с соседом по ряду: -1 — раньше, 1 — позже. */
+  | { readonly kind: 'moveMindMapSibling'; readonly elementId: ElementId; readonly step: -1 | 1 }
+  /** Свернуть вложенные ветки узла или развернуть ветку целиком. */
+  | {
+      readonly kind: 'setMindMapBranchCollapsed';
+      readonly elementId: ElementId;
+      readonly collapsed: boolean;
+    }
+  /** Развернуть свёрнутых предков, чтобы узел стал виден. */
+  | { readonly kind: 'revealMindMapNode'; readonly elementId: ElementId };
 
 export type MindMapCommandKind = MindMapCommand['kind'];
 
@@ -70,6 +80,9 @@ const MIND_MAP_KINDS: ReadonlySet<string> = new Set<MindMapCommandKind>([
   'setMindMapCollapsed',
   'setMindMapDirection',
   'setMindMapOffset',
+  'moveMindMapSibling',
+  'setMindMapBranchCollapsed',
+  'revealMindMapNode',
 ]);
 
 /** Команда карты среди команд доски. */

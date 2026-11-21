@@ -4,7 +4,20 @@ import { t } from '../../i18n';
 import type { MenuEntry } from '../../ui';
 import { openTarget } from './boardActions';
 import { mark } from './connectionMenu';
+import { action } from './menuAction';
 import type { BoardModel } from './model';
+
+/** «Комментарий…» у типов, которые его поддерживают (картинка). */
+function commentEntries(model: BoardModel, element: BoardElement): MenuEntry[] {
+  const comment = definitionFor(element.type).comment;
+  if (comment === null) return [];
+  const label = comment.read(element) === '' ? 'board.menu.addComment' : 'board.menu.editComment';
+  return [
+    action('comment', label, () => {
+      model.overlay.setState({ dialog: { kind: 'comment', elementId: element.id } });
+    }),
+  ];
+}
 
 /** Пункты меню одного элемента от его типа: «Открыть» и смена вида (карточка сущности). */
 export function elementTypeEntries(model: BoardModel, element: BoardElement): MenuEntry[] {
@@ -36,6 +49,6 @@ export function elementTypeEntries(model: BoardModel, element: BoardElement): Me
       model.markForMeasure([element.id]);
     },
   }));
-  const entries = [...open, ...actions];
+  const entries = [...open, ...actions, ...commentEntries(model, element)];
   return entries.length === 0 ? [] : [...entries, { kind: 'separator', id: 'type-end' }];
 }

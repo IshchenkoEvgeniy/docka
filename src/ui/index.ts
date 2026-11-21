@@ -10,6 +10,7 @@ export type { MenuAction, MenuEntry } from './Menu';
 export { isEditableTarget, isModalOpen } from './dom';
 export { Segmented } from './Segmented';
 export { TextField } from './TextField';
+export { TextArea } from './TextArea';
 export { applyTheme } from './theme';
 export { ColorPalette } from './ColorPalette';
 export type { PaletteColor } from './ColorPalette';
