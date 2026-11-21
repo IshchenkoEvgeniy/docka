@@ -38,9 +38,11 @@ function Assert-GitReady {
 
 function Get-CurrentBranch { (git rev-parse --abbrev-ref HEAD).Trim() }
 
+# Без вывода в stderr: в PowerShell 5.1 он стал бы ошибкой при ErrorActionPreference = Stop.
 function Test-HasUpstream {
-    git rev-parse --abbrev-ref --symbolic-full-name '@{u}' 2>$null | Out-Null
-    return $LASTEXITCODE -eq 0
+    $branch = Get-CurrentBranch
+    $upstream = git for-each-ref --format='%(upstream:short)' "refs/heads/$branch"
+    return -not [string]::IsNullOrWhiteSpace($upstream)
 }
 
 function Get-ChangedFiles {
