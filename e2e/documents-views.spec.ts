@@ -117,3 +117,29 @@ test('вид «майнд-карта»: ветки добавляются, пе�
   expect(source).not.toContain('Охранник');
   expect(errors).toEqual([]);
 });
+
+test('вид «колонки»: перенос карточки и новая карточка меняют разделы документа', async ({
+  page,
+}, info) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await blockOnBoard(
+    page,
+    '## Задачи\n### Надо\n- Пролог\n- Диалог\n### Готово\n- Карта\n\n## Хвост',
+    'Задачи',
+  );
+  await chooseView(page, /Вид: колонки/);
+  const todo = card(page).getByRole('region', { name: 'Надо' });
+  await expect(todo).toContainText('Диалог');
+  await todo.getByRole('button', { name: 'В колонку «Готово»' }).nth(1).click();
+  await expect(card(page).getByRole('region', { name: 'Готово' })).toContainText('Диалог');
+  const add = card(page).getByRole('textbox', { name: 'Новая карточка в «Надо»' });
+  await add.fill('Эпилог');
+  await add.press('Enter');
+  await expect(todo).toContainText('Эпилог');
+  await page.screenshot({ path: info.outputPath('columns.png') });
+  await card(page).getByRole('button', { name: 'Открыть документ «Сюжет»' }).click();
+  const lines = await editor(page).locator('.cm-line').allTextContents();
+  expect(lines.join('\n')).toContain('Надо\n• Пролог\n• Эпилог\nГотово\n• Карта\n• Диалог');
+  expect(errors).toEqual([]);
+});

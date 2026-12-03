@@ -1,0 +1,72 @@
+/* Колонки в карточке блока: как канбан, колонки рядом, прокрутка вбок. */
+.view {
+  display: flex;
+  gap: var(--space-2);
+  min-width: max-content;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--font-size-md);
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  width: 180px;
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--color-canvas);
+}
+
+.title {
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--font-size-md);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+}
+
+.cardText {
+  flex: 1;
+  min-width: 0;
+  padding: 0 var(--space-2);
+  overflow-wrap: anywhere;
+}
+
+.move {
+  flex: none;
+  width: 32px;
+  min-height: var(--touch-target);
+  border: none;
+  background: none;
+  color: var(--color-text-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.add {
+  min-height: var(--touch-target);
+  padding: 0 var(--space-2);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+}

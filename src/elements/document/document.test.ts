@@ -58,6 +58,7 @@ describe('элемент «Документ»: виды', () => {
       [{ view: 'checklist' }, true],
       [{ view: 'table' }, false],
       [{ view: 'mindmap' }, false],
+      [{ view: 'columns' }, false],
     ]);
   });
 });

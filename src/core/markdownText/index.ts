@@ -41,3 +41,5 @@ export {
   removeNodeChange,
   renameNodeChange,
 } from './outlineEdits';
+export { addCardChange, blockColumns, moveCardChanges } from './columns';
+export type { ColumnsColumn } from './columns';

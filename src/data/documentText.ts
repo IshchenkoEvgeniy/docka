@@ -39,3 +39,21 @@ export function applyTextChange(
   if (text.doc === null) apply();
   else text.doc.transact(apply, LOCAL_ORIGIN);
 }
+
+/**
+ * Несколько правок одной транзакцией (перенос карточки между колонками): правки идут по порядку,
+ * каждая — в координатах текста после предыдущих. Один шаг отмены.
+ */
+export function applyTextChanges(
+  text: Y.Text,
+  changes: readonly { readonly from: number; readonly to: number; readonly insert: string }[],
+): void {
+  const apply = () => {
+    for (const change of changes) {
+      if (change.to > change.from) text.delete(change.from, change.to - change.from);
+      if (change.insert !== '') text.insert(change.from, change.insert);
+    }
+  };
+  if (text.doc === null) apply();
+  else text.doc.transact(apply, LOCAL_ORIGIN);
+}

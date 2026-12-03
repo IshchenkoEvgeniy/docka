@@ -3,6 +3,7 @@ import type * as Y from 'yjs';
 import {
   blockTable,
   blockTasks,
+  blockColumns,
   cellChange,
   outlineTree,
   toggleTaskChange,
@@ -126,5 +127,6 @@ export function viewFits(view: string, source: string, block: BlockRange): boole
   if (view === 'checklist') return blockTasks(source, block).length > 0;
   if (view === 'table') return blockTable(source, block) !== null;
   if (view === 'mindmap') return outlineTree(source, block, '') !== null;
+  if (view === 'columns') return blockColumns(source, block) !== null;
   return false;
 }

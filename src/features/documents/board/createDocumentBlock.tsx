@@ -1,6 +1,6 @@
 import type { Text } from '@codemirror/state';
 import { useMemo, type ComponentType } from 'react';
-import { DocumentIdSchema, findBlock, outlineTree } from '../../../core';
+import { DocumentIdSchema, blockColumns, findBlock, outlineTree } from '../../../core';
 import type { DocumentBlockProps } from '../../../elements';
 import { t } from '../../../i18n';
 import { DocumentEditor } from '../editor/DocumentEditor';
@@ -9,6 +9,7 @@ import { useLinkCandidates } from '../links/useLinkCandidates';
 import type { DocumentNavigation } from '../screen/useDocumentLinks';
 import { useDocumentText, type DocumentTextState } from '../screen/useDocumentText';
 import { ChecklistView, TableView, useTextValue, viewFits } from './BlockViews';
+import { ColumnsView } from './ColumnsView';
 import { MindMapView } from './MindMapView';
 import type { DocumentsSession } from '../useDocuments';
 import styles from './Block.module.css';
@@ -55,6 +56,8 @@ function ReadyBlock({ text, links, title, blockId, view, editing, onStopEditing 
   if (!editing && viewFits(view, source, block)) {
     const tree = view === 'mindmap' ? outlineTree(source, block, title) : null;
     if (tree !== null) return <MindMapView tree={tree} text={text.text} />;
+    const columns = view === 'columns' ? blockColumns(source, block) : null;
+    if (columns !== null) return <ColumnsView columns={columns} text={text.text} />;
     const View = view === 'table' ? TableView : ChecklistView;
     return <View text={text.text} source={source} block={block} />;
   }

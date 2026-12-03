@@ -119,5 +119,5 @@ export {
   readDocumentFolders,
   readDocuments,
 } from './projectDocument';
-export { applyTextChange, createTextUndo, documentTextOf } from './documentText';
+export { applyTextChange, applyTextChanges, createTextUndo, documentTextOf } from './documentText';
 export { rewriteLinks } from './documentLinks';

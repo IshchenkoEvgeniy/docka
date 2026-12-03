@@ -135,6 +135,9 @@
     "views": {
       "progress": "Сделано {{done}} из {{total}}",
       "newBranch": "Новая ветка",
+      "moveTo": "В колонку «{{column}}»",
+      "addCard": "Новая карточка в «{{column}}»",
+      "addCardHint": "+ Карточка",
       "branchName": "Название ветки",
       "mapActions": "Действия с веткой",
       "addChild": "+ Ветка",
