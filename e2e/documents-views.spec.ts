@@ -1,0 +1,63 @@
+import { expect, test, type Page } from '@playwright/test';
+
+const library = (page: Page) => page.getByRole('complementary', { name: 'Документы' });
+const title = (page: Page) => page.getByLabel('Название документа');
+const editor = (page: Page) => page.locator('.cm-content').first();
+const card = (page: Page) => page.locator('[data-element-id]').filter({ hasText: 'Сюжет' }).first();
+
+async function blockOnBoard(page: Page, text: string, cursorText: string) {
+  await page.goto('/');
+  await page.getByRole('button', { name: /^Пример/ }).click();
+  await page.getByRole('button', { name: /Пример 48 карточек/ }).click();
+  await page.getByRole('button', { name: 'Документы', exact: true }).click();
+  await library(page).getByRole('button', { name: 'Новый документ' }).click();
+  await title(page).fill('Сюжет');
+  await title(page).press('Enter');
+  await editor(page).click();
+  await page.keyboard.insertText(text);
+  await editor(page).getByText(cursorText).click();
+  await page.getByRole('button', { name: 'На доску', exact: true }).click();
+  await expect(card(page)).toBeVisible();
+}
+
+async function chooseView(page: Page, view: RegExp) {
+  // Щелчок по шапке карточки координатами: так же, как пользователь.
+  const box = await card(page).boundingBox();
+  if (box === null) throw new Error('нет карточки');
+  await page.mouse.click(box.x + 20, box.y + 10, { button: 'right' });
+  await page.getByRole('menuitem', { name: view }).click();
+  // Ручки размера выделенной карточки закрывают её края на мелком масштабе.
+  await page.keyboard.press('Escape');
+}
+
+test('вид «чек-лист»: флажок на карточке отмечает задачу в документе', async ({ page }, info) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await blockOnBoard(page, '- [ ] Пролог\n- [ ] Диалог\n\nХвост', 'Диалог');
+  await chooseView(page, /Вид: чек-лист/);
+  await expect(card(page)).toContainText('Сделано 0 из 2');
+  await card(page).getByRole('checkbox', { name: 'Диалог' }).check();
+  await expect(card(page)).toContainText('Сделано 1 из 2');
+  await page.screenshot({ path: info.outputPath('checklist.png') });
+  await card(page).getByRole('button', { name: 'Открыть документ «Сюжет»' }).click();
+  await expect(editor(page).locator('input.cm-md-checkbox').nth(1)).toBeChecked();
+  expect(errors).toEqual([]);
+});
+
+test('вид «таблица»: правка ячейки на карточке меняет таблицу в документе', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await blockOnBoard(
+    page,
+    '| Имя | Роль |\n| --- | --- |\n| Гаррет | трактирщик |\n\nХвост',
+    'Гаррет',
+  );
+  await chooseView(page, /Вид: таблица/);
+  const cell = card(page).getByRole('textbox', { name: 'Ячейка таблицы' }).nth(3);
+  await expect(cell).toHaveValue('трактирщик');
+  await cell.fill('хозяин');
+  await cell.press('Enter');
+  await card(page).getByRole('button', { name: 'Открыть документ «Сюжет»' }).click();
+  await expect(editor(page)).toContainText('| Гаррет | хозяин |');
+  expect(errors).toEqual([]);
+});

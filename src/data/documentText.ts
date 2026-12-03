@@ -23,3 +23,19 @@ export function createTextUndo(doc: Y.Doc): Y.UndoManager {
     captureTimeout: TYPING_MERGE_MS,
   });
 }
+
+/**
+ * Точечная правка текста документа из вида на доске (флажок, ячейка таблицы): одна
+ * транзакция с меткой локальной правки — один шаг отмены, запись в свой журнал.
+ */
+export function applyTextChange(
+  text: Y.Text,
+  change: { readonly from: number; readonly to: number; readonly insert: string },
+): void {
+  const apply = () => {
+    if (change.to > change.from) text.delete(change.from, change.to - change.from);
+    if (change.insert !== '') text.insert(change.from, change.insert);
+  };
+  if (text.doc === null) apply();
+  else text.doc.transact(apply, LOCAL_ORIGIN);
+}

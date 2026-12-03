@@ -30,3 +30,5 @@ export type { DocumentSection } from './sections';
 export { documentExcerpt } from './excerpt';
 export { blockAt, blockIdFrom, blockIdIn, ensureBlockMarker, findBlock } from './blocks';
 export type { BlockRange } from './blocks';
+export { blockTable, blockTasks, cellChange, toggleTaskChange } from './views';
+export type { BlockTable, TableCell, TaskItem } from './views';

@@ -44,3 +44,19 @@ describe('элемент «Документ»', () => {
     });
   });
 });
+
+describe('элемент «Документ»: виды', () => {
+  const definition = definitionFor('document');
+
+  it('у документа целиком видов нет, у блока — текст, чек-лист и таблица с отметкой', () => {
+    expect(definition.menuActions(placed({ documentId: 'doc-00001' }))).toEqual([]);
+    const actions = definition.menuActions(
+      placed({ documentId: 'doc-00001', blockId: 'b1', view: 'checklist' }),
+    );
+    expect(actions.map((action) => [action.changes, action.checked])).toEqual([
+      [{ view: 'text' }, false],
+      [{ view: 'checklist' }, true],
+      [{ view: 'table' }, false],
+    ]);
+  });
+});

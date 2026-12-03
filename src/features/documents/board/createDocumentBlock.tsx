@@ -7,7 +7,8 @@ import { DocumentEditor } from '../editor/DocumentEditor';
 import type { LinkSupport } from '../editor/linkSupport';
 import { useLinkCandidates } from '../links/useLinkCandidates';
 import type { DocumentNavigation } from '../screen/useDocumentLinks';
-import { useDocumentText } from '../screen/useDocumentText';
+import { useDocumentText, type DocumentTextState } from '../screen/useDocumentText';
+import { ChecklistView, TableView, useTextValue, viewFits } from './BlockViews';
 import type { DocumentsSession } from '../useDocuments';
 import styles from './Block.module.css';
 
@@ -37,45 +38,56 @@ function useBlockLinks(sources: BlockSources): LinkSupport {
   );
 }
 
+interface ReadyProps extends Omit<DocumentBlockProps, 'documentId'> {
+  readonly text: Extract<DocumentTextState, { status: 'ready' }>;
+  readonly links: LinkSupport;
+}
+
+/** Блок с загруженным текстом: вид (чек-лист, таблица) или текст с правкой. */
+function ReadyBlock({ text, links, blockId, view, editing, onStopEditing }: ReadyProps) {
+  const source = useTextValue(text.text);
+  const scope = useMemo(() => (doc: Text) => findBlock(doc.toString(), blockId), [blockId]);
+  const block = findBlock(source, blockId);
+  if (block === null) return <p className={styles.muted}>{t('elements.document.blockMissing')}</p>;
+  if (!editing && viewFits(view, source, block)) {
+    const View = view === 'table' ? TableView : ChecklistView;
+    return <View text={text.text} source={source} block={block} />;
+  }
+  return (
+    <div
+      className={styles.block}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') onStopEditing();
+      }}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) onStopEditing();
+      }}
+    >
+      <DocumentEditor
+        text={text.text}
+        undoManager={text.undoManager}
+        scope={scope}
+        links={links}
+        editable={editing}
+        label={t('documents.screen.editor')}
+      />
+    </div>
+  );
+}
+
 /**
- * Редактор блока документа для карточки на доске (ADR 0014): привязан ко всему тексту,
- * но показывает и правит только блок с меткой `^id` (blockScope). Отдельная история отмены.
+ * Блок документа для карточки на доске (ADR 0014): привязан ко всему тексту, но показывает
+ * и правит только блок с меткой `^id` (blockScope); вид «чек-лист» и «таблица» правят
+ * текст точечно. Отдельная история отмены.
  */
 export function createDocumentBlock(sources: BlockSources): ComponentType<DocumentBlockProps> {
-  return function DocumentBlock({
-    documentId,
-    blockId,
-    editing,
-    onStopEditing,
-  }: DocumentBlockProps) {
+  return function DocumentBlock({ documentId, ...rest }: DocumentBlockProps) {
     const parsed = DocumentIdSchema.safeParse(documentId);
     const session = sources.session();
     const text = useDocumentText(session.project, parsed.success ? parsed.data : null);
-    const scope = useMemo(() => (doc: Text) => findBlock(doc.toString(), blockId), [blockId]);
     const links = useBlockLinks(sources);
     if (text.status !== 'ready')
       return <p className={styles.muted}>{t('documents.screen.loading')}</p>;
-    if (findBlock(text.text.toJSON(), blockId) === null)
-      return <p className={styles.muted}>{t('elements.document.blockMissing')}</p>;
-    return (
-      <div
-        className={styles.block}
-        onKeyDown={(event) => {
-          if (event.key === 'Escape') onStopEditing();
-        }}
-        onBlur={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget)) onStopEditing();
-        }}
-      >
-        <DocumentEditor
-          text={text.text}
-          undoManager={text.undoManager}
-          scope={scope}
-          links={links}
-          editable={editing}
-          label={t('documents.screen.editor')}
-        />
-      </div>
-    );
+    return <ReadyBlock {...rest} text={text} links={links} />;
   };
 }

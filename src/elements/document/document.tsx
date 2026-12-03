@@ -1,6 +1,9 @@
 import { t } from '../../i18n';
 import { defineElement } from '../defineElement';
 import { DocumentCard } from './DocumentCard';
+
+/** Виды, которые уже умеет карточка блока (майнд-карта и колонки — следующие шаги). */
+const BLOCK_VIEWS = ['text', 'checklist', 'table'] as const;
 import {
   DOCUMENT_ELEMENT_TYPE,
   DocumentElementDataSchema,
@@ -23,4 +26,14 @@ export const documentCard = defineElement<DocumentElementData>({
   toPlainText: () => '',
   toMarkdown: (data, _rich, context) => context.document(data.documentId, data.blockId),
   target: (data) => ({ kind: 'document', id: data.documentId }),
+  // Вид выбирается только у карточки блока: документ целиком показывается текстом.
+  menuActions: (data) =>
+    data.blockId === null
+      ? []
+      : BLOCK_VIEWS.map((view) => ({
+          id: `view-${view}`,
+          label: t(`elements.document.views.${view}`),
+          checked: data.view === view,
+          changes: { view },
+        })),
 });

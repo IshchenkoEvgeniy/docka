@@ -25,6 +25,8 @@ export function BlockCard({
     : entry.title || t('documents.untitled');
   const Block = runtime.DocumentBlock;
   const control = { [CONTROL_ATTRIBUTE]: '' };
+  // Текст без правки не ловит указатель; виды с флажками и ячейками — ловят.
+  const interactive = editing || data.view !== 'text';
   return (
     <div className={styles.card} style={{ background: cardColor(element.color) }}>
       <div className={styles.header}>
@@ -69,8 +71,10 @@ export function BlockCard({
       {gone || Block === undefined ? (
         <p className={styles.empty}>{gone ? '' : (entry.excerpt ?? '')}</p>
       ) : (
-        // Без правки блок не ловит указатель: карточку можно взять и потащить за любое место.
-        <div {...(editing ? control : {})} className={editing ? styles.blockEditing : styles.block}>
+        <div
+          {...(interactive ? control : {})}
+          className={interactive ? styles.blockEditing : styles.block}
+        >
           <Block
             documentId={data.documentId}
             blockId={data.blockId}
