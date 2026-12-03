@@ -32,6 +32,7 @@ export function DocumentEditor({
   scope,
   links,
   media,
+  hint,
   className,
   autoFocus = false,
   label,
@@ -80,6 +81,7 @@ export function DocumentEditor({
             scope,
             links: initialLinks.current,
             media: initialMedia.current,
+            hint,
           }),
           EditorView.contentAttributes.of({ 'aria-label': label }),
           editableCompartment.of(EditorView.editable.of(initialEditable.current)),
@@ -94,6 +96,6 @@ export function DocumentEditor({
       setView(null);
       view.destroy();
     };
-  }, [text, undoManager, scope, autoFocus, label]);
+  }, [text, undoManager, scope, autoFocus, label, hint]);
   return <div ref={host} className={cx(styles.editor, className)} />;
 }

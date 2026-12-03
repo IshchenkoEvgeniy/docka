@@ -25,7 +25,7 @@
   gap: var(--space-1);
   align-items: center;
   min-width: 0;
-  max-width: 40%;
+  max-width: 50%;
   min-height: var(--touch-target);
   padding: 0 var(--space-2);
   border: none;
@@ -52,18 +52,104 @@
   transform: rotate(-90deg);
 }
 
-.title {
+.spacer {
   flex: 1;
-  min-width: 0;
+}
+
+/*
+ * Лист документа на фоне холста, как страница в Craft и Google Docs: видно, где текст
+ * начинается и кончается. На телефоне лист во всю ширину, без рамки.
+ */
+.body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--space-6) var(--space-4);
+  background: var(--color-canvas);
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  max-width: 820px;
+  min-height: 100%;
+  margin: 0 auto;
+  padding: var(--space-6);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+
+/* Значок, название и строка сведений — с тем же отступом, что и строки текста. */
+.heading {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  padding: 0 var(--space-4);
+}
+
+.pageIcon,
+.addIcon {
+  border: none;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--color-text-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.pageIcon {
+  min-width: var(--touch-target);
+  min-height: var(--touch-target);
+  padding: 0 var(--space-1);
+  margin-left: calc(-1 * var(--space-1));
+  font-size: calc(var(--font-size-xl) * 2);
+  line-height: 1.2;
+}
+
+.addIcon {
   min-height: var(--touch-target);
   padding: 0 var(--space-2);
+  margin-left: calc(-1 * var(--space-2));
+  font-size: var(--font-size-md);
+}
+
+.pageIcon:hover,
+.addIcon:hover {
+  background: var(--color-canvas);
+}
+
+/* «Добавить значок» с мышью — при наведении на начало страницы, пальцем — всегда. */
+@media (hover: hover) {
+  .addIcon {
+    opacity: 0;
+  }
+
+  .heading:hover .addIcon,
+  .addIcon:focus-visible {
+    opacity: 1;
+  }
+}
+
+.title {
+  width: 100%;
+  min-width: 0;
+  padding: var(--space-1) var(--space-2);
+  margin-left: calc(-1 * var(--space-2));
   border: 1px solid transparent;
   border-radius: var(--radius-md);
   background: none;
   color: inherit;
   font: inherit;
-  font-size: var(--font-size-lg);
-  font-weight: 600;
+  font-size: calc(var(--font-size-xl) * 4 / 3);
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.title::placeholder {
+  color: var(--color-text-muted);
 }
 
 .title:hover,
@@ -72,16 +158,49 @@
   outline: none;
 }
 
-.body {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
+.meta {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+/* Граница между «шапкой» страницы (название, свойства) и текстом. */
+.divider {
+  width: calc(100% - 2 * var(--space-4));
+  margin: var(--space-3) var(--space-4) 0;
+  border: none;
+  border-top: 1px solid var(--color-border);
 }
 
 .editor {
-  max-width: 820px;
-  min-height: 100%;
-  margin: 0 auto;
+  flex: 1;
+}
+
+@media (max-width: 640px) {
+  /* Шапка телефона: название и путь — на листе, кнопки не сжимаются, лишнее прокручивается. */
+  .header {
+    overflow-x: auto;
+  }
+
+  .header > * {
+    flex-shrink: 0;
+  }
+
+  .path {
+    display: none;
+  }
+
+  .body {
+    padding: 0;
+    background: var(--color-surface);
+  }
+
+  .page {
+    padding: var(--space-4) 0;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+  }
 }
 
 .notice {

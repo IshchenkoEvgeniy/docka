@@ -3,6 +3,7 @@ import { boardPath, folderLookup, type DocumentFolder, type MarkdownDocument } f
 import { t } from '../../../i18n';
 import { Icon } from '../../../ui';
 import { LibraryIcon } from '../library/LibraryIcon';
+import { documentLabel } from '../library/libraryMenus';
 import styles from './DocumentScreen.module.css';
 
 interface DocumentPathProps {
@@ -44,6 +45,7 @@ export function DocumentPath({ document, folders, onLibrary }: DocumentPathProps
         </Fragment>
       ))}
       <LibraryIcon icon={document.icon} fallback="document" />
+      <span className={styles.pathName}>{documentLabel(document)}</span>
     </button>
   );
 }

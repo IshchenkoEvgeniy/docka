@@ -8,6 +8,7 @@ import { Hashtag, WikiLink } from '../../../core';
 import type * as Y from 'yjs';
 import { blockScope, type ScopeLocator } from './blockScope';
 import { documentKeymap } from './documentHotkeys';
+import { emptyLineHint } from './emptyLineHint';
 import { frontmatterHider } from './frontmatterHider';
 import { linkClicks } from './linkClicks';
 import { linkCompletions } from './linkCompletions';
@@ -40,6 +41,8 @@ export interface DocumentEditorOptions {
   readonly links?: LinkSupport | undefined;
   /** Картинки, файлы и вставки других документов. */
   readonly media?: MediaSupport | undefined;
+  /** Подсказка в пустой строке (экран документа); не задана — без подсказки (карточки). */
+  readonly hint?: string | undefined;
 }
 
 /**
@@ -61,6 +64,7 @@ export function documentExtensions(options: DocumentEditorOptions): Extension[] 
     EditorView.lineWrapping,
     livePreview(),
     frontmatterHider(),
+    options.hint === undefined ? [] : emptyLineHint(options.hint),
     options.scope === undefined ? [] : blockScope(options.scope).extension,
   ];
 }

@@ -23,6 +23,9 @@ export function PropertiesPanel({ text, view, onFollow }: PropertiesPanelProps) 
   return (
     <section className={styles.panel} aria-label={t('documents.properties.title')}>
       {properties.length > 0 && (
+        <h2 className={styles.panelTitle}>{t('documents.properties.title')}</h2>
+      )}
+      {properties.length > 0 && (
         <dl className={styles.rows}>
           {properties.map((property) => (
             <div key={property.key} className={styles.row}>

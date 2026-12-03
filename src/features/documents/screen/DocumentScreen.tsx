@@ -8,22 +8,26 @@ import {
   normalizeName,
   type Board,
   type DocumentId,
+  type MarkdownDocument,
 } from '../../../core';
 import { t } from '../../../i18n';
 import { Button, Menu } from '../../../ui';
 import { DocumentEditor } from '../editor/DocumentEditor';
+import { IconDialog } from '../library/IconDialog';
+import { documentLabel } from '../library/libraryMenus';
 import { PropertiesPanel } from '../properties/PropertiesPanel';
 import type { AssetStore } from '../../../data';
 import type { DocumentsSession } from '../useDocuments';
 import { useDocumentMedia } from './useDocumentMedia';
 import { PlaceMenu } from './PlaceMenu';
 import { BacklinksPanel } from './BacklinksPanel';
+import { DocumentHeading } from './DocumentHeading';
 import { DocumentOutline } from './DocumentOutline';
 import { DocumentPath } from './DocumentPath';
-import { DocumentTitle } from './DocumentTitle';
 import { DocumentToolbar } from './DocumentToolbar';
 import { useDocumentLinks, type DocumentNavigation } from './useDocumentLinks';
 import { useDocumentText, type DocumentTextState } from './useDocumentText';
+import { useTextStats } from './useTextStats';
 import styles from './DocumentScreen.module.css';
 
 export interface DocumentScreenProps {
@@ -79,6 +83,9 @@ interface WorkspaceProps extends Omit<DocumentScreenProps, 'onBack' | 'onLibrary
   readonly onView: (view: EditorView | null) => void;
   readonly panel: SidePanel;
   readonly onClosePanel: () => void;
+  readonly record: MarkdownDocument;
+  readonly onRename: (title: string) => string | null;
+  readonly onIcon: () => void;
 }
 
 /** Текст, оглавление, кнопки разметки над клавиатурой и меню ссылок. */
@@ -99,20 +106,31 @@ function DocumentWorkspace(props: WorkspaceProps) {
     navigate,
   });
   useAnchorJump(view, session, documentId);
+  const stats = useTextStats(text.text);
   return (
     <>
       <div className={styles.workspace}>
         <div className={styles.body}>
-          <PropertiesPanel text={text.text} view={view} onFollow={followName} />
-          <DocumentEditor
-            className={styles.editor}
-            text={text.text}
-            undoManager={text.undoManager}
-            links={links}
-            media={media}
-            label={t('documents.screen.editor')}
-            onView={props.onView}
-          />
+          <article className={styles.page}>
+            <DocumentHeading
+              document={props.record}
+              stats={stats}
+              onRename={props.onRename}
+              onIcon={props.onIcon}
+            />
+            <PropertiesPanel text={text.text} view={view} onFollow={followName} />
+            <hr className={styles.divider} />
+            <DocumentEditor
+              className={styles.editor}
+              text={text.text}
+              undoManager={text.undoManager}
+              links={links}
+              media={media}
+              hint={t('documents.screen.hint')}
+              label={t('documents.screen.editor')}
+              onView={props.onView}
+            />
+          </article>
         </div>
         {panel === 'outline' && (
           <DocumentOutline text={text.text} view={view} onClose={onClosePanel} />
@@ -151,6 +169,7 @@ export function DocumentScreen(props: DocumentScreenProps) {
   const text = useDocumentText(session.project, documentId);
   const [panel, setPanel] = useState<SidePanel>(null);
   const [view, setView] = useState<EditorView | null>(null);
+  const [choosingIcon, setChoosingIcon] = useState(false);
   const { placeBlock, spread } = props;
   const toggle = (next: Exclude<SidePanel, null>) => {
     setPanel(panel === next ? null : next);
@@ -173,11 +192,9 @@ export function DocumentScreen(props: DocumentScreenProps) {
           {t('documents.screen.back')}
         </Button>
         {!missing && (
-          <>
-            <DocumentPath document={record} folders={library.folders} onLibrary={onLibrary} />
-            <DocumentTitle title={record.title} onRename={rename} />
-          </>
+          <DocumentPath document={record} folders={library.folders} onLibrary={onLibrary} />
         )}
+        <span className={styles.spacer} />
         <Button
           variant="ghost"
           pressed={panel === 'outline'}
@@ -208,6 +225,11 @@ export function DocumentScreen(props: DocumentScreenProps) {
       ) : text.status === 'ready' ? (
         <DocumentWorkspace
           {...props}
+          record={record}
+          onRename={rename}
+          onIcon={() => {
+            setChoosingIcon(true);
+          }}
           text={text}
           view={view}
           onView={setView}
@@ -224,6 +246,16 @@ export function DocumentScreen(props: DocumentScreenProps) {
               : t('documents.screen.loading')
           }
           onBack={onBack}
+        />
+      )}
+      {choosingIcon && !missing && (
+        <IconDialog
+          name={documentLabel(record)}
+          current={record.icon}
+          onSave={(icon) => actions.run({ kind: 'updateDocument', documentId, changes: { icon } })}
+          onClose={() => {
+            setChoosingIcon(false);
+          }}
         />
       )}
     </div>
