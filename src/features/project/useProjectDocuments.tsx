@@ -13,10 +13,13 @@ import {
   DocumentScreen,
   EntityDocumentLinks,
   createDocumentBlock,
+  createDocumentWithText,
   type DocumentNavigation,
   type DocumentsSession,
 } from '../documents';
 import type { Workspace } from '../workspace';
+import { t } from '../../i18n';
+import { collectBoard } from './collectBoard';
 import type { ProjectUi } from './projectUi';
 import type { DocumentsHost } from './useProjectHost';
 
@@ -98,6 +101,20 @@ export function useProjectDocuments(input: ProjectDocumentsInput): ProjectDocume
         session: () => latestSession.current,
         navigate: () => navigate,
       }),
+      collect: (boardId) => {
+        const session = latestSession.current;
+        collectBoard(session.project, boardId)
+          .then(({ title, markdown }) => createDocumentWithText(session, title, markdown))
+          .then(
+            (id) => {
+              if (id !== null) navigate.openDocument(id, null);
+            },
+            (error: unknown) => {
+              console.error('Доска не собрана в документ', error);
+              session.notify(t('documents.collectFailed', { error: String(error) }));
+            },
+          );
+      },
     }),
     [documents.directory, documents.placements, navigate],
   );
@@ -130,6 +147,10 @@ export function useProjectDocuments(input: ProjectDocumentsInput): ProjectDocume
         onLibrary={openLibrary}
         placeBlock={(blockId) => {
           documents.placements.place(documentId, blockId);
+          navigate.openBoard(input.returnBoardId);
+        }}
+        spread={(blockIds) => {
+          documents.placements.placeGrid(documentId, blockIds);
           navigate.openBoard(input.returnBoardId);
         }}
       />

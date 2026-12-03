@@ -17,6 +17,7 @@ async function blockOnBoard(page: Page, text: string, cursorText: string) {
   await page.keyboard.insertText(text);
   await editor(page).getByText(cursorText).click();
   await page.getByRole('button', { name: 'На доску', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Блок под курсором' }).click();
   await expect(card(page)).toBeVisible();
 }
 

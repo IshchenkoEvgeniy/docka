@@ -20,3 +20,18 @@ export async function duplicateDocument(
   }, LOCAL_ORIGIN);
   return id;
 }
+
+/** Новый документ с готовым текстом («Собрать доску в документ»). */
+export async function createDocumentWithText(
+  session: DocumentsSession,
+  title: string,
+  markdown: string,
+): Promise<DocumentId | null> {
+  const id = session.actions.createDocument(null, title);
+  if (id === null) return null;
+  const stored = await session.project.openText(id);
+  stored.doc.transact(() => {
+    documentTextOf(stored.doc).insert(0, markdown);
+  }, LOCAL_ORIGIN);
+  return id;
+}

@@ -21,6 +21,7 @@ test('блок документа на доске: метка, показ тол
   await page.keyboard.insertText('# Акт 1\nВступление\n\n- [ ] Пролог\n- [ ] Диалог\n\nХвост');
   await screenEditor(page).getByText('Диалог').click();
   await page.getByRole('button', { name: 'На доску', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Блок под курсором' }).click();
 
   await expect(card(page)).toContainText('Пролог');
   await expect(card(page)).toContainText('Диалог');

@@ -20,6 +20,8 @@ export interface DocumentsHost {
   readonly placements: BoardFeed<ClipboardPayload>;
   readonly open: (documentId: string) => void;
   readonly DocumentBlock: ComponentType<DocumentBlockProps>;
+  /** «Собрать доску в документ»: новый документ из Markdown доски и переход к нему. */
+  readonly collect: (boardId: BoardId) => void;
 }
 
 interface HostParts {
@@ -36,6 +38,18 @@ interface HostParts {
   readonly tags: ProjectTags;
   readonly ui: ProjectUi;
   readonly focus: FocusFeed;
+}
+
+/** Документы для доски: карточки, переход, редактор блока, «Собрать доску в документ». */
+function documentParts(documents: DocumentsHost, currentId: BoardId) {
+  return {
+    documents: documents.directory,
+    openDocument: documents.open,
+    DocumentBlock: documents.DocumentBlock,
+    collectToDocument: () => {
+      documents.collect(currentId);
+    },
+  };
 }
 
 /** «Поделиться»: открытая доска забирает полученное себе. */
@@ -90,11 +104,9 @@ export function useProjectHost(parts: HostParts): BoardHost {
       readBoard,
       assets,
       boards: directory,
-      documents: documents.directory,
+      ...documentParts(documents, currentId),
       openBoard: workspace.openBoard,
       openEntity: session.ui.openEntity,
-      openDocument: documents.open,
-      DocumentBlock: documents.DocumentBlock,
       entities: session.board,
       placements: mergeFeeds([session.ui.placements, documents.placements]),
       createBoard: () => actions.createChildBoard(currentId),

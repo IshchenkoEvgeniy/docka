@@ -72,6 +72,8 @@ export interface BoardHost {
   readonly openTagManager: () => void;
   /** Теги самой доски (окно выбора тегов проекта). */
   readonly editBoardTags: () => void;
+  /** «Собрать доску в документ» (ADR 0014); null — без проекта. */
+  readonly collectToDocument: (() => void) | null;
   /** «Сохранить доску как шаблон». */
   readonly saveAsTemplate: () => void;
   /** Окно поиска по проекту (Ctrl+K). */
@@ -97,6 +99,7 @@ export const NO_HOST: BoardHost = {
   openBoard: () => undefined,
   openEntity: () => undefined,
   openDocument: () => undefined,
+  collectToDocument: null,
   entities: null,
   placements: null,
   createBoard: () => null,

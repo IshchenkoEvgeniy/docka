@@ -6,6 +6,7 @@ export { DocumentOverlays } from './DocumentOverlays';
 export { useDocuments } from './useDocuments';
 export { DOCUMENT_HOTKEYS } from './editor/documentHotkeys';
 export { EntityDocumentLinks } from './links/EntityDocumentLinks';
+export { createDocumentWithText } from './links/duplicateDocument';
 export { createDocumentBlock } from './board/createDocumentBlock';
 export type { DocumentsSession } from './useDocuments';
 export type { DocumentNavigation } from './screen/useDocumentLinks';

@@ -187,6 +187,14 @@ function backgroundEntries({ model, at, fitAll }: MenuContext): MenuEntry[] {
     action('saveTemplate', 'board.menu.saveTemplate', model.host.saveAsTemplate, {
       disabled: model.host.tags === null,
     }),
+    action(
+      'collectToDocument',
+      'board.menu.collectToDocument',
+      () => {
+        model.host.collectToDocument?.();
+      },
+      { disabled: model.host.collectToDocument === null },
+    ),
   ];
 }
 
