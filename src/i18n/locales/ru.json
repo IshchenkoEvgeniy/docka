@@ -134,6 +134,13 @@
     },
     "views": {
       "progress": "Сделано {{done}} из {{total}}",
+      "newBranch": "Новая ветка",
+      "branchName": "Название ветки",
+      "mapActions": "Действия с веткой",
+      "addChild": "+ Ветка",
+      "addSibling": "+ Рядом",
+      "renameBranch": "Переименовать",
+      "removeBranch": "Удалить",
       "cell": "Ячейка таблицы"
     },
     "block": {

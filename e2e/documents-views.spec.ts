@@ -87,3 +87,33 @@ test('вид «майнд-карта»: вложенный список дере
   await expect(card(page).getByTitle('Нужны деньги и ключ')).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('вид «майнд-карта»: ветки добавляются, переименовываются и удаляются на карте', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await blockOnBoard(page, '- Побег\n  - Вентиляция\n  - Охранник\n\nХвост', 'Вентиляция');
+  await chooseView(page, /Вид: майнд-карта/);
+  await card(page).getByRole('button', { name: 'Побег', exact: true }).click();
+  await card(page).getByRole('button', { name: '+ Ветка' }).click();
+  const name = card(page).getByRole('textbox', { name: 'Название ветки' });
+  await name.fill('Подкоп');
+  await name.press('Enter');
+  await card(page).getByRole('button', { name: 'Вентиляция', exact: true }).click();
+  await page.keyboard.press('Tab');
+  await name.fill('Решётка');
+  await name.press('Enter');
+  await card(page).getByRole('button', { name: 'Охранник', exact: true }).click();
+  await page.keyboard.press('Delete');
+  await expect(card(page).getByRole('button', { name: 'Охранник', exact: true })).toHaveCount(0);
+  await expect(card(page)).toBeVisible();
+  await card(page).getByRole('button', { name: 'Открыть документ «Сюжет»' }).click();
+  await expect(editor(page)).toContainText('Подкоп');
+  const source = (await editor(page).textContent()) ?? '';
+  expect(source).toContain('Вентиляция');
+  expect(source).toContain('Решётка');
+  expect(source).toContain('Подкоп');
+  expect(source).not.toContain('Охранник');
+  expect(errors).toEqual([]);
+});

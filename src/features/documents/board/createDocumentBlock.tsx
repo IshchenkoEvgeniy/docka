@@ -54,7 +54,7 @@ function ReadyBlock({ text, links, title, blockId, view, editing, onStopEditing 
   if (block === null) return <p className={styles.muted}>{t('elements.document.blockMissing')}</p>;
   if (!editing && viewFits(view, source, block)) {
     const tree = view === 'mindmap' ? outlineTree(source, block, title) : null;
-    if (tree !== null) return <MindMapView tree={tree} />;
+    if (tree !== null) return <MindMapView tree={tree} text={text.text} />;
     const View = view === 'table' ? TableView : ChecklistView;
     return <View text={text.text} source={source} block={block} />;
   }

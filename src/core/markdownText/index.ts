@@ -34,3 +34,10 @@ export { blockTable, blockTasks, cellChange, toggleTaskChange } from './views';
 export type { BlockTable, TableCell, TaskItem } from './views';
 export { outlineTree } from './outlineTree';
 export type { OutlineNode } from './outlineTree';
+export {
+  addChildChange,
+  addSiblingChange,
+  addedNodeStart,
+  removeNodeChange,
+  renameNodeChange,
+} from './outlineEdits';

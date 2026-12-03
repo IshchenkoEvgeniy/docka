@@ -83,3 +83,39 @@
 .branch:only-child::after {
   display: none;
 }
+
+.label,
+.rootLabel {
+  font: inherit;
+  cursor: pointer;
+}
+
+.selected {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+.input {
+  width: 160px;
+  min-height: 32px;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.view {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.actions {
+  position: sticky;
+  left: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
