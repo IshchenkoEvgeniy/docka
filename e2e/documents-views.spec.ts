@@ -61,3 +61,29 @@ test('вид «таблица»: правка ячейки на карточке
   await expect(editor(page)).toContainText('| Гаррет | хозяин |');
   expect(errors).toEqual([]);
 });
+
+test('вид «майнд-карта»: вложенный список деревом, правка текста видна на карте', async ({
+  page,
+}, info) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await blockOnBoard(
+    page,
+    '- Побег\n  - Через вентиляцию\n  - Подкупить охранника\n    - Нужны деньги\n\nХвост',
+    'Через вентиляцию',
+  );
+  await chooseView(page, /Вид: майнд-карта/);
+  await expect(card(page).getByTitle('Побег')).toBeVisible();
+  await expect(card(page).getByTitle('Нужны деньги')).toBeVisible();
+  await page.screenshot({
+    path: info.outputPath('mindmap.png'),
+    clip: (await card(page).boundingBox()) ?? undefined,
+  });
+  await card(page).getByRole('button', { name: 'Открыть документ «Сюжет»' }).click();
+  await editor(page).getByText('Нужны деньги').click();
+  await page.keyboard.press('End');
+  await page.keyboard.type(' и ключ');
+  await page.getByRole('button', { name: '← Назад' }).click();
+  await expect(card(page).getByTitle('Нужны деньги и ключ')).toBeVisible();
+  expect(errors).toEqual([]);
+});

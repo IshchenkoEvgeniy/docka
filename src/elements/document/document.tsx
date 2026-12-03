@@ -2,8 +2,8 @@ import { t } from '../../i18n';
 import { defineElement } from '../defineElement';
 import { DocumentCard } from './DocumentCard';
 
-/** Виды, которые уже умеет карточка блока (майнд-карта и колонки — следующие шаги). */
-const BLOCK_VIEWS = ['text', 'checklist', 'table'] as const;
+/** Виды, которые уже умеет карточка блока (колонки — следующий шаг). */
+const BLOCK_VIEWS = ['text', 'checklist', 'table', 'mindmap'] as const;
 import {
   DOCUMENT_ELEMENT_TYPE,
   DocumentElementDataSchema,

@@ -4,6 +4,7 @@ import {
   blockTable,
   blockTasks,
   cellChange,
+  outlineTree,
   toggleTaskChange,
   type BlockRange,
   type TableCell,
@@ -124,5 +125,6 @@ export function TableView({ text, source, block }: ViewProps) {
 export function viewFits(view: string, source: string, block: BlockRange): boolean {
   if (view === 'checklist') return blockTasks(source, block).length > 0;
   if (view === 'table') return blockTable(source, block) !== null;
+  if (view === 'mindmap') return outlineTree(source, block, '') !== null;
   return false;
 }

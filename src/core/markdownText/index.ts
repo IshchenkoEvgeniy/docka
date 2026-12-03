@@ -32,3 +32,5 @@ export { blockAt, blockIdFrom, blockIdIn, ensureBlockMarker, findBlock } from '.
 export type { BlockRange } from './blocks';
 export { blockTable, blockTasks, cellChange, toggleTaskChange } from './views';
 export type { BlockTable, TableCell, TaskItem } from './views';
+export { outlineTree } from './outlineTree';
+export type { OutlineNode } from './outlineTree';

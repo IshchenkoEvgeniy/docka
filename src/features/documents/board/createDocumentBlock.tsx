@@ -1,6 +1,6 @@
 import type { Text } from '@codemirror/state';
 import { useMemo, type ComponentType } from 'react';
-import { DocumentIdSchema, findBlock } from '../../../core';
+import { DocumentIdSchema, findBlock, outlineTree } from '../../../core';
 import type { DocumentBlockProps } from '../../../elements';
 import { t } from '../../../i18n';
 import { DocumentEditor } from '../editor/DocumentEditor';
@@ -9,6 +9,7 @@ import { useLinkCandidates } from '../links/useLinkCandidates';
 import type { DocumentNavigation } from '../screen/useDocumentLinks';
 import { useDocumentText, type DocumentTextState } from '../screen/useDocumentText';
 import { ChecklistView, TableView, useTextValue, viewFits } from './BlockViews';
+import { MindMapView } from './MindMapView';
 import type { DocumentsSession } from '../useDocuments';
 import styles from './Block.module.css';
 
@@ -41,15 +42,19 @@ function useBlockLinks(sources: BlockSources): LinkSupport {
 interface ReadyProps extends Omit<DocumentBlockProps, 'documentId'> {
   readonly text: Extract<DocumentTextState, { status: 'ready' }>;
   readonly links: LinkSupport;
+  /** Название документа — корень карты, если у списка нет общего пункта. */
+  readonly title: string;
 }
 
 /** Блок с загруженным текстом: вид (чек-лист, таблица) или текст с правкой. */
-function ReadyBlock({ text, links, blockId, view, editing, onStopEditing }: ReadyProps) {
+function ReadyBlock({ text, links, title, blockId, view, editing, onStopEditing }: ReadyProps) {
   const source = useTextValue(text.text);
   const scope = useMemo(() => (doc: Text) => findBlock(doc.toString(), blockId), [blockId]);
   const block = findBlock(source, blockId);
   if (block === null) return <p className={styles.muted}>{t('elements.document.blockMissing')}</p>;
   if (!editing && viewFits(view, source, block)) {
+    const tree = view === 'mindmap' ? outlineTree(source, block, title) : null;
+    if (tree !== null) return <MindMapView tree={tree} />;
     const View = view === 'table' ? TableView : ChecklistView;
     return <View text={text.text} source={source} block={block} />;
   }
@@ -88,6 +93,9 @@ export function createDocumentBlock(sources: BlockSources): ComponentType<Docume
     const links = useBlockLinks(sources);
     if (text.status !== 'ready')
       return <p className={styles.muted}>{t('documents.screen.loading')}</p>;
-    return <ReadyBlock {...rest} text={text} links={links} />;
+    const record = session.library.documents.find((document) => document.id === documentId);
+    const named = record === undefined || record.title.trim() === '' ? null : record.title;
+    const title = named ?? t('documents.untitled');
+    return <ReadyBlock {...rest} text={text} links={links} title={title} />;
   };
 }
