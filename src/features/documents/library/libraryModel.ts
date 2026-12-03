@@ -40,20 +40,26 @@ export function buildLibrary(
   folders: readonly DocumentFolder[],
   documents: readonly MarkdownDocument[],
   sort: LibrarySort,
+  /** Фильтр (например, по тегу): тогда пустые папки не показываются. */
+  matches: ((document: MarkdownDocument) => boolean) | null = null,
 ): LibraryNode[] {
   const lookup = folderLookup(folders);
   const live = folders.filter((folder) => !isFolderInTrash(folder.id, lookup));
   const liveIds = new Set(live.map((folder) => folder.id));
   const parentOf = (id: DocumentFolderId | null) => (id !== null && liveIds.has(id) ? id : null);
-  const visibleDocuments = documents.filter((document) => !isDocumentInTrash(document, lookup));
+  const visibleDocuments = documents.filter(
+    (document) => !isDocumentInTrash(document, lookup) && (matches === null || matches(document)),
+  );
   const build = (parent: DocumentFolderId | null, seen: ReadonlySet<string>): LibraryNode[] => {
     const childFolders = live
       .filter((folder) => parentOf(folder.parentId) === parent && !seen.has(folder.id))
       .sort((a, b) => byName(a.name, b.name));
-    const folderNodes = childFolders.map((folder): LibraryNode => {
-      const children = build(folder.id, new Set([...seen, folder.id]));
-      return { kind: 'folder', folder, children, count: countDocuments(children) };
-    });
+    const folderNodes = childFolders
+      .map((folder): LibraryNode & { kind: 'folder' } => {
+        const children = build(folder.id, new Set([...seen, folder.id]));
+        return { kind: 'folder', folder, children, count: countDocuments(children) };
+      })
+      .filter((node) => matches === null || node.count > 0);
     const docs = sortDocuments(
       visibleDocuments.filter((document) => parentOf(document.folderId) === parent),
       sort,

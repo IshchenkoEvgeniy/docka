@@ -4,6 +4,7 @@ import type { OpenProject } from '../../data';
 import { t } from '../../i18n';
 import { createLibraryActions, type LibraryActions } from './library/libraryActions';
 import { useDocumentLibrary, type DocumentLibraryData } from './library/useDocumentLibrary';
+import { createDocumentIndex, type DocumentIndex } from './links/documentIndex';
 import { rewriteEverywhere } from './links/rewriteEverywhere';
 
 const NOTICE_MS = 6000;
@@ -25,6 +26,8 @@ export interface DocumentsSession {
   readonly project: OpenProject;
   readonly library: DocumentLibraryData;
   readonly actions: LibraryActions;
+  /** Ссылки, теги и задачи всех документов — для «Ссылаются сюда» и фильтра по тегу. */
+  readonly index: DocumentIndex;
   readonly notice: DocumentNotice | null;
   readonly anchor: DocumentAnchor | null;
   readonly setAnchor: (anchor: DocumentAnchor | null) => void;
@@ -40,6 +43,7 @@ export function useDocuments(
   const library = useDocumentLibrary(projectDoc);
   const [notice, setNotice] = useState<DocumentNotice | null>(null);
   const [anchor, setAnchor] = useState<DocumentAnchor | null>(null);
+  const index = useMemo(() => createDocumentIndex(project), [project]);
   const actions = useMemo(
     () =>
       createLibraryActions(projectDoc, environment, (message) => {
@@ -74,5 +78,5 @@ export function useDocuments(
       action: { label: t('documents.links.rewrite'), run },
     });
   };
-  return { project, library, actions, notice, anchor, setAnchor, offerRewrite };
+  return { project, library, actions, index, notice, anchor, setAnchor, offerRewrite };
 }

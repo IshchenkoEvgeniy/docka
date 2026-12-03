@@ -104,6 +104,15 @@ function ProjectBody(props: ProjectBodyProps) {
       setRenaming(created);
     });
   };
+  const docs = useProjectDocuments({
+    documents,
+    documentId,
+    boards,
+    ui,
+    workspace,
+    openBoard: open,
+    openEntity: session.ui.openEntity,
+  });
   const search = useProjectSearch({
     project,
     workspace,
@@ -112,6 +121,7 @@ function ProjectBody(props: ProjectBodyProps) {
     currentId,
     open,
     openEntity: session.ui.openEntity,
+    openDocument: docs.navigate.openDocument,
     openLibrary: session.ui.openLibrary,
     createBoard: createFromTree,
   });
@@ -128,15 +138,6 @@ function ProjectBody(props: ProjectBodyProps) {
     tags,
     ui,
     focus: search.focus,
-  });
-  const docs = useProjectDocuments({
-    documents,
-    documentId,
-    boards,
-    ui,
-    workspace,
-    openBoard: open,
-    openEntity: session.ui.openEntity,
   });
   if (tree === null) return <Message text={t('project.noBoard')} />;
   // Доска пропала (удалили на другом устройстве) — назад к списку досок.
@@ -218,6 +219,7 @@ function ProjectBody(props: ProjectBodyProps) {
             assets={assets}
             onOpenBoard={open}
             tags={tags}
+            documentLinks={docs.entityLinks}
           />
           <ProjectOverlays
             ui={ui}

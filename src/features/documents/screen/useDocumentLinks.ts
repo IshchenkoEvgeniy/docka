@@ -1,11 +1,11 @@
 import type { EditorView } from '@codemirror/view';
 import { useMemo, useRef, useState } from 'react';
 import { linkTextFor, type Board, type DocumentId, type LinkCandidate } from '../../../core';
-import { useEntities, useEntityTypes } from '../../../elements';
 import { t } from '../../../i18n';
 import type { MenuEntry } from '../../../ui';
 import type { FollowRequest, LinkSupport } from '../editor/linkSupport';
-import { buildLinkCandidates } from '../links/linkCandidates';
+import { useLinkCandidates } from '../links/useLinkCandidates';
+import { useTags } from '../../../elements';
 import type { DocumentsSession } from '../useDocuments';
 
 /** Куда ведут ссылки документа: экран проекта открывает доску, сущность или документ. */
@@ -89,12 +89,14 @@ function missingMenu(
 
 /** Цели ссылок документа и переход по нажатию (ТЗ, раздел 6А). */
 export function useDocumentLinks(input: LinksInput) {
-  const entities = useEntities();
-  const types = useEntityTypes();
-  const { documents, folders } = input.session.library;
-  const candidates = useMemo(
-    () => buildLinkCandidates({ documents, folders, boards: input.boards, entities, types }),
-    [documents, folders, input.boards, entities, types],
+  const candidates = useLinkCandidates(input.session.library, input.boards);
+  const projectTags = useTags();
+  const tags = useMemo(
+    () =>
+      [...projectTags.values()]
+        .filter((tag) => (tag.mergedInto ?? null) === null)
+        .map((tag) => tag.name),
+    [projectTags],
   );
   const [menu, setMenu] = useState<LinkMenu | null>(null);
   // Переход читает свежие данные через ссылку: иначе каждая перерисовка меняла бы цели ссылок.
@@ -103,6 +105,7 @@ export function useDocumentLinks(input: LinksInput) {
   const links = useMemo<LinkSupport>(
     () => ({
       candidates,
+      tags,
       follow: (request) => {
         const current = latest.current;
         if (request.target === '') {
@@ -117,7 +120,7 @@ export function useDocumentLinks(input: LinksInput) {
         open(request.resolution.candidate, request.heading, current.input.navigate);
       },
     }),
-    [candidates],
+    [candidates, tags],
   );
   return {
     links,

@@ -5,6 +5,7 @@
 export { DocumentOverlays } from './DocumentOverlays';
 export { useDocuments } from './useDocuments';
 export { DOCUMENT_HOTKEYS } from './editor/documentHotkeys';
+export { EntityDocumentLinks } from './links/EntityDocumentLinks';
 export type { DocumentsSession } from './useDocuments';
 export type { DocumentNavigation } from './screen/useDocumentLinks';
 export { LazyDocumentScreen as DocumentScreen } from './screen/LazyDocumentScreen';

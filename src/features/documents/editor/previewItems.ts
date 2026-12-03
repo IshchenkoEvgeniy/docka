@@ -90,55 +90,64 @@ function link(c: Collector, node: SyntaxNodeRef): void {
   c.items.push({ kind: 'hide', from: close.from, to: node.to });
 }
 
+/** Обработан ли узел: заходить внутрь (enter), не заходить (skip) или не этот вид узла (null). */
+type Visited = 'enter' | 'skip' | null;
+
+/** Блоки: цитата, код, таблица, разделитель. */
+function visitBlock(c: Collector, node: SyntaxNodeRef): Visited {
+  switch (node.name) {
+    case 'Blockquote':
+      markLines(c, node, 'cm-md-quote');
+      return 'enter';
+    case 'FencedCode':
+    case 'CodeBlock':
+      markLines(c, node, 'cm-md-code');
+      // Внутри блока кода разметка не разбирается: метки не прячем.
+      return 'skip';
+    case 'Table':
+      markLines(c, node, 'cm-md-table');
+      return 'skip';
+    case 'HorizontalRule':
+      if (!isActive(c, node.from)) c.items.push({ kind: 'rule', from: node.from, to: node.to });
+      return 'enter';
+    default:
+      return null;
+  }
+}
+
+/** Ссылки и теги: их содержимое не разбирается дальше. */
+function visitLink(c: Collector, node: SyntaxNodeRef): Visited {
+  switch (node.name) {
+    case 'Link':
+      link(c, node);
+      return 'enter';
+    case 'Hashtag':
+      c.items.push({ kind: 'tag', from: node.from, to: node.to });
+      return 'skip';
+    case 'WikiLink': {
+      const source = (from: number, to: number) => c.state.doc.sliceString(from, to);
+      c.items.push(...wikiLinkItems(source, node, isActive(c, node.from), c.status));
+      return 'skip';
+    }
+    default:
+      return null;
+  }
+}
+
 function visit(c: Collector, node: SyntaxNodeRef): boolean | undefined {
   const heading = HEADING.exec(node.name);
   if (heading !== null) {
     c.items.push({ kind: 'line', from: node.from, className: `cm-md-h${heading[1] ?? '1'}` });
     return undefined;
   }
-  switch (node.name) {
-    case 'HeaderMark':
-    case 'QuoteMark':
-      blockMark(c, node);
-      return undefined;
-    case 'ListMark':
-      listMark(c, node);
-      return undefined;
-    case 'TaskMarker':
-      taskMarker(c, node);
-      return undefined;
-    case 'Link':
-      link(c, node);
-      return undefined;
-    case 'WikiLink':
-      c.items.push(
-        ...wikiLinkItems(
-          (from, to) => c.state.doc.sliceString(from, to),
-          node,
-          isActive(c, node.from),
-          c.status,
-        ),
-      );
-      return false;
-    case 'Blockquote':
-      markLines(c, node, 'cm-md-quote');
-      return undefined;
-    case 'FencedCode':
-    case 'CodeBlock':
-      markLines(c, node, 'cm-md-code');
-      // Внутри блока кода разметка не разбирается: метки не прячем.
-      return false;
-    case 'Table':
-      markLines(c, node, 'cm-md-table');
-      return false;
-    case 'HorizontalRule':
-      if (!isActive(c, node.from)) c.items.push({ kind: 'rule', from: node.from, to: node.to });
-      return undefined;
-    default:
-      if (INLINE_MARKS.has(node.name) && !isActive(c, node.from))
-        c.items.push({ kind: 'hide', from: node.from, to: node.to });
-      return undefined;
-  }
+  const handled = visitBlock(c, node) ?? visitLink(c, node);
+  if (handled !== null) return handled === 'skip' ? false : undefined;
+  if (node.name === 'HeaderMark' || node.name === 'QuoteMark') blockMark(c, node);
+  else if (node.name === 'ListMark') listMark(c, node);
+  else if (node.name === 'TaskMarker') taskMarker(c, node);
+  else if (INLINE_MARKS.has(node.name) && !isActive(c, node.from))
+    c.items.push({ kind: 'hide', from: node.from, to: node.to });
+  return undefined;
 }
 
 /** Элементы просмотра для видимых участков текста. */

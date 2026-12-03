@@ -23,6 +23,7 @@ export function DocumentOverlays({
         <DocumentLibrary
           data={session.library}
           actions={session.actions}
+          index={session.index}
           onOpen={onOpen}
           onClose={onCloseLibrary}
         />

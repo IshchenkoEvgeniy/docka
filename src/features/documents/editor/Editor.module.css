@@ -164,3 +164,11 @@
   text-decoration-color: var(--color-danger);
   text-decoration-style: wavy;
 }
+
+/* Тег #сюжет — «таблетка», как теги на карточках. */
+.editor :global(.cm-md-tag) {
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  background: var(--color-card-blue);
+  color: var(--color-text);
+}

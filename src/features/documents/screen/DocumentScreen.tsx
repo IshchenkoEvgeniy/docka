@@ -13,6 +13,7 @@ import { t } from '../../../i18n';
 import { Button, Menu } from '../../../ui';
 import { DocumentEditor } from '../editor/DocumentEditor';
 import type { DocumentsSession } from '../useDocuments';
+import { BacklinksPanel } from './BacklinksPanel';
 import { DocumentOutline } from './DocumentOutline';
 import { DocumentTitle } from './DocumentTitle';
 import { DocumentToolbar } from './DocumentToolbar';
@@ -57,15 +58,18 @@ function useAnchorJump(view: EditorView | null, session: DocumentsSession, docum
   }, [view, anchor, setAnchor, documentId]);
 }
 
+/** Боковая панель экрана документа. */
+type SidePanel = 'outline' | 'backlinks' | null;
+
 interface WorkspaceProps extends Omit<DocumentScreenProps, 'onBack' | 'onLibrary'> {
   readonly text: Extract<DocumentTextState, { status: 'ready' }>;
-  readonly outlineOpen: boolean;
-  readonly onCloseOutline: () => void;
+  readonly panel: SidePanel;
+  readonly onClosePanel: () => void;
 }
 
 /** Текст, оглавление, кнопки разметки над клавиатурой и меню ссылок. */
 function DocumentWorkspace(props: WorkspaceProps) {
-  const { text, outlineOpen, onCloseOutline, session, boards, navigate, documentId } = props;
+  const { text, panel, onClosePanel, session, boards, navigate, documentId } = props;
   const [view, setView] = useState<EditorView | null>(null);
   const { links, menu, closeMenu } = useDocumentLinks({
     session,
@@ -88,7 +92,18 @@ function DocumentWorkspace(props: WorkspaceProps) {
             onView={setView}
           />
         </div>
-        {outlineOpen && <DocumentOutline text={text.text} view={view} onClose={onCloseOutline} />}
+        {panel === 'outline' && (
+          <DocumentOutline text={text.text} view={view} onClose={onClosePanel} />
+        )}
+        {panel === 'backlinks' && (
+          <BacklinksPanel
+            documentId={documentId}
+            session={session}
+            boards={boards}
+            navigate={navigate}
+            onClose={onClosePanel}
+          />
+        )}
       </div>
       <DocumentToolbar view={view} undoManager={text.undoManager} />
       {menu !== null && (
@@ -112,7 +127,10 @@ export function DocumentScreen(props: DocumentScreenProps) {
   const lookup = useMemo(() => folderLookup(library.folders), [library.folders]);
   const missing = record === undefined || isDocumentInTrash(record, lookup);
   const text = useDocumentText(session.project, documentId);
-  const [outlineOpen, setOutlineOpen] = useState(false);
+  const [panel, setPanel] = useState<SidePanel>(null);
+  const toggle = (next: Exclude<SidePanel, null>) => {
+    setPanel(panel === next ? null : next);
+  };
   const rename = (title: string): string | null => {
     const previous = record?.title ?? '';
     const error = actions.run({ kind: 'updateDocument', documentId, changes: { title } });
@@ -133,12 +151,21 @@ export function DocumentScreen(props: DocumentScreenProps) {
         {!missing && <DocumentTitle title={record.title} onRename={rename} />}
         <Button
           variant="ghost"
-          pressed={outlineOpen}
+          pressed={panel === 'outline'}
           onClick={() => {
-            setOutlineOpen(!outlineOpen);
+            toggle('outline');
           }}
         >
           {t('documents.outline.show')}
+        </Button>
+        <Button
+          variant="ghost"
+          pressed={panel === 'backlinks'}
+          onClick={() => {
+            toggle('backlinks');
+          }}
+        >
+          {t('documents.backlinks.show')}
         </Button>
         <Button variant="ghost" onClick={onLibrary}>
           {t('project.documentsButton')}
@@ -150,9 +177,9 @@ export function DocumentScreen(props: DocumentScreenProps) {
         <DocumentWorkspace
           {...props}
           text={text}
-          outlineOpen={outlineOpen}
-          onCloseOutline={() => {
-            setOutlineOpen(false);
+          panel={panel}
+          onClosePanel={() => {
+            setPanel(null);
           }}
         />
       ) : (

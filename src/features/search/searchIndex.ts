@@ -1,7 +1,15 @@
 import MiniSearch from 'minisearch';
 import * as Y from 'yjs';
-import { hasTag, searchTerm, tokenize, type BoardId, type Tag } from '../../core';
-import type { OpenProject } from '../../data';
+import {
+  hasTag,
+  searchTerm,
+  tokenize,
+  type BoardId,
+  type MarkdownDocument,
+  type Tag,
+} from '../../core';
+import { documentTextOf, type OpenProject } from '../../data';
+import { documentDocs, liveDocuments } from './documentDocs';
 import { boardDocs, elementDocs, entityDocs, liveBoardIds, type SearchDoc } from './searchDocs';
 
 /** Фильтры поиска (ТЗ, раздел 7): тип, тег, доска, дата изменения, невыполненные задачи. */
@@ -84,7 +92,7 @@ export function createDocIndex(): DocIndex {
 }
 
 export interface SearchIndex {
-  /** Перечитывает изменившиеся доски и сущности; первый раз — весь проект. */
+  /** Перечитывает изменившиеся доски, документы и сущности; первый раз — весь проект. */
   readonly refresh: () => Promise<void>;
   readonly search: DocIndex['search'];
 }
@@ -92,14 +100,53 @@ export interface SearchIndex {
 /** Версия документа доски: при совпадении доска не перечитывается. */
 const versionOf = (doc: Y.Doc) => Y.encodeStateVector(doc).join(',');
 
+/** Записи поиска одного документа или доски и версия, по которой их перечитывают. */
+interface Indexed {
+  readonly ids: Map<string, string[]>;
+  readonly versions: Map<string, string>;
+}
+
+/** Убирает из индекса доски или документы, которых больше нет. */
+function dropMissing(index: DocIndex, indexed: Indexed, live: readonly string[]): void {
+  for (const [id, ids] of indexed.ids)
+    if (!live.includes(id)) {
+      index.replace(ids, []);
+      indexed.ids.delete(id);
+      indexed.versions.delete(id);
+    }
+}
+
+/** Документ Markdown перечитывается, только если изменился его текст или запись (ADR 0014). */
+async function refreshDocument(
+  project: OpenProject,
+  index: DocIndex,
+  indexed: Indexed,
+  document: MarkdownDocument,
+): Promise<void> {
+  const wasOpen = project.openTextIds().includes(document.id);
+  const stored = await project.openText(document.id);
+  const version = `${versionOf(stored.doc)}|${String(document.updatedAt)}`;
+  if (indexed.versions.get(document.id) !== version) {
+    const docs = documentDocs(
+      project.projectDoc.doc,
+      document,
+      documentTextOf(stored.doc).toJSON(),
+    );
+    indexed.ids.set(document.id, index.replace(indexed.ids.get(document.id) ?? [], docs));
+    indexed.versions.set(document.id, version);
+  }
+  if (!wasOpen) await project.closeText(document.id);
+}
+
 /**
- * Поиск по проекту (ADR 0006): доски загружаются по одной; не открытые — закрываются после
- * чтения; при следующем обновлении перечитываются только изменившиеся.
+ * Поиск по проекту (ADR 0006): доски и документы загружаются по одному; не открытые —
+ * закрываются после чтения; при следующем обновлении перечитываются только изменившиеся.
  */
 export function createSearchIndex(project: OpenProject): SearchIndex {
   const index = createDocIndex();
   const boardIds = new Map<string, string[]>();
   const versions = new Map<string, string>();
+  const documents: Indexed = { ids: new Map(), versions: new Map() };
   let projectIds: string[] = [];
   const refreshBoard = async (boardId: BoardId): Promise<void> => {
     const wasOpen = project.openBoardIds().includes(boardId);
@@ -119,17 +166,25 @@ export function createSearchIndex(project: OpenProject): SearchIndex {
       const doc = project.projectDoc.doc;
       projectIds = index.replace(projectIds, [...boardDocs(doc), ...entityDocs(doc)]);
       const live = liveBoardIds(doc);
-      for (const [id, ids] of boardIds)
-        if (!live.some((boardId) => boardId === id)) {
-          index.replace(ids, []);
-          boardIds.delete(id);
-          versions.delete(id);
-        }
+      dropMissing(index, { ids: boardIds, versions }, live);
       for (const boardId of live) {
         try {
           await refreshBoard(boardId);
         } catch (error: unknown) {
           console.error('Доска не прочитана для поиска', error);
+        }
+      }
+      const liveDocs = liveDocuments(doc);
+      dropMissing(
+        index,
+        documents,
+        liveDocs.map((document) => document.id),
+      );
+      for (const document of liveDocs) {
+        try {
+          await refreshDocument(project, index, documents, document);
+        } catch (error: unknown) {
+          console.error('Документ не прочитан для поиска', error);
         }
       }
     },

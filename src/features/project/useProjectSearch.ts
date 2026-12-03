@@ -27,6 +27,8 @@ interface SearchParts {
   readonly currentId: BoardId;
   readonly open: (boardId: BoardId) => void;
   readonly openEntity: (entityId: string) => void;
+  /** Документ и раздел, к которому перейти (ADR 0014). */
+  readonly openDocument: (documentId: string, heading: string | null) => void;
   readonly openLibrary: () => void;
   readonly createBoard: () => void;
 }
@@ -46,6 +48,10 @@ export function useProjectSearch(parts: SearchParts): ProjectSearch {
   const openDoc = (doc: SearchDoc): void => {
     if (doc.kind === 'entity') {
       openEntity(doc.targetId);
+      return;
+    }
+    if (doc.kind === 'document') {
+      parts.openDocument(doc.targetId, doc.heading ?? null);
       return;
     }
     const board = boards.find((item) => item.id === doc.boardId);

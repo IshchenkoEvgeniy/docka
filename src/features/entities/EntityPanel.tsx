@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { backLinks, fieldsOf, type BoardId, type Entity, type EntityId } from '../../core';
 import { TagChips, TagPicker, type ProjectTags } from '../tags';
 import type { OpenProject } from '../../data';
@@ -30,6 +30,8 @@ export interface EntityPanelProps {
   readonly onPlace: (entityId: string) => void;
   readonly onOpenEntity: (entityId: string) => void;
   readonly tags: ProjectTags;
+  /** Документы, где на сущность стоит ссылка; рисует экран проекта (ADR 0014). */
+  readonly documentLinks?: ReactNode;
 }
 
 /** Теги сущности: метки и окно выбора. */
@@ -174,6 +176,7 @@ export function EntityPanel(props: EntityPanelProps) {
               onOpenBoard={props.onOpenBoard}
             />
           </section>
+          {props.documentLinks}
           <div className={styles.actions}>
             <Button
               variant="primary"

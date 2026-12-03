@@ -4,7 +4,7 @@ import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
 import type { Extension } from '@codemirror/state';
 import { EditorView, keymap } from '@codemirror/view';
 import { yCollab, yUndoManagerKeymap } from 'y-codemirror.next';
-import { WikiLink } from '../../../core';
+import { Hashtag, WikiLink } from '../../../core';
 import type * as Y from 'yjs';
 import { blockScope, type ScopeLocator } from './blockScope';
 import { documentKeymap } from './documentHotkeys';
@@ -13,6 +13,7 @@ import { linkCompletions } from './linkCompletions';
 import { linkSupportExtension, type LinkSupport } from './linkSupport';
 import { livePreview } from './livePreview';
 import { slashCompletions } from './slashMenu';
+import { tagCompletions } from './tagCompletions';
 
 /** Базовая тема CodeMirror задаёт подсказкам моноширинный шрифт — её правило сильнее CSS-модуля. */
 const tooltipTheme = EditorView.theme({
@@ -42,13 +43,13 @@ export interface DocumentEditorOptions {
  */
 export function documentExtensions(options: DocumentEditorOptions): Extension[] {
   return [
-    markdown({ base: markdownLanguage, extensions: [WikiLink] }),
+    markdown({ base: markdownLanguage, extensions: [WikiLink, Hashtag] }),
     linkSupportExtension(options.links),
     linkClicks,
     // Других участников в реальном времени нет — курсоры чужих устройств не показываются.
     yCollab(options.text, null, { undoManager: options.undoManager }),
     keymap.of([...documentKeymap(), ...yUndoManagerKeymap, indentWithTab, ...defaultKeymap]),
-    autocompletion({ override: [slashCompletions, linkCompletions], icons: false }),
+    autocompletion({ override: [slashCompletions, linkCompletions, tagCompletions], icons: false }),
     tooltipTheme,
     EditorView.lineWrapping,
     livePreview(),

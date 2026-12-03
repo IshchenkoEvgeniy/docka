@@ -2,10 +2,15 @@ import { useMemo, useState } from 'react';
 import type { DocumentFolderId, DocumentId } from '../../../core';
 import { t } from '../../../i18n';
 import { Button, Menu, Segmented } from '../../../ui';
+import { useTags } from '../../../elements';
+import type { DocumentIndex } from '../links/documentIndex';
+import { documentHasTag } from '../links/tagFilter';
+import { useDocumentFacts } from '../links/useDocumentFacts';
 import type { LibraryActions } from './libraryActions';
 import { documentLabel } from './libraryMenus';
 import { buildLibrary, libraryTrash, type LibrarySort } from './libraryModel';
 import { LibraryRows, type RowHandlers } from './LibraryRows';
+import { LibraryTagFilter } from './LibraryTagFilter';
 import { LibraryTrash } from './LibraryTrash';
 import { NameDialog } from './NameDialog';
 import type { DocumentLibraryData } from './useDocumentLibrary';
@@ -15,6 +20,8 @@ import styles from './Library.module.css';
 interface DocumentLibraryProps {
   readonly data: DocumentLibraryData;
   readonly actions: LibraryActions;
+  /** Теги из текстов документов — для фильтра по тегу. */
+  readonly index: DocumentIndex;
   readonly onOpen: (documentId: DocumentId) => void;
   readonly onClose: () => void;
 }
@@ -67,10 +74,20 @@ function LibraryDialogView({
  * Библиотека документов проекта (ТЗ, раздел 6А): папки и документы деревом, создание,
  * переименование, перенос и корзина. Документ открывается на весь экран.
  */
-export function DocumentLibrary({ data, actions, onOpen, onClose }: DocumentLibraryProps) {
+export function DocumentLibrary({ data, actions, index, onOpen, onClose }: DocumentLibraryProps) {
   const [sort, setSort] = useState<LibrarySort>('title');
+  const [tagName, setTagName] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set());
-  const tree = useMemo(() => buildLibrary(data.folders, data.documents, sort), [data, sort]);
+  const { facts } = useDocumentFacts(index, data, tagName !== null);
+  const tags = useTags();
+  const tree = useMemo(() => {
+    const matches =
+      tagName === null
+        ? null
+        : (document: Parameters<typeof documentHasTag>[0]) =>
+            documentHasTag(document, facts.get(document.id), tagName, tags);
+    return buildLibrary(data.folders, data.documents, sort, matches);
+  }, [data, sort, tagName, facts, tags]);
   const trash = useMemo(() => libraryTrash(data.folders, data.documents), [data]);
   const expand = (folderId: DocumentFolderId) => {
     setExpanded((current) => new Set([...current, folderId]));
@@ -121,6 +138,7 @@ export function DocumentLibrary({ data, actions, onOpen, onClose }: DocumentLibr
           ]}
           onChange={setSort}
         />
+        <LibraryTagFilter value={tagName} onChange={setTagName} />
       </div>
       {tree.length === 0 ? (
         <p className={styles.empty}>{t('documents.library.empty')}</p>

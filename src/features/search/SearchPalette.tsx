@@ -48,6 +48,7 @@ function useContextOf(boards: readonly Board[]) {
   const types = useEntityTypes();
   return (doc: SearchDoc): string => {
     if (doc.kind === 'board') return t('search.kind.board');
+    if (doc.kind === 'document') return t('search.kind.document');
     if (doc.kind === 'entity') {
       const type = types.get(doc.type);
       return type === undefined ? '' : typeName(type);

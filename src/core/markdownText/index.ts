@@ -6,3 +6,8 @@ export { documentLinks, parseLinkBody } from './links';
 export type { LinkBody, WikiLinkRef } from './links';
 export { linkTextFor, normalizeName, resolveLink } from './resolve';
 export type { LinkCandidate, LinkResolution, LinkTargetKind } from './resolve';
+export { Hashtag } from './hashtag';
+export { analyzeDocument } from './analyze';
+export type { DocumentFacts, LinkInContext } from './analyze';
+export { documentSections } from './sections';
+export type { DocumentSection } from './sections';

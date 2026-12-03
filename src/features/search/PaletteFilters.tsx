@@ -40,6 +40,7 @@ export function PaletteFilters({ filters, boards, now, onChange }: FiltersProps)
       >
         <option value="">{t('search.filter.anyType')}</option>
         <option value="board">{t('search.filter.boards')}</option>
+        <option value="document">{t('search.filter.documents')}</option>
         {[...types.values()].map((type) => (
           <option key={type.id} value={type.id}>
             {`${type.icon} ${typeName(type)}`}

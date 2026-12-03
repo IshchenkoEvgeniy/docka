@@ -59,6 +59,7 @@ export interface OpenProject {
   /** Yjs-документ с текстом документа Markdown (ADR 0014); кэшируется, как доска. */
   readonly openText: (documentId: DocumentId) => Promise<StoredDocument>;
   readonly closeText: (documentId: DocumentId) => Promise<void>;
+  readonly openTextIds: () => DocumentId[];
   /** Записывает несохранённые правки всех открытых документов. */
   readonly flushAll: () => Promise<void>;
   /** Перечитывает правки других устройств во всех открытых документах. */
@@ -256,6 +257,7 @@ async function openWithMeta(
     openBoardIds: () => [...boards.opened.keys()],
     openText: texts.open,
     closeText: texts.close,
+    openTextIds: () => [...texts.opened.keys()],
     flushAll: async () => {
       await Promise.all((await allDocuments()).map((document) => document.flush()));
     },

@@ -17,10 +17,12 @@ export interface FollowRequest {
 export interface LinkSupport {
   /** Документы, сущности и доски проекта, на которые может вести ссылка. */
   readonly candidates: readonly LinkCandidate[];
+  /** Имена тегов проекта — подсказки после «#». */
+  readonly tags: readonly string[];
   readonly follow: (request: FollowRequest) => void;
 }
 
-const NO_LINKS: LinkSupport = { candidates: [], follow: () => undefined };
+const NO_LINKS: LinkSupport = { candidates: [], tags: [], follow: () => undefined };
 
 export const linkSupport = Facet.define<LinkSupport, LinkSupport>({
   combine: (values) => values[0] ?? NO_LINKS,

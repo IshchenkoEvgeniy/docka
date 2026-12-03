@@ -27,14 +27,16 @@ import { definitionFor, entityName, optionName, typeName } from '../../elements'
 /** Запись индекса поиска: доска, сущность или элемент доски (ADR 0006). */
 export interface SearchDoc {
   readonly id: string;
-  readonly kind: 'board' | 'entity' | 'element';
+  readonly kind: 'board' | 'entity' | 'element' | 'document';
   /** Доска, где лежит элемент (у доски — она сама); null у сущности. */
   readonly boardId: string | null;
-  /** Что открыть: id доски, сущности или элемента. */
+  /** Что открыть: id доски, сущности, элемента или документа. */
   readonly targetId: string;
+  /** Раздел документа, к которому перейти; нет — начало документа. */
+  readonly heading?: string;
   readonly title: string;
   readonly text: string;
-  /** Тип элемента; у доски — 'board', у сущности — id её типа. */
+  /** Тип элемента; у доски — 'board', у документа — 'document', у сущности — id её типа. */
   readonly type: string;
   readonly tags: readonly string[];
   readonly updatedAt: number;

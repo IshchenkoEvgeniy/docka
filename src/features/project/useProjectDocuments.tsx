@@ -10,6 +10,7 @@ import {
 import {
   DocumentOverlays,
   DocumentScreen,
+  EntityDocumentLinks,
   type DocumentNavigation,
   type DocumentsSession,
 } from '../documents';
@@ -28,10 +29,14 @@ interface ProjectDocumentsInput {
 
 export interface ProjectDocuments {
   readonly openLibrary: () => void;
+  /** Переход к документу (и разделу), доске или сущности — для ссылок и поиска. */
+  readonly navigate: DocumentNavigation;
   /** Библиотека и сообщения поверх доски. */
   readonly overlays: ReactNode;
   /** Экран открытого документа вместо доски; null — документ не открыт. */
   readonly screen: ReactNode;
+  /** Раздел «В документах» окна сущности. */
+  readonly entityLinks: (entityId: string) => ReactNode;
 }
 
 /** Документы на экране проекта (ADR 0014): библиотека поверх доски и экран документа. */
@@ -82,5 +87,13 @@ export function useProjectDocuments(input: ProjectDocumentsInput): ProjectDocume
         onLibrary={openLibrary}
       />
     );
-  return { openLibrary, overlays, screen };
+  const entityLinks = (entityId: string) => (
+    <EntityDocumentLinks
+      entityId={entityId}
+      session={documents}
+      boards={input.boards}
+      onOpen={openDocument}
+    />
+  );
+  return { openLibrary, navigate, overlays, screen, entityLinks };
 }

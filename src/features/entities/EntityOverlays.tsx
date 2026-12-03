@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useStore } from 'zustand';
 import type { BoardId, EntityId } from '../../core';
 import type { AssetStore, OpenProject } from '../../data';
@@ -47,12 +47,15 @@ export function EntityOverlays({
   assets,
   onOpenBoard,
   tags,
+  documentLinks,
 }: {
   readonly session: ProjectEntitiesSession;
   readonly project: OpenProject;
   readonly assets: AssetStore | null;
   readonly onOpenBoard: (boardId: BoardId) => void;
   readonly tags: ProjectTags;
+  /** Раздел «В документах» окна сущности (ADR 0014). */
+  readonly documentLinks?: (entityId: string) => ReactNode;
 }) {
   const { entities, ui } = session;
   const state = useStore(ui.store);
@@ -104,6 +107,7 @@ export function EntityOverlays({
           onPlace={ui.place}
           onOpenEntity={ui.openEntity}
           tags={tags}
+          documentLinks={documentLinks?.(state.entityId)}
         />
       )}
       {state.typesOpen && (

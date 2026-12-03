@@ -71,6 +71,7 @@ class CheckboxWidget extends WidgetType {
 const hidden = Decoration.replace({});
 const bullet = Decoration.replace({ widget: new BulletWidget() });
 const rule = Decoration.replace({ widget: new RuleWidget() });
+const tag = Decoration.mark({ class: 'cm-md-tag' });
 
 function toDecoration(item: PreviewItem): Range<Decoration> {
   switch (item.kind) {
@@ -82,6 +83,8 @@ function toDecoration(item: PreviewItem): Range<Decoration> {
       return bullet.range(item.from, item.to);
     case 'rule':
       return rule.range(item.from, item.to);
+    case 'tag':
+      return tag.range(item.from, item.to);
     case 'link':
       return Decoration.mark({
         class: `cm-md-wikilink cm-md-wikilink-${item.status}`,
