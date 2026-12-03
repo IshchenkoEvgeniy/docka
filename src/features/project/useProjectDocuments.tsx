@@ -45,18 +45,20 @@ export function useProjectDocuments(input: ProjectDocumentsInput): ProjectDocume
   );
   const screen =
     documentId === null ? null : (
-      <div className={styles.board}>
-        <DocumentScreen
-          project={project}
-          documentId={documentId}
-          library={documents.library}
-          actions={documents.actions}
-          onBack={() => {
-            workspace.openDocument(null);
-          }}
-          onLibrary={openLibrary}
-        />
-        {overlays}
+      <div className={styles.body}>
+        <div className={styles.board}>
+          <DocumentScreen
+            project={project}
+            documentId={documentId}
+            library={documents.library}
+            actions={documents.actions}
+            onBack={() => {
+              workspace.openDocument(null);
+            }}
+            onLibrary={openLibrary}
+          />
+          {overlays}
+        </div>
       </div>
     );
   return { openLibrary, overlays, screen };

@@ -10,6 +10,8 @@ interface DocumentEditorProps extends DocumentEditorOptions {
   readonly autoFocus?: boolean;
   /** Подпись поля для экранного диктора. */
   readonly label: string;
+  /** Вид редактора для панели кнопок и оглавления; null — редактор закрыт. */
+  readonly onView?: ((view: EditorView | null) => void) | undefined;
 }
 
 /**
@@ -23,8 +25,12 @@ export function DocumentEditor({
   className,
   autoFocus = false,
   label,
+  onView,
 }: DocumentEditorProps) {
   const host = useRef<HTMLDivElement>(null);
+  // Ссылка, а не зависимость эффекта: новый обработчик не пересоздаёт редактор.
+  const viewListener = useRef(onView);
+  viewListener.current = onView;
   useEffect(() => {
     const parent = host.current;
     if (parent === null) return undefined;
@@ -39,7 +45,9 @@ export function DocumentEditor({
       }),
     });
     if (autoFocus) view.focus();
+    viewListener.current?.(view);
     return () => {
+      viewListener.current?.(null);
       view.destroy();
     };
   }, [text, undoManager, scope, autoFocus, label]);

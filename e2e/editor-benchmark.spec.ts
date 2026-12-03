@@ -26,7 +26,9 @@ async function runBenchmark(page: Page): Promise<Row[]> {
 // Нажатие на документе 5000 строк укладывается в полкадра, на медленном процессоре — в кадр (ADR 0014). Замедление процессора в 4 раза —
 // грубая замена телефона; настоящий замер на телефоне — по адресу #editor-benchmark.
 for (const slowdown of [1, 4]) {
-  test(`редактор документа: набор на 5000 строк, процессор ×${String(slowdown)}`, async ({ page }) => {
+  test(`редактор документа: набор на 5000 строк, процессор ×${String(slowdown)}`, async ({
+    page,
+  }) => {
     test.setTimeout(90_000);
     const session = await page.context().newCDPSession(page);
     await session.send('Emulation.setCPUThrottlingRate', { rate: slowdown });

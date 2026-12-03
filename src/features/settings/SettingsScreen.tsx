@@ -3,6 +3,7 @@ import { THEMES, ZOOMED_OUT_VIEWS, type Theme, type ZoomedOutView } from '../../
 import { t, type TranslationKey } from '../../i18n';
 import { Button, Segmented, TextField } from '../../ui';
 import { BOARD_HOTKEYS } from '../board';
+import { DOCUMENT_HOTKEYS } from '../documents';
 import { HotkeyList } from '../hotkeys';
 import { useWorkspace, useWorkspaceState } from '../workspace';
 import { ProjectsFolder } from './ProjectsFolder';
@@ -104,6 +105,7 @@ export function SettingsScreen() {
         <section className={styles.section}>
           <h2 className={styles.heading}>{t('hotkeys.title')}</h2>
           <HotkeyList definitions={BOARD_HOTKEYS} />
+          <HotkeyList definitions={DOCUMENT_HOTKEYS} />
         </section>
       </main>
     </div>

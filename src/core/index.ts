@@ -5,6 +5,7 @@
 export * from './commands';
 export * from './mindMap';
 export * from './model';
+export * from './markdownText';
 export * from './ports';
 export { err, ok } from './result';
 export type { Result } from './result';

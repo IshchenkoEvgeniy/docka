@@ -1,6 +1,7 @@
 /* Экран документа: шапка с названием и текст по центру удобной для чтения ширины. */
 
 .screen {
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -57,4 +58,110 @@
   padding: var(--space-6) var(--space-4);
   color: var(--color-text-muted);
   text-align: center;
+}
+
+.workspace {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.toolbar {
+  display: none;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2) calc(var(--space-1) + var(--safe-area-bottom));
+  overflow-x: auto;
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.toolbarButton {
+  flex: none;
+  min-width: var(--touch-target);
+  min-height: var(--touch-target);
+  border: none;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.toolbarButton:active {
+  background: var(--color-canvas);
+}
+
+@media (pointer: coarse), (max-width: 640px) {
+  .toolbar {
+    display: flex;
+  }
+}
+
+.outline {
+  display: flex;
+  flex-direction: column;
+  width: min(280px, 40%);
+  overflow: auto;
+  border-left: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.outlineHeader {
+  display: flex;
+  align-items: center;
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+}
+
+.outlineTitle {
+  flex: 1;
+  font-weight: 600;
+}
+
+.outlineEmpty {
+  margin: 0 var(--space-4);
+  color: var(--color-text-muted);
+}
+
+.outlineList {
+  margin: 0;
+  padding: 0 0 var(--space-4);
+  list-style: none;
+}
+
+.outlineList li[data-level='2'] {
+  padding-left: var(--space-3);
+}
+
+.outlineList li[data-level='3'],
+.outlineList li[data-level='4'],
+.outlineList li[data-level='5'],
+.outlineList li[data-level='6'] {
+  padding-left: var(--space-6);
+}
+
+.outlineItem {
+  width: 100%;
+  min-height: var(--touch-target);
+  padding: 0 var(--space-4);
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.outlineItem:hover {
+  background: var(--color-canvas);
+}
+
+@media (max-width: 640px) {
+  .outline {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    width: 100%;
+    border: none;
+  }
 }

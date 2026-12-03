@@ -122,3 +122,27 @@
   border-top: 1px solid var(--color-border);
   vertical-align: middle;
 }
+
+/* Подсказки (меню «/», позже ссылки [[ ]]): токены вместо встроенных цветов CodeMirror. */
+.editor :global(.cm-tooltip) {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-menu);
+  overflow: hidden;
+}
+
+.editor :global(.cm-tooltip-autocomplete > ul) {
+  max-height: 320px;
+}
+
+.editor :global(.cm-tooltip-autocomplete > ul > li[aria-selected]) {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.editor :global(.cm-completionMatchedText) {
+  text-decoration: none;
+  font-weight: 600;
+}

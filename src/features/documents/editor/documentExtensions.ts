@@ -1,3 +1,4 @@
+import { autocompletion } from '@codemirror/autocomplete';
 import { defaultKeymap, indentWithTab } from '@codemirror/commands';
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
 import type { Extension } from '@codemirror/state';
@@ -5,7 +6,20 @@ import { EditorView, keymap } from '@codemirror/view';
 import { yCollab, yUndoManagerKeymap } from 'y-codemirror.next';
 import type * as Y from 'yjs';
 import { blockScope, type ScopeLocator } from './blockScope';
+import { documentKeymap } from './documentHotkeys';
 import { livePreview } from './livePreview';
+import { slashCompletions } from './slashMenu';
+
+/** Базовая тема CodeMirror задаёт подсказкам моноширинный шрифт — её правило сильнее CSS-модуля. */
+const tooltipTheme = EditorView.theme({
+  '.cm-tooltip.cm-tooltip-autocomplete > ul': { fontFamily: 'var(--font-family)' },
+  '.cm-tooltip.cm-tooltip-autocomplete > ul > li': {
+    display: 'flex',
+    alignItems: 'center',
+    minHeight: 'var(--touch-target)',
+    padding: '0 var(--space-3)',
+  },
+});
 
 export interface DocumentEditorOptions {
   /** Текст документа Markdown — источник правды (ADR 0014). */
@@ -18,14 +32,16 @@ export interface DocumentEditorOptions {
 
 /**
  * Набор расширений редактора документа: разметка Markdown с таблицами и задачами (GFM),
- * привязка к Yjs, отмена через историю документа, живой просмотр.
+ * привязка к Yjs, отмена через историю документа, живой просмотр, горячие клавиши и меню «/».
  */
 export function documentExtensions(options: DocumentEditorOptions): Extension[] {
   return [
     markdown({ base: markdownLanguage }),
     // Других участников в реальном времени нет — курсоры чужих устройств не показываются.
     yCollab(options.text, null, { undoManager: options.undoManager }),
-    keymap.of([...yUndoManagerKeymap, indentWithTab, ...defaultKeymap]),
+    keymap.of([...documentKeymap(), ...yUndoManagerKeymap, indentWithTab, ...defaultKeymap]),
+    autocompletion({ override: [slashCompletions], icons: false }),
+    tooltipTheme,
     EditorView.lineWrapping,
     livePreview(),
     options.scope === undefined ? [] : blockScope(options.scope).extension,

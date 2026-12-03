@@ -4,6 +4,7 @@
  */
 export { DocumentOverlays } from './DocumentOverlays';
 export { useDocuments } from './useDocuments';
+export { DOCUMENT_HOTKEYS } from './editor/documentHotkeys';
 export type { DocumentsSession } from './useDocuments';
 export { LazyDocumentScreen as DocumentScreen } from './screen/LazyDocumentScreen';
 export { DocumentEditor } from './editor/DocumentEditor';
