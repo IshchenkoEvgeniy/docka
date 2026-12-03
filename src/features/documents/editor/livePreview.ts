@@ -8,8 +8,12 @@ import {
   type DecorationSet,
   type ViewUpdate,
 } from '@codemirror/view';
+import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
 import { tags } from '@lezer/highlight';
+import { Hashtag, WikiLink } from '../../../core';
 import { linkStatus, linkSupport } from './linkSupport';
+import { mediaSupport, type MediaSupport } from './mediaSupport';
+import { EmbedWidget, ImageWidget } from './mediaWidgets';
 import { activeLines, collectPreview, type PreviewItem } from './previewItems';
 
 /**
@@ -73,8 +77,41 @@ const bullet = Decoration.replace({ widget: new BulletWidget() });
 const rule = Decoration.replace({ widget: new RuleWidget() });
 const tag = Decoration.mark({ class: 'cm-md-tag' });
 
-function toDecoration(item: PreviewItem): Range<Decoration> {
+/** Разбор и просмотр текста вставки: без вставок внутри (нет зацикливания). */
+function embedExtensions(): Extension {
+  return [
+    markdown({ base: markdownLanguage, extensions: [WikiLink, Hashtag] }),
+    previewPlugin,
+    syntaxHighlighting(markdownHighlight),
+  ];
+}
+
+type MediaItem = Extract<PreviewItem, { kind: 'image' | 'file' | 'embed' }>;
+
+function mediaDecoration(item: MediaItem, media: MediaSupport): Range<Decoration> {
   switch (item.kind) {
+    case 'image':
+      return Decoration.replace({
+        widget: new ImageWidget(item.asset, item.alt, media.assets),
+      }).range(item.from, item.to);
+    case 'file':
+      return Decoration.mark({
+        class: 'cm-md-file',
+        attributes: { 'data-asset': item.asset },
+      }).range(item.from, item.to);
+    case 'embed':
+      return Decoration.replace({
+        widget: new EmbedWidget(item.target, item.heading, media, embedExtensions),
+      }).range(item.from, item.to);
+  }
+}
+
+function toDecoration(item: PreviewItem, media: MediaSupport): Range<Decoration> {
+  switch (item.kind) {
+    case 'image':
+    case 'file':
+    case 'embed':
+      return mediaDecoration(item, media);
     case 'hide':
       return hidden.range(item.from, item.to);
     case 'line':
@@ -103,7 +140,11 @@ function buildDecorations(view: EditorView): DecorationSet {
   const { candidates } = view.state.facet(linkSupport);
   const status = (target: string) => linkStatus(target, candidates);
   const items = collectPreview(view.state, view.visibleRanges, active, status);
-  return Decoration.set(items.map(toDecoration), true);
+  const media = view.state.facet(mediaSupport);
+  return Decoration.set(
+    items.map((item) => toDecoration(item, media)),
+    true,
+  );
 }
 
 const previewPlugin = ViewPlugin.fromClass(
@@ -115,7 +156,9 @@ const previewPlugin = ViewPlugin.fromClass(
     }
 
     update(update: ViewUpdate): void {
-      const linksChanged = update.startState.facet(linkSupport) !== update.state.facet(linkSupport);
+      const linksChanged =
+        update.startState.facet(linkSupport) !== update.state.facet(linkSupport) ||
+        update.startState.facet(mediaSupport) !== update.state.facet(mediaSupport);
       if (
         update.docChanged ||
         update.viewportChanged ||

@@ -14,6 +14,7 @@ import {
   type DocumentNavigation,
   type DocumentsSession,
 } from '../documents';
+import type { AssetStore } from '../../data';
 import type { Workspace } from '../workspace';
 import type { ProjectUi } from './projectUi';
 
@@ -25,6 +26,8 @@ interface ProjectDocumentsInput {
   readonly workspace: Workspace;
   readonly openBoard: (boardId: BoardId) => void;
   readonly openEntity: (entityId: string) => void;
+  readonly assets: AssetStore | null;
+  readonly openAsset: ((asset: string, mime: string) => Promise<void>) | null;
 }
 
 export interface ProjectDocuments {
@@ -81,6 +84,8 @@ export function useProjectDocuments(input: ProjectDocumentsInput): ProjectDocume
         session={documents}
         boards={input.boards}
         navigate={navigate}
+        assets={input.assets}
+        openAsset={input.openAsset}
         onBack={() => {
           workspace.openDocument(null);
         }}

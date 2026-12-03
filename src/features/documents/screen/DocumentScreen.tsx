@@ -13,7 +13,9 @@ import { t } from '../../../i18n';
 import { Button, Menu } from '../../../ui';
 import { DocumentEditor } from '../editor/DocumentEditor';
 import { PropertiesPanel } from '../properties/PropertiesPanel';
+import type { AssetStore } from '../../../data';
 import type { DocumentsSession } from '../useDocuments';
+import { useDocumentMedia } from './useDocumentMedia';
 import { BacklinksPanel } from './BacklinksPanel';
 import { DocumentOutline } from './DocumentOutline';
 import { DocumentTitle } from './DocumentTitle';
@@ -28,6 +30,9 @@ export interface DocumentScreenProps {
   /** Живые доски проекта — цели ссылок. */
   readonly boards: readonly Board[];
   readonly navigate: DocumentNavigation;
+  /** Файлы проекта: картинки и вложения в тексте. */
+  readonly assets: AssetStore | null;
+  readonly openAsset: ((asset: string, mime: string) => Promise<void>) | null;
   readonly onBack: () => void;
   readonly onLibrary: () => void;
 }
@@ -79,6 +84,13 @@ function DocumentWorkspace(props: WorkspaceProps) {
     documentId,
     view,
   });
+  const media = useDocumentMedia({
+    session,
+    assets: props.assets,
+    openAsset: props.openAsset,
+    candidates: links.candidates,
+    navigate,
+  });
   useAnchorJump(view, session, documentId);
   return (
     <>
@@ -90,6 +102,7 @@ function DocumentWorkspace(props: WorkspaceProps) {
             text={text.text}
             undoManager={text.undoManager}
             links={links}
+            media={media}
             label={t('documents.screen.editor')}
             onView={setView}
           />

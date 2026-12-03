@@ -29,6 +29,8 @@ export interface DocumentsSession {
   /** Ссылки, теги и задачи всех документов — для «Ссылаются сюда» и фильтра по тегу. */
   readonly index: DocumentIndex;
   readonly notice: DocumentNotice | null;
+  /** Сообщение внизу экрана (ошибка сохранения файла и т. п.). */
+  readonly notify: (message: string) => void;
   readonly anchor: DocumentAnchor | null;
   readonly setAnchor: (anchor: DocumentAnchor | null) => void;
   /** После переименования: старые ссылки работают, по кнопке — переписать их на новое название. */
@@ -78,5 +80,8 @@ export function useDocuments(
       action: { label: t('documents.links.rewrite'), run },
     });
   };
-  return { project, library, actions, index, notice, anchor, setAnchor, offerRewrite };
+  const notify = (message: string) => {
+    setNotice({ message });
+  };
+  return { project, library, actions, index, notice, notify, anchor, setAnchor, offerRewrite };
 }

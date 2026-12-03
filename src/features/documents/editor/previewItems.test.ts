@@ -132,3 +132,47 @@ describe('живой просмотр: ссылки [[ ]]', () => {
     expect(items.filter((item) => item.kind === 'link')).toHaveLength(1);
   });
 });
+
+describe('живой просмотр: картинки, файлы, вставки', () => {
+  const ASSET = `${'a'.repeat(64)}.png`;
+  function preview(text: string, cursor: number | null = null) {
+    const state = EditorState.create({
+      doc: text,
+      selection: EditorSelection.cursor(cursor ?? 0),
+      extensions: markdown({ base: markdownLanguage, extensions: [WikiLink] }),
+    });
+    ensureSyntaxTree(state, state.doc.length, 5000);
+    return collectPreview(
+      state,
+      [{ from: 0, to: text.length }],
+      activeLines(state, cursor !== null),
+    );
+  }
+
+  it('картинка из assets/ — виджет; внешний адрес — без загрузки', () => {
+    const items = preview(`![Карта](assets/${ASSET}) и ![лого](https://example.com/a.png)`);
+    expect(
+      items.flatMap((item) => (item.kind === 'image' ? [[item.asset, item.alt]] : [])),
+    ).toEqual([
+      [ASSET, 'Карта'],
+      [null, 'лого'],
+    ]);
+  });
+
+  it('ссылка на файл из assets/ помечена для открытия', () => {
+    const text = `См. [план](assets/${'b'.repeat(64)}.pdf)`;
+    const files = preview(text).flatMap((item) =>
+      item.kind === 'file' ? [text.slice(item.from, item.to)] : [],
+    );
+    expect(files).toEqual(['план']);
+  });
+
+  it('вставка ![[ ]] вне строки с курсором — блок вставки, на строке — текст', () => {
+    const text = '![[Таверна#Подвал]]\nдальше';
+    expect(preview(text).find((item) => item.kind === 'embed')).toMatchObject({
+      target: 'Таверна',
+      heading: 'Подвал',
+    });
+    expect(preview(text, 2).some((item) => item.kind === 'embed')).toBe(false);
+  });
+});

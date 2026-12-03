@@ -112,6 +112,8 @@ function ProjectBody(props: ProjectBodyProps) {
     workspace,
     openBoard: open,
     openEntity: session.ui.openEntity,
+    assets,
+    openAsset,
   });
   const search = useProjectSearch({
     project,

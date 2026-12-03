@@ -12,6 +12,8 @@ import { frontmatterHider } from './frontmatterHider';
 import { linkClicks } from './linkClicks';
 import { linkCompletions } from './linkCompletions';
 import { linkSupportExtension, type LinkSupport } from './linkSupport';
+import { mediaInput } from './mediaInput';
+import { mediaSupportExtension, type MediaSupport } from './mediaSupport';
 import { livePreview } from './livePreview';
 import { slashCompletions } from './slashMenu';
 import { tagCompletions } from './tagCompletions';
@@ -36,6 +38,8 @@ export interface DocumentEditorOptions {
   readonly scope?: ScopeLocator | undefined;
   /** Цели ссылок и переход по ним; меняются через linkCompartment без пересоздания редактора. */
   readonly links?: LinkSupport | undefined;
+  /** Картинки, файлы и вставки других документов. */
+  readonly media?: MediaSupport | undefined;
 }
 
 /**
@@ -46,7 +50,9 @@ export function documentExtensions(options: DocumentEditorOptions): Extension[] 
   return [
     markdown({ base: markdownLanguage, extensions: [WikiLink, Hashtag] }),
     linkSupportExtension(options.links),
+    mediaSupportExtension(options.media),
     linkClicks,
+    mediaInput,
     // Других участников в реальном времени нет — курсоры чужих устройств не показываются.
     yCollab(options.text, null, { undoManager: options.undoManager }),
     keymap.of([...documentKeymap(), ...yUndoManagerKeymap, indentWithTab, ...defaultKeymap]),

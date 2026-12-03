@@ -5,6 +5,7 @@ import { bodyStart } from '../../../core';
 import { cx } from '../../../ui';
 import { documentExtensions, type DocumentEditorOptions } from './documentExtensions';
 import { linkCompartment, linkSupport } from './linkSupport';
+import { mediaCompartment, mediaSupport } from './mediaSupport';
 import styles from './Editor.module.css';
 
 interface DocumentEditorProps extends DocumentEditorOptions {
@@ -25,6 +26,7 @@ export function DocumentEditor({
   undoManager,
   scope,
   links,
+  media,
   className,
   autoFocus = false,
   label,
@@ -37,6 +39,13 @@ export function DocumentEditor({
   const [view, setView] = useState<EditorView | null>(null);
   // Цели ссылок меняются вместе с библиотекой — без пересоздания редактора и потери курсора.
   const initialLinks = useRef(links);
+  const initialMedia = useRef(media);
+  useEffect(() => {
+    if (view === null) return;
+    view.dispatch({
+      effects: mediaCompartment.reconfigure(media === undefined ? [] : mediaSupport.of(media)),
+    });
+  }, [view, media]);
   useEffect(() => {
     if (view === null) return;
     view.dispatch({
@@ -53,7 +62,13 @@ export function DocumentEditor({
         // Курсор — после блока свойств: сам блок правится в панели.
         selection: EditorSelection.cursor(bodyStart(text.toJSON())),
         extensions: [
-          documentExtensions({ text, undoManager, scope, links: initialLinks.current }),
+          documentExtensions({
+            text,
+            undoManager,
+            scope,
+            links: initialLinks.current,
+            media: initialMedia.current,
+          }),
           EditorView.contentAttributes.of({ 'aria-label': label }),
         ],
       }),

@@ -1,6 +1,7 @@
 import type { Completion, CompletionContext, CompletionResult } from '@codemirror/autocomplete';
 import { EditorSelection } from '@codemirror/state';
 import type { EditorView } from '@codemirror/view';
+import { pickAndInsert } from './mediaInput';
 import { t, type TranslationKey } from '../../../i18n';
 
 /** Меню «/»: вставка блока Markdown в начало строки или после пробела (ТЗ, раздел 6А). */
@@ -10,6 +11,8 @@ interface SlashItem {
   readonly label: TranslationKey;
   /** Текст блока; «|» — где окажется курсор. */
   readonly snippet: () => string;
+  /** Действие вместо вставки текста (выбор файла). */
+  readonly run?: (view: EditorView) => void;
 }
 
 const ITEMS: readonly SlashItem[] = [
@@ -31,10 +34,23 @@ const ITEMS: readonly SlashItem[] = [
   },
   { id: 'code', label: 'documents.slash.code', snippet: () => '```\n|\n```' },
   { id: 'divider', label: 'documents.slash.divider', snippet: () => '---\n|' },
+  {
+    id: 'file',
+    label: 'documents.slash.file',
+    snippet: () => '|',
+    run: (view) => {
+      void pickAndInsert(view);
+    },
+  },
 ];
 
-function applySnippet(snippet: string) {
+function applySnippet(snippet: string, run?: (view: EditorView) => void) {
   return (view: EditorView, _completion: Completion, from: number, to: number): void => {
+    if (run !== undefined) {
+      view.dispatch({ changes: { from, to }, userEvent: 'input.complete' });
+      run(view);
+      return;
+    }
     const cursor = snippet.indexOf('|');
     const text = snippet.replace('|', '');
     view.dispatch({
@@ -61,6 +77,9 @@ export function slashCompletions(context: CompletionContext): CompletionResult |
   return {
     from: slash,
     filter: false,
-    options: items.map((item) => ({ label: t(item.label), apply: applySnippet(item.snippet()) })),
+    options: items.map((item) => ({
+      label: t(item.label),
+      apply: applySnippet(item.snippet(), item.run),
+    })),
   };
 }

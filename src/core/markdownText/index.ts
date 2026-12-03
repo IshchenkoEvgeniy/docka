@@ -9,7 +9,7 @@ export type { LinkCandidate, LinkResolution, LinkTargetKind } from './resolve';
 export { Hashtag } from './hashtag';
 export { analyzeDocument } from './analyze';
 export type { DocumentFacts, LinkInContext } from './analyze';
-export { documentSections } from './sections';
+export { documentSections, sectionText } from './sections';
 export {
   bodyStart,
   frontmatterRange,

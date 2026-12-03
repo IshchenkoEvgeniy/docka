@@ -18,6 +18,10 @@ export function wikiLinkItems(
   const bar = body.indexOf('|');
   // Подпись заменяет адрес; без подписи видно всё содержимое скобок.
   const visibleFrom = !active && link.label !== null && bar >= 0 ? bodyFrom + bar + 1 : bodyFrom;
+  if (embed && !active)
+    return [
+      { kind: 'embed', from: node.from, to: node.to, target: link.target, heading: link.heading },
+    ];
   const items: PreviewItem[] = [
     {
       kind: 'link',

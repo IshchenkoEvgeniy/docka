@@ -8,6 +8,22 @@ export type PreviewItem =
   | { readonly kind: 'rule'; readonly from: number; readonly to: number }
   | { readonly kind: 'tag'; readonly from: number; readonly to: number }
   | {
+      readonly kind: 'image';
+      readonly from: number;
+      readonly to: number;
+      /** Файл из assets/; null — внешний адрес (не загружается: без сети). */
+      readonly asset: string | null;
+      readonly alt: string;
+    }
+  | { readonly kind: 'file'; readonly from: number; readonly to: number; readonly asset: string }
+  | {
+      readonly kind: 'embed';
+      readonly from: number;
+      readonly to: number;
+      readonly target: string;
+      readonly heading: string | null;
+    }
+  | {
       readonly kind: 'link';
       readonly from: number;
       readonly to: number;

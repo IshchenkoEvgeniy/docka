@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { analyzeDocument } from './analyze';
-import { documentSections } from './sections';
+import { documentSections, sectionText } from './sections';
 
 describe('разбор документа для индекса', () => {
   it('теги: после пробела или в начале строки, с буквой; без повторов', () => {
@@ -37,5 +37,21 @@ describe('разбор документа: свойства', () => {
       ['Гаррет', 'герой: "[[Гаррет]]"'],
       ['Таверна', 'места: - "[[Таверна]]"'],
     ]);
+  });
+});
+
+describe('текст раздела для вставки', () => {
+  const text =
+    '---\nстатус: да\n---\nВступление\n# Акт 1\nначало\n## Таверна\nшум\n### Подвал\nбочки\n## Порт\nкорабли\n# Акт 2';
+  it('до следующего заголовка того же или более высокого уровня', () => {
+    expect(sectionText(text, 'таверна')).toBe('## Таверна\nшум\n### Подвал\nбочки');
+    expect(sectionText(text, 'Акт 1')).toBe(
+      '# Акт 1\nначало\n## Таверна\nшум\n### Подвал\nбочки\n## Порт\nкорабли',
+    );
+  });
+
+  it('без раздела — текст без свойств; неизвестный раздел — null', () => {
+    expect(sectionText(text, null)?.startsWith('Вступление')).toBe(true);
+    expect(sectionText(text, 'Нет такого')).toBeNull();
   });
 });

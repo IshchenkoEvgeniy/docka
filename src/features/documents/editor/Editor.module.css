@@ -172,3 +172,65 @@
   background: var(--color-card-blue);
   color: var(--color-text);
 }
+
+/* Картинка из assets/ во всю ширину текста; пока файл едет — подпись. */
+.editor :global(.cm-md-image) {
+  display: inline-block;
+  max-width: 100%;
+}
+
+.editor :global(.cm-md-image img) {
+  display: block;
+  max-width: 100%;
+  max-height: 480px;
+  border-radius: var(--radius-md);
+}
+
+.editor :global(.cm-md-image-missing) {
+  padding: var(--space-1) var(--space-2);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-text-muted);
+}
+
+.editor :global(.cm-md-file) {
+  color: var(--color-accent);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.editor :global(.cm-md-file)::before {
+  content: '📎 ';
+}
+
+/* Вставка раздела другого документа: рамка с заголовком-ссылкой. */
+.editor :global(.cm-md-embed) {
+  display: block;
+  margin: var(--space-1) 0;
+  border-left: 3px solid var(--color-accent);
+  border-radius: var(--radius-sm);
+  background: var(--color-canvas);
+}
+
+.editor :global(.cm-md-embed-title) {
+  display: block;
+  width: 100%;
+  min-height: var(--touch-target);
+  padding: 0 var(--space-3);
+  border: none;
+  background: none;
+  color: var(--color-accent);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.editor :global(.cm-md-embed-body) {
+  padding: 0 0 var(--space-2);
+  color: var(--color-text);
+}
+
+.editor :global(.cm-md-embed-body .cm-content) {
+  padding: 0;
+}

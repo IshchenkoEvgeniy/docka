@@ -3,6 +3,7 @@ import type { Command, EditorView } from '@codemirror/view';
 import type * as Y from 'yjs';
 import { t, type TranslationKey } from '../../../i18n';
 import { asCommand } from '../editor/documentHotkeys';
+import { pickAndInsert } from '../editor/mediaInput';
 import {
   insertPair,
   insertText,
@@ -68,6 +69,15 @@ function buttons(undoManager: Y.UndoManager): readonly ToolbarButton[] {
       label: 'documents.toolbar.indent',
       glyph: 'documents.toolbar.indentGlyph',
       run: indentMore,
+    },
+    {
+      id: 'file',
+      label: 'documents.toolbar.file',
+      glyph: 'documents.toolbar.fileGlyph',
+      run: (view) => {
+        void pickAndInsert(view);
+        return true;
+      },
     },
     {
       id: 'undo',

@@ -2,6 +2,7 @@ import { syntaxTree } from '@codemirror/language';
 import type { EditorState } from '@codemirror/state';
 import type { SyntaxNodeRef } from '@lezer/common';
 import type { LinkStatus } from './linkSupport';
+import { assetFromUrl } from './mediaSupport';
 import { wikiLinkItems } from './previewLinks';
 import type { PreviewItem, PreviewRange } from './previewTypes';
 
@@ -88,6 +89,22 @@ function link(c: Collector, node: SyntaxNodeRef): void {
   if (open === undefined || close === undefined) return;
   c.items.push({ kind: 'hide', from: open.from, to: open.to });
   c.items.push({ kind: 'hide', from: close.from, to: node.to });
+  const url = node.node.getChild('URL');
+  const asset = url === null ? null : assetFromUrl(c.state.doc.sliceString(url.from, url.to));
+  if (asset !== null) c.items.push({ kind: 'file', from: open.to, to: close.from, asset });
+}
+
+/** Картинка `![подпись](assets/…)` вне строки с курсором — сама картинка. */
+function image(c: Collector, node: SyntaxNodeRef): void {
+  if (isActive(c, node.from)) return;
+  const marks = node.node.getChildren('LinkMark');
+  const url = node.node.getChild('URL');
+  const open = marks[0];
+  const close = marks[1];
+  if (open === undefined || close === undefined) return;
+  const alt = c.state.doc.sliceString(open.to, close.from);
+  const asset = url === null ? null : assetFromUrl(c.state.doc.sliceString(url.from, url.to));
+  c.items.push({ kind: 'image', from: node.from, to: node.to, asset, alt });
 }
 
 /** Обработан ли узел: заходить внутрь (enter), не заходить (skip) или не этот вид узла (null). */
@@ -121,6 +138,9 @@ function visitLink(c: Collector, node: SyntaxNodeRef): Visited {
     case 'Link':
       link(c, node);
       return 'enter';
+    case 'Image':
+      image(c, node);
+      return 'skip';
     case 'Hashtag':
       c.items.push({ kind: 'tag', from: node.from, to: node.to });
       return 'skip';
