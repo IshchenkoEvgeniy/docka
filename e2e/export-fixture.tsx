@@ -197,6 +197,15 @@ createRoot(root).render(
           const fragment = textOf(doc, id);
           return fragment === null ? null : fragmentToRich(fragment);
         },
+        // Сборку всего проекта проверяет юнит-тест на проекте в памяти; стенд проверяет выбор.
+        buildProject: () =>
+          Promise.resolve({
+            folder: {
+              name: 'Проект стенда',
+              files: [{ path: 'Доска.md', bytes: new TextEncoder().encode('# Доска\n') }],
+            },
+            missing: 0,
+          }),
         saveFolder: (folder) => {
           // Тест читает записанную папку отсюда: в браузере нет системного выбора папки.
           Reflect.set(window, 'exportedFolder', {

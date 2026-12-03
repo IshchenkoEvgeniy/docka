@@ -8,7 +8,7 @@ import {
   type RichNode,
 } from '../../../core';
 import { compareInColumn, definitionFor, type MarkdownContext } from '../../../elements';
-import { createAssetPaths, type MarkdownAsset } from './assetPaths';
+import { createAssetPaths, type AssetPaths, type MarkdownAsset } from './assetPaths';
 
 /** Что нужно, чтобы описать доску документом Markdown. */
 export interface BoardMarkdownSource {
@@ -92,13 +92,18 @@ function childrenByParent(elements: readonly BoardElement[]): Map<string, BoardE
   return result;
 }
 
-/** Доска как документ: название — «#», элементы по порядку чтения, файлы — в assets/. */
-export function boardMarkdown(source: BoardMarkdownSource): BoardMarkdown {
+/**
+ * Доска как документ: название — «#», элементы по порядку чтения, файлы — в assets/.
+ * paths — общие имена файлов, когда в одну папку экспортируется несколько досок.
+ */
+export function boardMarkdown(
+  source: BoardMarkdownSource,
+  paths: AssetPaths = createAssetPaths(),
+): BoardMarkdown {
   const live = [...source.elements.values()].filter((element) => element.deletedAt === null);
   const ids = new Set(live.map((element) => element.id));
   const top = live.filter((element) => element.parentId === null || !ids.has(element.parentId));
   const forest = buildMindMapForest(top);
-  const paths = createAssetPaths();
   const builder: Builder = {
     source,
     children: childrenByParent(live),

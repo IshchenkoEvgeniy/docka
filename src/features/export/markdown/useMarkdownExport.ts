@@ -10,13 +10,15 @@ import {
 import { t } from '../../../i18n';
 import { useMounted } from '../exportJob';
 import { entityMarkdown } from './entityMarkdown';
-import { buildMarkdownFolder, type MarkdownBoard } from './markdownFolder';
+import { buildMarkdownFolder, type MarkdownBoard, type MarkdownFolder } from './markdownFolder';
 
 /** Что даёт доска для Markdown: все элементы, тексты и запись папки. */
 export interface MarkdownSource {
   readonly elements: ReadonlyMap<string, BoardElement>;
   readonly richTextOf: (elementId: string) => readonly RichNode[] | null;
   readonly saveFolder: FolderSaver;
+  /** Весь проект папкой; null — доска вне проекта. */
+  readonly buildProject: (() => Promise<MarkdownFolder>) | null;
 }
 
 /** Карточка документа в Markdown: ссылка Obsidian или вставка блока. */
@@ -65,6 +67,9 @@ function markdownBoard(
   };
 }
 
+/** Что экспортировать: открытую доску или весь проект (шаг 7.3б). */
+export type MarkdownScope = 'board' | 'project';
+
 interface MarkdownState {
   readonly busy: boolean;
   readonly error: string | null;
@@ -87,13 +92,16 @@ export function useMarkdownExport(
   const links = useEntityLinks();
   const running = useRef(false);
   const isActive = useMounted();
-  const run = async (): Promise<void> => {
+  const run = async (scope: MarkdownScope): Promise<void> => {
     if (running.current) return;
     running.current = true;
     setState({ ...IDLE, busy: true });
     try {
-      const board = markdownBoard(source, title, links, runtime);
-      const { folder, missing } = await buildMarkdownFolder(board, runtime.assets);
+      const build = source.buildProject;
+      const { folder, missing } =
+        scope === 'project' && build !== null
+          ? await build()
+          : await buildMarkdownFolder(markdownBoard(source, title, links, runtime), runtime.assets);
       const saved = isActive() && (await source.saveFolder(folder));
       if (isActive()) setState({ ...IDLE, saved, missing: saved ? missing : 0 });
     } catch (failure: unknown) {

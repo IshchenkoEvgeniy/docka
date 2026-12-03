@@ -17,7 +17,7 @@ import type {
 import type { ProjectTags } from '../tags';
 import type { SharedItem } from '../workspace';
 import type { ClipboardPayload } from './clipboard';
-import type { BoardReader } from '../export';
+import type { BoardReader, MarkdownFolder } from '../export';
 
 /** Поступающее на доску извне (общий вид для «Поделиться» и «На доску» из библиотеки). */
 export interface BoardFeed<T> {
@@ -87,6 +87,8 @@ export interface BoardHost {
   readonly inbox: BoardFeed<SharedItem> | null;
   /** Другая доска проекта (вложенные доски в PDF); null — без проекта. */
   readonly readBoard: BoardReader | null;
+  /** Весь проект папкой Markdown (шаг 7.3б); null — без проекта. */
+  readonly exportProject: (() => Promise<MarkdownFolder>) | null;
 }
 
 export const NO_HOST: BoardHost = {
@@ -116,4 +118,5 @@ export const NO_HOST: BoardHost = {
   editBoardTags: () => undefined,
   inbox: null,
   readBoard: null,
+  exportProject: null,
 };

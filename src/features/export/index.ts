@@ -6,3 +6,7 @@ export type { MarkdownSource } from './markdown/useMarkdownExport';
 export { boardMarkdown } from './markdown/boardMarkdown';
 export { readAssetBytes } from './markdown/markdownFolder';
 export { safeFileName } from './markdown/assetPaths';
+export { createAssetPaths } from './markdown/assetPaths';
+export type { AssetPaths } from './markdown/assetPaths';
+export { entityMarkdown } from './markdown/entityMarkdown';
+export type { MarkdownFolder } from './markdown/markdownFolder';

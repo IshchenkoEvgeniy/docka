@@ -15,6 +15,7 @@ function markdownSource(model: BoardModel): MarkdownSource | null {
     elements: model.mindMaps.getSnapshot().elements,
     richTextOf: model.richTextOf,
     saveFolder,
+    buildProject: model.host.exportProject,
   };
 }
 

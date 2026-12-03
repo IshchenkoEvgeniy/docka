@@ -11,6 +11,7 @@ import type { FocusFeed } from './focusFeed';
 import type { ProjectUi } from './projectUi';
 import { createLinkedBoardPreview } from './linkedBoardPreview';
 import { createBoardReader } from './boardReader';
+import { buildProjectMarkdown } from './projectMarkdown';
 import type { PreviewSource } from './BoardPreview';
 import { mergeFeeds } from './mergeFeeds';
 
@@ -81,12 +82,13 @@ function projectWindows(ui: ProjectUi, currentId: BoardId, workspace: Workspace)
   };
 }
 
-/** Другие доски проекта: превью на карточках и чтение для вложенных досок в PDF. */
+/** Другие доски проекта: превью на карточках, вложенные доски в PDF, весь проект в Markdown. */
 function useOtherBoards(source: PreviewSource) {
   return useMemo(
     () => ({
       BoardPreview: createLinkedBoardPreview(source),
       readBoard: createBoardReader(source.project),
+      exportProject: () => buildProjectMarkdown(source.project, source.assets),
     }),
     [source],
   );
@@ -97,11 +99,12 @@ export function useProjectHost(parts: HostParts): BoardHost {
   const { assets, directory, workspace, actions, currentId, session, renameBoard, openAsset } =
     parts;
   const { tags, ui, focus, documents } = parts;
-  const { BoardPreview, readBoard } = useOtherBoards(parts.previewSource);
+  const { BoardPreview, readBoard, exportProject } = useOtherBoards(parts.previewSource);
   return useMemo<BoardHost>(
     () => ({
       BoardPreview,
       readBoard,
+      exportProject,
       assets,
       boards: directory,
       ...documentParts(documents, currentId),
@@ -136,6 +139,7 @@ export function useProjectHost(parts: HostParts): BoardHost {
       focus,
       BoardPreview,
       readBoard,
+      exportProject,
       documents,
     ],
   );

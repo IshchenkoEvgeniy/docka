@@ -45,3 +45,5 @@ export function createAssetPaths() {
   const list = (): MarkdownAsset[] => [...byAsset].map(([asset, path]) => ({ asset, path }));
   return { pathOf, list };
 }
+
+export type AssetPaths = ReturnType<typeof createAssetPaths>;

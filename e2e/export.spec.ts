@@ -180,6 +180,24 @@ test('Markdown: документ всех типов карточек и фай�
   expect(errors).toEqual([]);
 });
 
+test('Markdown: весь проект папкой — переключатель и запись папки проекта', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('/e2e/export-fixture.html');
+  await page.getByRole('radio', { name: 'Markdown', exact: true }).check();
+  await expect(page.getByText('документ .md (сверху вниз', { exact: false })).toBeVisible();
+  await page.getByRole('radio', { name: 'Весь проект', exact: true }).check();
+  await expect(page.getByText('файл .md на каждую доску', { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: 'Сохранить в папку…' }).click();
+  await expect(page.getByRole('status')).toHaveText('Папка с Markdown сохранена.');
+  const folder = await page.evaluate(
+    () => Reflect.get(window, 'exportedFolder') as ExportedFolder, // объект кладёт стенд экспорта
+  );
+  expect(folder.name).toBe('Проект стенда');
+  expect(folder.files.map((file) => file.path)).toEqual(['Доска.md']);
+  expect(errors).toEqual([]);
+});
+
 test('экспорт в приложении и модальные окна блокируют команды фонового холста', async ({
   page,
 }) => {
