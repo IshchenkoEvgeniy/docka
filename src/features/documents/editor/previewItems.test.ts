@@ -1,0 +1,92 @@
+import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
+import { ensureSyntaxTree } from '@codemirror/language';
+import { EditorSelection, EditorState } from '@codemirror/state';
+import { describe, expect, it } from 'vitest';
+import { activeLines, collectPreview, type PreviewItem } from './previewItems';
+
+function preview(text: string, cursor: number | null = null) {
+  const state = EditorState.create({
+    doc: text,
+    selection: EditorSelection.cursor(cursor ?? 0),
+    extensions: markdown({ base: markdownLanguage }),
+  });
+  ensureSyntaxTree(state, state.doc.length, 5000);
+  const items = collectPreview(
+    state,
+    [{ from: 0, to: state.doc.length }],
+    activeLines(state, cursor !== null),
+  );
+  /** Что останется видно после скрытия — как увидит пользователь. */
+  const visible = () => {
+    const hidden = items.filter((item) => item.kind !== 'line' && item.kind !== 'checkbox');
+    let result = '';
+    for (let pos = 0; pos < text.length; pos += 1) {
+      if (hidden.some((item) => item.kind === 'bullet' && item.from === pos)) result += '•';
+      if (!hidden.some((item) => 'to' in item && pos >= item.from && pos < item.to))
+        result += text.charAt(pos);
+    }
+    return result;
+  };
+  return {
+    items,
+    visible,
+    kinds: (kind: PreviewItem['kind']) => items.filter((i) => i.kind === kind),
+  };
+}
+
+describe('живой просмотр', () => {
+  it('без курсора разметка спрятана, текст оформлен', () => {
+    const text = '# Заголовок\nЕсть **жирный**, *курсив*, ~~старое~~ и `код`.';
+    const { visible, kinds } = preview(text);
+    expect(visible()).toBe('Заголовок\nЕсть жирный, курсив, старое и код.');
+    expect(kinds('line')).toEqual([{ kind: 'line', from: 0, className: 'cm-md-h1' }]);
+  });
+
+  it('на строке с курсором разметка видна, на остальных — нет', () => {
+    const text = '## Раздел\nтекст **жирный**';
+    const { visible } = preview(text, text.length);
+    expect(visible()).toBe('Раздел\nтекст **жирный**');
+    expect(preview(text, 2).visible()).toBe('## Раздел\nтекст жирный');
+  });
+
+  it('ссылка показывает только текст', () => {
+    expect(preview('см. [Гаррет](https://example.com) тут').visible()).toBe('см. Гаррет тут');
+  });
+
+  it('пункт списка — точка, задача — флажок без маркера списка', () => {
+    const text = '- пункт\n- [ ] открытая\n- [x] сделана';
+    const { items, visible } = preview(text);
+    expect(items.filter((item) => item.kind === 'bullet')).toHaveLength(1);
+    const boxes = items.flatMap((item) => (item.kind === 'checkbox' ? [item.checked] : []));
+    expect(boxes).toEqual([false, true]);
+    expect(visible()).toBe('• пункт\n[ ] открытая\n[x] сделана');
+  });
+
+  it('флажок становится текстом, когда курсор внутри скобок', () => {
+    const text = '- [ ] задача';
+    expect(preview(text, 3).kinds('checkbox')).toHaveLength(0);
+    expect(preview(text, text.length).kinds('checkbox')).toHaveLength(1);
+  });
+
+  it('цитата, код и таблица размечают свои строки', () => {
+    const text = '> мысль\n> вторая\n\n```\n**не трогать**\n```\n\n| a | b |\n| - | - |\n| 1 | 2 |';
+    const { items, visible } = preview(text);
+    const classes = items.flatMap((item) => (item.kind === 'line' ? [item.className] : []));
+    expect(classes.filter((name) => name === 'cm-md-quote')).toHaveLength(2);
+    expect(classes.filter((name) => name === 'cm-md-code')).toHaveLength(3);
+    expect(classes.filter((name) => name === 'cm-md-table')).toHaveLength(3);
+    expect(visible()).toContain('мысль\nвторая');
+    expect(visible()).toContain('**не трогать**');
+  });
+
+  it('разделитель заменяется линией вне строки с курсором', () => {
+    expect(preview('до\n\n---\n\nпосле').kinds('rule')).toHaveLength(1);
+    expect(preview('до\n\n---\n\nпосле', 5).kinds('rule')).toHaveLength(0);
+  });
+
+  it('без фокуса активных строк нет', () => {
+    const state = EditorState.create({ doc: 'a\nb' });
+    expect(activeLines(state, false).size).toBe(0);
+    expect([...activeLines(state, true)]).toEqual([1]);
+  });
+});

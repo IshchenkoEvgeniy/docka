@@ -14,6 +14,7 @@ import {
 import { DEFAULT_LANGUAGE, t } from '../i18n';
 import { applyTheme } from '../ui';
 import { CanvasBenchmark } from './dev/CanvasBenchmark';
+import { EditorBenchmark } from './dev/EditorBenchmark';
 import { createPlatform } from './services';
 import styles from './App.module.css';
 
@@ -48,7 +49,7 @@ type Startup =
   | { readonly status: 'ready'; readonly workspace: Workspace }
   | { readonly status: 'failed'; readonly error: string };
 
-/** Запуск: службы платформы → настройки устройства → экраны. Замер холста — по адресу #benchmark. */
+/** Запуск: службы платформы → настройки устройства → экраны. Замеры — по адресам #benchmark (холст) и #editor-benchmark (редактор документа). */
 export function App() {
   const [startup, setStartup] = useState<Startup>({ status: 'loading' });
   useEffect(() => {
@@ -62,6 +63,7 @@ export function App() {
     );
   }, []);
   if (window.location.hash === '#benchmark') return <CanvasBenchmark />;
+  if (window.location.hash === '#editor-benchmark') return <EditorBenchmark />;
   if (startup.status !== 'ready')
     return (
       <div className={styles.splash}>

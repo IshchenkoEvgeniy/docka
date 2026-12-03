@@ -22,6 +22,7 @@
 ## Стек (менять только через ADR)
 
 Tauri 2 (Rust) · React + TypeScript strict · Vite · pnpm · Yjs · TipTap + y-prosemirror ·
+CodeMirror 6 + y-codemirror.next (документы, ADR 0014) ·
 Zustand · i18next · zod · Vitest · Playwright · ESLint + Prettier · dependency-cruiser.
 Новая зависимость — только с обоснованием в сообщении коммита; предпочитай маленькие и живые пакеты.
 

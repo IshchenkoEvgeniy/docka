@@ -1,0 +1,156 @@
+import { syntaxTree } from '@codemirror/language';
+import type { EditorState } from '@codemirror/state';
+import type { SyntaxNodeRef } from '@lezer/common';
+
+/**
+ * Живой просмотр, как в Obsidian (ADR 0014): что спрятать, чем заменить и как оформить строку.
+ * Чистая функция над состоянием редактора — проверяется тестами без DOM; декорации из неё
+ * строит `livePreview.ts`.
+ */
+
+export type PreviewItem =
+  | { readonly kind: 'hide'; readonly from: number; readonly to: number }
+  | { readonly kind: 'line'; readonly from: number; readonly className: string }
+  | { readonly kind: 'bullet'; readonly from: number; readonly to: number }
+  | { readonly kind: 'rule'; readonly from: number; readonly to: number }
+  | {
+      readonly kind: 'checkbox';
+      readonly from: number;
+      readonly to: number;
+      readonly checked: boolean;
+    };
+
+export interface PreviewRange {
+  readonly from: number;
+  readonly to: number;
+}
+
+/** Метки, которые прячутся на строках без курсора. */
+const INLINE_MARKS = new Set(['EmphasisMark', 'CodeMark', 'StrikethroughMark']);
+const HEADING = /^ATXHeading([1-6])$/;
+const BULLET = /^[-*+]$/;
+
+interface Collector {
+  readonly state: EditorState;
+  readonly active: ReadonlySet<number>;
+  readonly items: PreviewItem[];
+}
+
+const lineOf = (c: Collector, pos: number) => c.state.doc.lineAt(pos);
+const isActive = (c: Collector, pos: number) => c.active.has(lineOf(c, pos).number);
+
+/** Строки, на которых стоит курсор или выделение: там разметка видна. */
+export function activeLines(state: EditorState, focused: boolean): Set<number> {
+  const lines = new Set<number>();
+  if (!focused) return lines;
+  for (const range of state.selection.ranges) {
+    const first = state.doc.lineAt(range.from).number;
+    const last = state.doc.lineAt(range.to).number;
+    for (let line = first; line <= last; line += 1) lines.add(line);
+  }
+  return lines;
+}
+
+/** Класс на каждую строку блока: цитата, код, таблица. */
+function markLines(c: Collector, node: SyntaxNodeRef, className: string): void {
+  const first = lineOf(c, node.from).number;
+  const last = lineOf(c, Math.max(node.from, node.to - 1)).number;
+  for (let number = first; number <= last; number += 1)
+    c.items.push({ kind: 'line', from: c.state.doc.line(number).from, className });
+}
+
+/** Метка блока («#», «>») прячется вместе с пробелом после неё. */
+function blockMark(c: Collector, node: SyntaxNodeRef): void {
+  if (isActive(c, node.from)) return;
+  const line = lineOf(c, node.from);
+  const space = node.to < line.to && c.state.doc.sliceString(node.to, node.to + 1) === ' ';
+  c.items.push({ kind: 'hide', from: node.from, to: space ? node.to + 1 : node.to });
+}
+
+function listMark(c: Collector, node: SyntaxNodeRef): void {
+  const mark = c.state.doc.sliceString(node.from, node.to);
+  if (!BULLET.test(mark) || isActive(c, node.from)) return;
+  // У задачи маркер списка прячется вместе с пробелом (вместо него — флажок), у пункта — точка.
+  if (node.node.nextSibling?.name === 'Task') {
+    const to = Math.min(node.to + 1, lineOf(c, node.from).to);
+    c.items.push({ kind: 'hide', from: node.from, to });
+    return;
+  }
+  c.items.push({ kind: 'bullet', from: node.from, to: node.to });
+}
+
+/** Флажок вместо `[ ]`, пока курсор не стоит внутри скобок. */
+function taskMarker(c: Collector, node: SyntaxNodeRef): void {
+  const focused = c.active.size > 0;
+  const touched =
+    focused &&
+    c.state.selection.ranges.some((range) => range.from <= node.to && range.to >= node.from);
+  if (touched) return;
+  const checked = /x/i.test(c.state.doc.sliceString(node.from, node.to));
+  c.items.push({ kind: 'checkbox', from: node.from, to: node.to, checked });
+}
+
+/** В ссылке `[текст](адрес)` остаётся только текст. */
+function link(c: Collector, node: SyntaxNodeRef): void {
+  if (isActive(c, node.from)) return;
+  const marks = node.node.getChildren('LinkMark');
+  const open = marks[0];
+  const close = marks[1];
+  if (open === undefined || close === undefined) return;
+  c.items.push({ kind: 'hide', from: open.from, to: open.to });
+  c.items.push({ kind: 'hide', from: close.from, to: node.to });
+}
+
+function visit(c: Collector, node: SyntaxNodeRef): boolean | undefined {
+  const heading = HEADING.exec(node.name);
+  if (heading !== null) {
+    c.items.push({ kind: 'line', from: node.from, className: `cm-md-h${heading[1] ?? '1'}` });
+    return undefined;
+  }
+  switch (node.name) {
+    case 'HeaderMark':
+    case 'QuoteMark':
+      blockMark(c, node);
+      return undefined;
+    case 'ListMark':
+      listMark(c, node);
+      return undefined;
+    case 'TaskMarker':
+      taskMarker(c, node);
+      return undefined;
+    case 'Link':
+      link(c, node);
+      return undefined;
+    case 'Blockquote':
+      markLines(c, node, 'cm-md-quote');
+      return undefined;
+    case 'FencedCode':
+    case 'CodeBlock':
+      markLines(c, node, 'cm-md-code');
+      // Внутри блока кода разметка не разбирается: метки не прячем.
+      return false;
+    case 'Table':
+      markLines(c, node, 'cm-md-table');
+      return false;
+    case 'HorizontalRule':
+      if (!isActive(c, node.from)) c.items.push({ kind: 'rule', from: node.from, to: node.to });
+      return undefined;
+    default:
+      if (INLINE_MARKS.has(node.name) && !isActive(c, node.from))
+        c.items.push({ kind: 'hide', from: node.from, to: node.to });
+      return undefined;
+  }
+}
+
+/** Элементы просмотра для видимых участков текста. */
+export function collectPreview(
+  state: EditorState,
+  ranges: readonly PreviewRange[],
+  active: ReadonlySet<number>,
+): PreviewItem[] {
+  const collector: Collector = { state, active, items: [] };
+  const tree = syntaxTree(state);
+  for (const range of ranges)
+    tree.iterate({ from: range.from, to: range.to, enter: (node) => visit(collector, node) });
+  return collector.items;
+}
