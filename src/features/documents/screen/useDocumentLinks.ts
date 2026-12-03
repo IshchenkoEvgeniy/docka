@@ -1,6 +1,12 @@
 import type { EditorView } from '@codemirror/view';
 import { useMemo, useRef, useState } from 'react';
-import { linkTextFor, type Board, type DocumentId, type LinkCandidate } from '../../../core';
+import {
+  linkTextFor,
+  resolveLink,
+  type Board,
+  type DocumentId,
+  type LinkCandidate,
+} from '../../../core';
 import { t } from '../../../i18n';
 import type { MenuEntry } from '../../../ui';
 import type { FollowRequest, LinkSupport } from '../editor/linkSupport';
@@ -87,17 +93,48 @@ function missingMenu(
   };
 }
 
-/** Цели ссылок документа и переход по нажатию (ТЗ, раздел 6А). */
-export function useDocumentLinks(input: LinksInput) {
-  const candidates = useLinkCandidates(input.session.library, input.boards);
+/** Имена тегов проекта (без слитых) — подсказки после «#». */
+function useTagNames(): readonly string[] {
   const projectTags = useTags();
-  const tags = useMemo(
+  return useMemo(
     () =>
       [...projectTags.values()]
         .filter((tag) => (tag.mergedInto ?? null) === null)
         .map((tag) => tag.name),
     [projectTags],
   );
+}
+
+/** Переход по названию из свойства `герой: "[[Гаррет]]"`; ненайденное — «Создать документ». */
+function followByName(
+  target: string,
+  at: { x: number; y: number },
+  input: LinksInput,
+  candidates: readonly LinkCandidate[],
+  setMenu: (menu: LinkMenu) => void,
+): void {
+  const resolution = resolveLink(target, candidates);
+  if (resolution.status !== 'missing') {
+    open(resolution.candidate, null, input.navigate);
+    return;
+  }
+  const request: FollowRequest = {
+    target,
+    heading: null,
+    block: null,
+    resolution,
+    from: 0,
+    to: 0,
+    at,
+  };
+  const offer = missingMenu(request, input, candidates, setMenu);
+  setMenu({ ...offer, entries: offer.entries.filter((entry) => entry.id === 'create') });
+}
+
+/** Цели ссылок документа и переход по нажатию (ТЗ, раздел 6А). */
+export function useDocumentLinks(input: LinksInput) {
+  const candidates = useLinkCandidates(input.session.library, input.boards);
+  const tags = useTagNames();
   const [menu, setMenu] = useState<LinkMenu | null>(null);
   // Переход читает свежие данные через ссылку: иначе каждая перерисовка меняла бы цели ссылок.
   const latest = useRef({ input, candidates });
@@ -125,6 +162,9 @@ export function useDocumentLinks(input: LinksInput) {
   return {
     links,
     menu,
+    followName: (target: string, at: { x: number; y: number }) => {
+      followByName(target, at, input, candidates, setMenu);
+    },
     closeMenu: () => {
       setMenu(null);
     },

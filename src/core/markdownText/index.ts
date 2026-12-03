@@ -10,4 +10,20 @@ export { Hashtag } from './hashtag';
 export { analyzeDocument } from './analyze';
 export type { DocumentFacts, LinkInContext } from './analyze';
 export { documentSections } from './sections';
+export {
+  bodyStart,
+  frontmatterRange,
+  maskFrontmatter,
+  parseProperties,
+  parseScalar,
+  propertyChange,
+  propertyLines,
+} from './frontmatter';
+export type {
+  DocumentProperty,
+  FrontmatterRange,
+  PropertyKind,
+  PropertyValue,
+  TextChange,
+} from './frontmatter';
 export type { DocumentSection } from './sections';

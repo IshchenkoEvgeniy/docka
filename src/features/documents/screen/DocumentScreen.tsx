@@ -12,6 +12,7 @@ import {
 import { t } from '../../../i18n';
 import { Button, Menu } from '../../../ui';
 import { DocumentEditor } from '../editor/DocumentEditor';
+import { PropertiesPanel } from '../properties/PropertiesPanel';
 import type { DocumentsSession } from '../useDocuments';
 import { BacklinksPanel } from './BacklinksPanel';
 import { DocumentOutline } from './DocumentOutline';
@@ -71,7 +72,7 @@ interface WorkspaceProps extends Omit<DocumentScreenProps, 'onBack' | 'onLibrary
 function DocumentWorkspace(props: WorkspaceProps) {
   const { text, panel, onClosePanel, session, boards, navigate, documentId } = props;
   const [view, setView] = useState<EditorView | null>(null);
-  const { links, menu, closeMenu } = useDocumentLinks({
+  const { links, menu, closeMenu, followName } = useDocumentLinks({
     session,
     boards,
     navigate,
@@ -83,6 +84,7 @@ function DocumentWorkspace(props: WorkspaceProps) {
     <>
       <div className={styles.workspace}>
         <div className={styles.body}>
+          <PropertiesPanel text={text.text} view={view} onFollow={followName} />
           <DocumentEditor
             className={styles.editor}
             text={text.text}

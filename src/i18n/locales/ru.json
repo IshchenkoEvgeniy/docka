@@ -110,6 +110,25 @@
       "rewritten": "Обновлено ссылок: {{count}}",
       "rewriteFailed": "Ссылки не обновились: {{error}}"
     },
+    "properties": {
+      "title": "Свойства",
+      "value": "Значение «{{name}}»",
+      "name": "Название свойства",
+      "kind": "Вид значения",
+      "kinds": {
+        "text": "Текст",
+        "number": "Число",
+        "boolean": "Да/нет",
+        "date": "Дата",
+        "list": "Список",
+        "link": "Ссылка"
+      },
+      "add": "Добавить",
+      "addButton": "+ Свойство",
+      "remove": "Удалить свойство «{{name}}»",
+      "removeItem": "Убрать «{{item}}»",
+      "addItem": "Добавить в «{{name}}»"
+    },
     "backlinks": {
       "title": "Ссылаются сюда",
       "show": "Ссылки",

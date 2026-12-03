@@ -8,6 +8,7 @@ import { Hashtag, WikiLink } from '../../../core';
 import type * as Y from 'yjs';
 import { blockScope, type ScopeLocator } from './blockScope';
 import { documentKeymap } from './documentHotkeys';
+import { frontmatterHider } from './frontmatterHider';
 import { linkClicks } from './linkClicks';
 import { linkCompletions } from './linkCompletions';
 import { linkSupportExtension, type LinkSupport } from './linkSupport';
@@ -53,6 +54,7 @@ export function documentExtensions(options: DocumentEditorOptions): Extension[] 
     tooltipTheme,
     EditorView.lineWrapping,
     livePreview(),
+    frontmatterHider(),
     options.scope === undefined ? [] : blockScope(options.scope).extension,
   ];
 }

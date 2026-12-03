@@ -1,5 +1,6 @@
 import { GFM, parser } from '@lezer/markdown';
 import type { Tree } from '@lezer/common';
+import { maskFrontmatter } from './frontmatter';
 import { Hashtag } from './hashtag';
 import { WikiLink } from './wikiLink';
 
@@ -9,6 +10,7 @@ import { WikiLink } from './wikiLink';
  */
 const markdownParser = parser.configure([GFM, WikiLink, Hashtag]);
 
+/** Блок свойств в начале заменяется пробелами: позиции те же, ложных заголовков нет. */
 export function parseMarkdown(text: string): Tree {
-  return markdownParser.parse(text);
+  return markdownParser.parse(maskFrontmatter(text));
 }

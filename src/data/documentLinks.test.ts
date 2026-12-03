@@ -54,3 +54,18 @@ describe('первое название документа', () => {
     expect(readDocuments(doc).items[0]?.aliases).toEqual({ Сюжет: false });
   });
 });
+
+describe('перезапись ссылок в свойствах', () => {
+  it('ссылки в значениях свойств тоже переписываются', () => {
+    const doc = new Y.Doc();
+    const text = documentTextOf(doc);
+    text.insert(
+      0,
+      '---\nместо: "[[Черновик]]"\nсписок:\n  - "[[черновик#Акт]]"\n---\nИ [[Черновик]].',
+    );
+    expect(rewriteLinks(text, 'Черновик', 'Сюжет')).toBe(3);
+    expect(text.toJSON()).toBe(
+      '---\nместо: "[[Сюжет]]"\nсписок:\n  - "[[Сюжет#Акт]]"\n---\nИ [[Сюжет]].',
+    );
+  });
+});

@@ -1,6 +1,7 @@
-import { EditorState } from '@codemirror/state';
+import { EditorSelection, EditorState } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { useEffect, useRef, useState } from 'react';
+import { bodyStart } from '../../../core';
 import { cx } from '../../../ui';
 import { documentExtensions, type DocumentEditorOptions } from './documentExtensions';
 import { linkCompartment, linkSupport } from './linkSupport';
@@ -49,6 +50,8 @@ export function DocumentEditor({
       parent,
       state: EditorState.create({
         doc: text.toJSON(),
+        // Курсор — после блока свойств: сам блок правится в панели.
+        selection: EditorSelection.cursor(bodyStart(text.toJSON())),
         extensions: [
           documentExtensions({ text, undoManager, scope, links: initialLinks.current }),
           EditorView.contentAttributes.of({ 'aria-label': label }),

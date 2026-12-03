@@ -1,4 +1,6 @@
 import type { SyntaxNodeRef } from '@lezer/common';
+import { normalizeName } from './resolve';
+import { parseProperties, type DocumentProperty } from './frontmatter';
 import { parseLinkBody, type WikiLinkRef } from './links';
 import { parseMarkdown } from './parse';
 
@@ -36,7 +38,46 @@ function wikiLink(text: string, node: SyntaxNodeRef): LinkInContext {
   };
 }
 
-/** Один разбор документа — ссылки, теги и открытые задачи. */
+const TAG_KEYS = new Set(['теги', 'tags', 'tag', 'тег']);
+const LINK_VALUE = /^\[\[(.+)\]\]$/;
+
+/** Значения свойства строками: элементы списка или одно значение. */
+function propertyStrings(property: DocumentProperty): string[] {
+  const { value } = property;
+  if (value.kind === 'list') return [...value.value];
+  return value.kind === 'text' || value.kind === 'link' ? [value.value] : [];
+}
+
+/** Ссылки и теги из свойств: `герой: "[[Гаррет]]"`, `теги: [сюжет]`. */
+function fromProperties(text: string): { links: LinkInContext[]; tags: string[] } {
+  const links: LinkInContext[] = [];
+  const tags: string[] = [];
+  for (const property of parseProperties(text)) {
+    const line = text.slice(property.from, property.to).replace(/\s+/g, ' ').trim();
+    if (TAG_KEYS.has(normalizeName(property.key)))
+      tags.push(
+        ...propertyStrings(property)
+          .flatMap((item) => item.split(/[\s,]+/))
+          .map((item) => item.replace(/^#/, ''))
+          .filter((item) => item !== ''),
+      );
+    const targets =
+      property.value.kind === 'link'
+        ? [property.value.value]
+        : propertyStrings(property).flatMap((item) => LINK_VALUE.exec(item)?.[1] ?? []);
+    for (const target of targets)
+      links.push({
+        from: property.from,
+        to: property.to,
+        embed: false,
+        ...parseLinkBody(target),
+        line,
+      });
+  }
+  return { links, tags };
+}
+
+/** Один разбор документа — ссылки, теги и открытые задачи (вместе со свойствами). */
 export function analyzeDocument(text: string): DocumentFacts {
   const links: LinkInContext[] = [];
   const tags = new Map<string, string>();
@@ -57,5 +98,10 @@ export function analyzeDocument(text: string): DocumentFacts {
       return undefined;
     },
   });
-  return { links, tags: [...tags.values()], openTasks };
+  const properties = fromProperties(text);
+  for (const name of properties.tags) {
+    const key = name.toLocaleLowerCase();
+    if (!tags.has(key)) tags.set(key, name);
+  }
+  return { links: [...properties.links, ...links], tags: [...tags.values()], openTasks };
 }
