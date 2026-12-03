@@ -176,3 +176,14 @@ describe('живой просмотр: картинки, файлы, встав�
     expect(preview(text, 2).some((item) => item.kind === 'embed')).toBe(false);
   });
 });
+
+describe('живой просмотр: метки блоков', () => {
+  it('метка ^id спрятана вне строки с курсором и видна в коде', () => {
+    const text = '## Задачи ^tasks\n- пункт\n\n```\nкод ^nope\n```';
+    const { visible } = preview(text);
+    expect(visible()).toContain('Задачи\n');
+    expect(visible()).not.toContain('^tasks');
+    expect(visible()).toContain('код ^nope');
+    expect(preview(text, 5).visible()).toContain('^tasks');
+  });
+});

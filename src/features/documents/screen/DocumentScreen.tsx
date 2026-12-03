@@ -16,6 +16,7 @@ import { PropertiesPanel } from '../properties/PropertiesPanel';
 import type { AssetStore } from '../../../data';
 import type { DocumentsSession } from '../useDocuments';
 import { useDocumentMedia } from './useDocumentMedia';
+import { placeBlockAtCursor } from './placeBlock';
 import { BacklinksPanel } from './BacklinksPanel';
 import { DocumentOutline } from './DocumentOutline';
 import { DocumentTitle } from './DocumentTitle';
@@ -35,6 +36,8 @@ export interface DocumentScreenProps {
   readonly openAsset: ((asset: string, mime: string) => Promise<void>) | null;
   readonly onBack: () => void;
   readonly onLibrary: () => void;
+  /** «Блок на доску»: карточка блока под курсором — на доску; null — некуда. */
+  readonly placeBlock: ((blockId: string) => void) | null;
 }
 
 function Notice({ text, onBack }: { text: string; onBack: () => void }) {
@@ -69,14 +72,15 @@ type SidePanel = 'outline' | 'backlinks' | null;
 
 interface WorkspaceProps extends Omit<DocumentScreenProps, 'onBack' | 'onLibrary'> {
   readonly text: Extract<DocumentTextState, { status: 'ready' }>;
+  readonly view: EditorView | null;
+  readonly onView: (view: EditorView | null) => void;
   readonly panel: SidePanel;
   readonly onClosePanel: () => void;
 }
 
 /** Текст, оглавление, кнопки разметки над клавиатурой и меню ссылок. */
 function DocumentWorkspace(props: WorkspaceProps) {
-  const { text, panel, onClosePanel, session, boards, navigate, documentId } = props;
-  const [view, setView] = useState<EditorView | null>(null);
+  const { text, panel, onClosePanel, session, boards, navigate, documentId, view } = props;
   const { links, menu, closeMenu, followName } = useDocumentLinks({
     session,
     boards,
@@ -104,7 +108,7 @@ function DocumentWorkspace(props: WorkspaceProps) {
             links={links}
             media={media}
             label={t('documents.screen.editor')}
-            onView={setView}
+            onView={props.onView}
           />
         </div>
         {panel === 'outline' && (
@@ -143,6 +147,8 @@ export function DocumentScreen(props: DocumentScreenProps) {
   const missing = record === undefined || isDocumentInTrash(record, lookup);
   const text = useDocumentText(session.project, documentId);
   const [panel, setPanel] = useState<SidePanel>(null);
+  const [view, setView] = useState<EditorView | null>(null);
+  const { placeBlock } = props;
   const toggle = (next: Exclude<SidePanel, null>) => {
     setPanel(panel === next ? null : next);
   };
@@ -182,6 +188,18 @@ export function DocumentScreen(props: DocumentScreenProps) {
         >
           {t('documents.backlinks.show')}
         </Button>
+        {placeBlock !== null && (
+          <Button
+            variant="ghost"
+            disabled={view === null}
+            title={t('documents.block.placeHint')}
+            onClick={() => {
+              if (view !== null) placeBlockAtCursor(view, session, placeBlock);
+            }}
+          >
+            {t('documents.block.place')}
+          </Button>
+        )}
         <Button variant="ghost" onClick={onLibrary}>
           {t('project.documentsButton')}
         </Button>
@@ -192,6 +210,8 @@ export function DocumentScreen(props: DocumentScreenProps) {
         <DocumentWorkspace
           {...props}
           text={text}
+          view={view}
+          onView={setView}
           panel={panel}
           onClosePanel={() => {
             setPanel(null);

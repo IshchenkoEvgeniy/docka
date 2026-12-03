@@ -28,6 +28,7 @@ export function createElementRuntime(model: BoardModel): ElementRuntime {
     boards: model.host.boards,
     documents: model.host.documents,
     openDocument: model.host.openDocument,
+    ...(model.host.DocumentBlock === undefined ? {} : { DocumentBlock: model.host.DocumentBlock }),
     elements: model.elements,
     ChildView: createChildView(model),
     updateData: (elementId, changes) => {

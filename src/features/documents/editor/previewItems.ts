@@ -1,6 +1,6 @@
 import { syntaxTree } from '@codemirror/language';
 import type { EditorState } from '@codemirror/state';
-import type { SyntaxNodeRef } from '@lezer/common';
+import type { SyntaxNode, SyntaxNodeRef } from '@lezer/common';
 import type { LinkStatus } from './linkSupport';
 import { assetFromUrl } from './mediaSupport';
 import { wikiLinkItems } from './previewLinks';
@@ -170,6 +170,32 @@ function visit(c: Collector, node: SyntaxNodeRef): boolean | undefined {
   return undefined;
 }
 
+const BLOCK_MARKER = /(^|\s)\^[A-Za-z0-9-]{1,64}\s*$/;
+const CODE = new Set(['FencedCode', 'CodeBlock']);
+
+/** Метки блоков `^id` — служебные: на строках без курсора спрятаны (ADR 0014). */
+function blockMarkers(c: Collector, range: PreviewRange): void {
+  const { doc } = c.state;
+  const tree = syntaxTree(c.state);
+  for (
+    let number = doc.lineAt(range.from).number;
+    number <= doc.lineAt(range.to).number;
+    number += 1
+  ) {
+    const line = doc.line(number);
+    const match = BLOCK_MARKER.exec(line.text);
+    if (match === null || c.active.has(number)) continue;
+    let inCode = false;
+    for (
+      let node: SyntaxNode | null = tree.resolveInner(line.from, 1);
+      node !== null;
+      node = node.parent
+    )
+      if (CODE.has(node.name)) inCode = true;
+    if (!inCode) c.items.push({ kind: 'hide', from: line.from + match.index, to: line.to });
+  }
+}
+
 /** Элементы просмотра для видимых участков текста. */
 export function collectPreview(
   state: EditorState,
@@ -179,7 +205,9 @@ export function collectPreview(
 ): PreviewItem[] {
   const collector: Collector = { state, active, items: [], status };
   const tree = syntaxTree(state);
-  for (const range of ranges)
+  for (const range of ranges) {
     tree.iterate({ from: range.from, to: range.to, enter: (node) => visit(collector, node) });
+    blockMarkers(collector, range);
+  }
   return collector.items;
 }

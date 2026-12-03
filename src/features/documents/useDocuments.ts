@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { CommandEnvironment, DocumentId } from '../../core';
+import { blockIdFrom, type CommandEnvironment, type DocumentId } from '../../core';
 import type { OpenProject } from '../../data';
 import { t } from '../../i18n';
 import { createLibraryActions, type LibraryActions } from './library/libraryActions';
@@ -37,6 +37,8 @@ export interface DocumentsSession {
   readonly notice: DocumentNotice | null;
   /** Сообщение внизу экрана (ошибка сохранения файла и т. п.). */
   readonly notify: (message: string) => void;
+  /** Новая метка блока `^id`. */
+  readonly newBlockId: () => string;
   readonly anchor: DocumentAnchor | null;
   readonly setAnchor: (anchor: DocumentAnchor | null) => void;
   /** После переименования: старые ссылки работают, по кнопке — переписать их на новое название. */
@@ -128,6 +130,7 @@ export function useDocuments(
     notify: (message) => {
       setNotice({ message });
     },
+    newBlockId: () => blockIdFrom(environment.ids.next()),
     anchor,
     setAnchor,
     offerRewrite: rewriteOffer(project, library, setNotice),

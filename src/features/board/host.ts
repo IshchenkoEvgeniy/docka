@@ -8,7 +8,12 @@ import type {
   Network,
 } from '../../core';
 import type { AssetStore, UndoHistory } from '../../data';
-import type { BoardDirectory, LinkedBoardPreviewProps, DocumentDirectory } from '../../elements';
+import type {
+  BoardDirectory,
+  LinkedBoardPreviewProps,
+  DocumentBlockProps,
+  DocumentDirectory,
+} from '../../elements';
 import type { ProjectTags } from '../tags';
 import type { SharedItem } from '../workspace';
 import type { ClipboardPayload } from './clipboard';
@@ -47,6 +52,8 @@ export interface BoardHost {
   readonly openBoard: (boardId: BoardId) => void;
   readonly openEntity: (entityId: string) => void;
   readonly openDocument: (documentId: string) => void;
+  /** Редактор блока документа для карточек блоков. */
+  readonly DocumentBlock?: ComponentType<DocumentBlockProps>;
   readonly entities: BoardEntities | null;
   /** Элементы, отправленные на доску из библиотеки (телефон: «На доску»). */
   readonly placements: BoardFeed<ClipboardPayload> | null;

@@ -12,9 +12,17 @@ export type DocumentTextState =
  * Текст документа и его история отмены. Документ остаётся открытым в кэше проекта (как доска),
  * история — пока открыт экран.
  */
-export function useDocumentText(project: OpenProject, documentId: DocumentId): DocumentTextState {
+/** documentId = null — неверный id (например, из повреждённой карточки). */
+export function useDocumentText(
+  project: OpenProject,
+  documentId: DocumentId | null,
+): DocumentTextState {
   const [state, setState] = useState<DocumentTextState>({ status: 'loading' });
   useEffect(() => {
+    if (documentId === null) {
+      setState({ status: 'error', error: 'invalid document id' });
+      return undefined;
+    }
     let alive = true;
     let undoManager: Y.UndoManager | null = null;
     setState({ status: 'loading' });

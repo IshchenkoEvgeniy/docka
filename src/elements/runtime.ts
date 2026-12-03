@@ -26,6 +26,8 @@ export interface ElementRuntime {
   /** Документы проекта для карточек документов (ADR 0014); null — доска без проекта. */
   readonly documents: DocumentDirectory | null;
   readonly openDocument?: (documentId: string) => void;
+  /** Блок документа с живым просмотром и правкой; без него карточка показывает начало текста. */
+  readonly DocumentBlock?: ComponentType<DocumentBlockProps>;
   /** Все элементы доски (колонке — чтобы найти свои карточки). */
   readonly elements: Pick<BoardElementsStore, 'subscribe' | 'getSnapshot'>;
   /** Карточка внутри контейнера: выделение, перетаскивание и правка — как на доске. */
@@ -52,6 +54,16 @@ export interface LinkedBoardPreviewProps {
 export interface BoardDirectory {
   readonly subscribe: (listener: () => void) => () => void;
   readonly get: (boardId: string) => { readonly title: string; readonly deleted: boolean } | null;
+}
+
+/** Что карточке блока нужно от редактора документа (его даёт проект, ADR 0014). */
+export interface DocumentBlockProps {
+  readonly documentId: string;
+  readonly blockId: string;
+  readonly view: string;
+  /** Идёт правка в карточке. */
+  readonly editing: boolean;
+  readonly onStopEditing: () => void;
 }
 
 /** Документ для карточки на доске: название, начало текста, удалён ли. */

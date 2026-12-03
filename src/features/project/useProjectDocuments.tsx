@@ -12,6 +12,7 @@ import {
   DocumentOverlays,
   DocumentScreen,
   EntityDocumentLinks,
+  createDocumentBlock,
   type DocumentNavigation,
   type DocumentsSession,
 } from '../documents';
@@ -31,6 +32,8 @@ interface ProjectDocumentsInput {
   readonly openAsset: ((asset: string, mime: string) => Promise<void>) | null;
   /** «На доску» доступно, когда открыта доска (а не экран досок или документ). */
   readonly canPlace: boolean;
+  /** Доска, куда уходит «Блок на доску» с экрана документа. */
+  readonly returnBoardId: BoardId;
 }
 
 export interface ProjectDocuments {
@@ -82,6 +85,8 @@ export function useProjectDocuments(input: ProjectDocumentsInput): ProjectDocume
   const { documents, documentId, ui, workspace } = input;
   const libraryOpen = useStore(ui, (state) => state.documents);
   const { openDocument, navigate } = useStableNavigation(input);
+  const latestSession = useRef(documents);
+  latestSession.current = documents;
   const host = useMemo<DocumentsHost>(
     () => ({
       directory: documents.directory,
@@ -89,6 +94,10 @@ export function useProjectDocuments(input: ProjectDocumentsInput): ProjectDocume
       open: (id) => {
         navigate.openDocument(id, null);
       },
+      DocumentBlock: createDocumentBlock({
+        session: () => latestSession.current,
+        navigate: () => navigate,
+      }),
     }),
     [documents.directory, documents.placements, navigate],
   );
@@ -119,6 +128,10 @@ export function useProjectDocuments(input: ProjectDocumentsInput): ProjectDocume
           workspace.openDocument(null);
         }}
         onLibrary={openLibrary}
+        placeBlock={(blockId) => {
+          documents.placements.place(documentId, blockId);
+          navigate.openBoard(input.returnBoardId);
+        }}
       />
     );
   const entityLinks = (entityId: string) => (

@@ -1,4 +1,4 @@
-import { EditorSelection, EditorState } from '@codemirror/state';
+import { Compartment, EditorSelection, EditorState } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { useEffect, useRef, useState } from 'react';
 import { bodyStart } from '../../../core';
@@ -8,6 +8,9 @@ import { linkCompartment, linkSupport } from './linkSupport';
 import { mediaCompartment, mediaSupport } from './mediaSupport';
 import styles from './Editor.module.css';
 
+/** Правка включается и выключается без пересоздания редактора (карточка блока на доске). */
+const editableCompartment = new Compartment();
+
 interface DocumentEditorProps extends DocumentEditorOptions {
   readonly className?: string | undefined;
   readonly autoFocus?: boolean;
@@ -15,6 +18,8 @@ interface DocumentEditorProps extends DocumentEditorOptions {
   readonly label: string;
   /** Вид редактора для панели кнопок и оглавления; null — редактор закрыт. */
   readonly onView?: ((view: EditorView | null) => void) | undefined;
+  /** false — только просмотр; при включении правки редактор получает фокус. */
+  readonly editable?: boolean;
 }
 
 /**
@@ -31,6 +36,7 @@ export function DocumentEditor({
   autoFocus = false,
   label,
   onView,
+  editable = true,
 }: DocumentEditorProps) {
   const host = useRef<HTMLDivElement>(null);
   // Ссылка, а не зависимость эффекта: новый обработчик не пересоздаёт редактор.
@@ -40,6 +46,12 @@ export function DocumentEditor({
   // Цели ссылок меняются вместе с библиотекой — без пересоздания редактора и потери курсора.
   const initialLinks = useRef(links);
   const initialMedia = useRef(media);
+  const initialEditable = useRef(editable);
+  useEffect(() => {
+    if (view === null) return;
+    view.dispatch({ effects: editableCompartment.reconfigure(EditorView.editable.of(editable)) });
+    if (editable && !initialEditable.current) view.focus();
+  }, [view, editable]);
   useEffect(() => {
     if (view === null) return;
     view.dispatch({
@@ -70,6 +82,7 @@ export function DocumentEditor({
             media: initialMedia.current,
           }),
           EditorView.contentAttributes.of({ 'aria-label': label }),
+          editableCompartment.of(EditorView.editable.of(initialEditable.current)),
         ],
       }),
     });

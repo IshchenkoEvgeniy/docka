@@ -1,7 +1,7 @@
-import { useMemo } from 'react';
+import { useMemo, type ComponentType } from 'react';
 import type { BoardId } from '../../core';
 import type { AssetStore } from '../../data';
-import type { BoardDirectory, DocumentDirectory } from '../../elements';
+import type { BoardDirectory, DocumentBlockProps, DocumentDirectory } from '../../elements';
 import type { BoardFeed, BoardHost, ClipboardPayload } from '../board';
 import type { ProjectEntitiesSession } from '../entities';
 import type { Workspace } from '../workspace';
@@ -19,6 +19,7 @@ export interface DocumentsHost {
   readonly directory: DocumentDirectory;
   readonly placements: BoardFeed<ClipboardPayload>;
   readonly open: (documentId: string) => void;
+  readonly DocumentBlock: ComponentType<DocumentBlockProps>;
 }
 
 interface HostParts {
@@ -93,6 +94,7 @@ export function useProjectHost(parts: HostParts): BoardHost {
       openBoard: workspace.openBoard,
       openEntity: session.ui.openEntity,
       openDocument: documents.open,
+      DocumentBlock: documents.DocumentBlock,
       entities: session.board,
       placements: mergeFeeds([session.ui.placements, documents.placements]),
       createBoard: () => actions.createChildBoard(currentId),

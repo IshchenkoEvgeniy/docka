@@ -28,3 +28,5 @@ export type {
 } from './frontmatter';
 export type { DocumentSection } from './sections';
 export { documentExcerpt } from './excerpt';
+export { blockAt, blockIdFrom, blockIdIn, ensureBlockMarker, findBlock } from './blocks';
+export type { BlockRange } from './blocks';

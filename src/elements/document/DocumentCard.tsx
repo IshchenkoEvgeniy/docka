@@ -4,11 +4,19 @@ import { Icon, cardColor } from '../../ui';
 import { useElementRuntime } from '../runtime';
 import type { ElementViewProps } from '../types';
 import type { DocumentElementData } from './schema';
+import { BlockCard } from './BlockCard';
 import { useDocumentEntry } from './useDocumentEntry';
 import styles from './Document.module.css';
 
 /** Карточка документа целиком: название и начало текста; «Открыть» — экран документа. */
-export function DocumentCard({ element, data }: ElementViewProps<DocumentElementData>) {
+export function DocumentCard({ element, data, editing }: ElementViewProps<DocumentElementData>) {
+  const { blockId } = data;
+  if (blockId !== null)
+    return <BlockCard element={element} data={{ ...data, blockId }} editing={editing} />;
+  return <WholeDocumentCard element={element} data={data} editing={editing} />;
+}
+
+function WholeDocumentCard({ element, data }: ElementViewProps<DocumentElementData>) {
   const entry = useDocumentEntry(data.documentId);
   const runtime = useElementRuntime();
   const gone = entry === null || entry.deleted;

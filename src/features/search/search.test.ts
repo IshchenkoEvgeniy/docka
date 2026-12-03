@@ -49,7 +49,8 @@ describe('поиск', () => {
       expect(performance.now() - started).toBeLessThan(200);
       expect(found.length).toBeGreaterThan(0);
     }
-  });
+    // Подготовка 10 000 элементов при общем прогоне тестов дольше 5 с; критерий — время запроса.
+  }, 20_000);
 
   it('словоформы, опечатки, фильтры по тегу и невыполненным задачам', () => {
     const doc = new Y.Doc();

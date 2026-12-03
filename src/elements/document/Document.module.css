@@ -62,3 +62,18 @@
 .open:hover {
   background: var(--color-canvas);
 }
+
+.block,
+.blockEditing {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.block {
+  pointer-events: none;
+}
+
+.blockEditing {
+  cursor: text;
+}

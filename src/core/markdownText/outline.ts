@@ -14,8 +14,10 @@ const SETEXT = /^SetextHeading([12])$/;
 
 function headingTitle(source: string, setext: boolean): string {
   const line = setext ? (source.split('\n')[0] ?? '') : source;
+  // Метка блока `^id` — служебная: в название раздела не входит.
   return line
     .replace(/^\s{0,3}#{1,6}(\s+|$)/, '')
+    .replace(/\s+\^[A-Za-z0-9-]{1,64}\s*$/, '')
     .replace(/\s+#+\s*$/, '')
     .trim();
 }

@@ -115,6 +115,7 @@ function ProjectBody(props: ProjectBodyProps) {
     assets,
     openAsset,
     canPlace: documentId === null && board !== undefined,
+    returnBoardId: board?.id ?? rootId,
   });
   const search = useProjectSearch({
     project,

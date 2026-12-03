@@ -22,3 +22,9 @@ describe('оглавление документа', () => {
     expect(documentOutline('')).toEqual([]);
   });
 });
+
+describe('оглавление: метки блоков', () => {
+  it('метка ^id не входит в название раздела', () => {
+    expect(documentOutline('## Задачи ^tasks')[0]?.title).toBe('Задачи');
+  });
+});

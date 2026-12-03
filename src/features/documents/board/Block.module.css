@@ -1,0 +1,19 @@
+/* Блок документа внутри карточки: текст помельче, без полей экрана документа. */
+.block > div {
+  font-size: var(--font-size-md);
+}
+
+.block :global(.cm-content) {
+  padding: var(--space-2) 0;
+}
+
+.block :global(.cm-line) {
+  padding: 0 var(--space-3);
+}
+
+.muted {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-md);
+}
