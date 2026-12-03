@@ -1,23 +1,31 @@
-import type { EditorView } from '@codemirror/view';
-import { useMemo, useState } from 'react';
-import { folderLookup, isDocumentInTrash, type DocumentId } from '../../../core';
-import type { OpenProject } from '../../../data';
+import { EditorSelection } from '@codemirror/state';
+import { EditorView } from '@codemirror/view';
+import { useEffect, useMemo, useState } from 'react';
+import {
+  documentOutline,
+  folderLookup,
+  isDocumentInTrash,
+  normalizeName,
+  type Board,
+  type DocumentId,
+} from '../../../core';
 import { t } from '../../../i18n';
-import { Button } from '../../../ui';
+import { Button, Menu } from '../../../ui';
 import { DocumentEditor } from '../editor/DocumentEditor';
-import type { LibraryActions } from '../library/libraryActions';
-import type { DocumentLibraryData } from '../library/useDocumentLibrary';
+import type { DocumentsSession } from '../useDocuments';
 import { DocumentOutline } from './DocumentOutline';
 import { DocumentTitle } from './DocumentTitle';
 import { DocumentToolbar } from './DocumentToolbar';
+import { useDocumentLinks, type DocumentNavigation } from './useDocumentLinks';
 import { useDocumentText, type DocumentTextState } from './useDocumentText';
 import styles from './DocumentScreen.module.css';
 
 export interface DocumentScreenProps {
-  readonly project: OpenProject;
   readonly documentId: DocumentId;
-  readonly library: DocumentLibraryData;
-  readonly actions: LibraryActions;
+  readonly session: DocumentsSession;
+  /** Живые доски проекта — цели ссылок. */
+  readonly boards: readonly Board[];
+  readonly navigate: DocumentNavigation;
   readonly onBack: () => void;
   readonly onLibrary: () => void;
 }
@@ -31,15 +39,42 @@ function Notice({ text, onBack }: { text: string; onBack: () => void }) {
   );
 }
 
-interface WorkspaceProps {
+/** Переход к разделу после открытия по ссылке `[[Документ#Раздел]]`. */
+function useAnchorJump(view: EditorView | null, session: DocumentsSession, documentId: DocumentId) {
+  const { anchor, setAnchor } = session;
+  useEffect(() => {
+    if (view === null || anchor?.documentId !== documentId) return;
+    const wanted = normalizeName(anchor.heading);
+    const heading = documentOutline(view.state.doc.toString()).find(
+      (item) => normalizeName(item.title) === wanted,
+    );
+    if (heading !== undefined)
+      view.dispatch({
+        selection: EditorSelection.cursor(heading.from),
+        effects: EditorView.scrollIntoView(heading.from, { y: 'start', yMargin: 16 }),
+      });
+    setAnchor(null);
+  }, [view, anchor, setAnchor, documentId]);
+}
+
+interface WorkspaceProps extends Omit<DocumentScreenProps, 'onBack' | 'onLibrary'> {
   readonly text: Extract<DocumentTextState, { status: 'ready' }>;
   readonly outlineOpen: boolean;
   readonly onCloseOutline: () => void;
 }
 
-/** Текст, оглавление и кнопки разметки над клавиатурой. */
-function DocumentWorkspace({ text, outlineOpen, onCloseOutline }: WorkspaceProps) {
+/** Текст, оглавление, кнопки разметки над клавиатурой и меню ссылок. */
+function DocumentWorkspace(props: WorkspaceProps) {
+  const { text, outlineOpen, onCloseOutline, session, boards, navigate, documentId } = props;
   const [view, setView] = useState<EditorView | null>(null);
+  const { links, menu, closeMenu } = useDocumentLinks({
+    session,
+    boards,
+    navigate,
+    documentId,
+    view,
+  });
+  useAnchorJump(view, session, documentId);
   return (
     <>
       <div className={styles.workspace}>
@@ -48,6 +83,7 @@ function DocumentWorkspace({ text, outlineOpen, onCloseOutline }: WorkspaceProps
             className={styles.editor}
             text={text.text}
             undoManager={text.undoManager}
+            links={links}
             label={t('documents.screen.editor')}
             onView={setView}
           />
@@ -55,32 +91,46 @@ function DocumentWorkspace({ text, outlineOpen, onCloseOutline }: WorkspaceProps
         {outlineOpen && <DocumentOutline text={text.text} view={view} onClose={onCloseOutline} />}
       </div>
       <DocumentToolbar view={view} undoManager={text.undoManager} />
+      {menu !== null && (
+        <Menu
+          title={menu.title}
+          closeLabel={t('common.close')}
+          entries={menu.entries}
+          position={menu.position}
+          onClose={closeMenu}
+        />
+      )}
     </>
   );
 }
 
 /** Документ на весь экран: название, текст с живым просмотром, оглавление (ТЗ, раздел 6А). */
 export function DocumentScreen(props: DocumentScreenProps) {
-  const { project, documentId, library, actions, onBack, onLibrary } = props;
+  const { documentId, session, onBack, onLibrary } = props;
+  const { library, actions } = session;
   const record = library.documents.find((document) => document.id === documentId);
   const lookup = useMemo(() => folderLookup(library.folders), [library.folders]);
   const missing = record === undefined || isDocumentInTrash(record, lookup);
-  const text = useDocumentText(project, documentId);
+  const text = useDocumentText(session.project, documentId);
   const [outlineOpen, setOutlineOpen] = useState(false);
+  const rename = (title: string): string | null => {
+    const previous = record?.title ?? '';
+    const error = actions.run({ kind: 'updateDocument', documentId, changes: { title } });
+    if (
+      error === null &&
+      previous.trim() !== '' &&
+      normalizeName(previous) !== normalizeName(title)
+    )
+      session.offerRewrite(previous, title);
+    return error;
+  };
   return (
     <div className={styles.screen}>
       <header className={styles.header}>
         <Button variant="ghost" onClick={onBack}>
           {t('documents.screen.back')}
         </Button>
-        {!missing && (
-          <DocumentTitle
-            title={record.title}
-            onRename={(title) =>
-              actions.run({ kind: 'updateDocument', documentId, changes: { title } })
-            }
-          />
-        )}
+        {!missing && <DocumentTitle title={record.title} onRename={rename} />}
         <Button
           variant="ghost"
           pressed={outlineOpen}
@@ -98,6 +148,7 @@ export function DocumentScreen(props: DocumentScreenProps) {
         <Notice text={t('documents.screen.missing')} onBack={onBack} />
       ) : text.status === 'ready' ? (
         <DocumentWorkspace
+          {...props}
           text={text}
           outlineOpen={outlineOpen}
           onCloseOutline={() => {

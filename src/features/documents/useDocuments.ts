@@ -1,23 +1,50 @@
 import { useEffect, useMemo, useState } from 'react';
-import type * as Y from 'yjs';
-import type { CommandEnvironment } from '../../core';
+import type { CommandEnvironment, DocumentId } from '../../core';
+import type { OpenProject } from '../../data';
+import { t } from '../../i18n';
 import { createLibraryActions, type LibraryActions } from './library/libraryActions';
 import { useDocumentLibrary, type DocumentLibraryData } from './library/useDocumentLibrary';
+import { rewriteEverywhere } from './links/rewriteEverywhere';
 
-const NOTICE_MS = 4000;
+const NOTICE_MS = 6000;
 
-/** Документы открытого проекта: библиотека, команды и сообщение об ошибке. */
-export interface DocumentsSession {
-  readonly library: DocumentLibraryData;
-  readonly actions: LibraryActions;
-  readonly notice: string | null;
+/** Сообщение внизу экрана; с кнопкой — например, «Обновить ссылки». */
+export interface DocumentNotice {
+  readonly message: string;
+  readonly action?: { readonly label: string; readonly run: () => void };
 }
 
-export function useDocuments(projectDoc: Y.Doc, environment: CommandEnvironment): DocumentsSession {
+/** Раздел, к которому перейти после открытия документа (ссылка `[[Документ#Раздел]]`). */
+export interface DocumentAnchor {
+  readonly documentId: DocumentId;
+  readonly heading: string;
+}
+
+/** Документы открытого проекта: библиотека, команды, сообщения, переход к разделу. */
+export interface DocumentsSession {
+  readonly project: OpenProject;
+  readonly library: DocumentLibraryData;
+  readonly actions: LibraryActions;
+  readonly notice: DocumentNotice | null;
+  readonly anchor: DocumentAnchor | null;
+  readonly setAnchor: (anchor: DocumentAnchor | null) => void;
+  /** После переименования: старые ссылки работают, по кнопке — переписать их на новое название. */
+  readonly offerRewrite: (previous: string, next: string) => void;
+}
+
+export function useDocuments(
+  project: OpenProject,
+  environment: CommandEnvironment,
+): DocumentsSession {
+  const projectDoc = project.projectDoc.doc;
   const library = useDocumentLibrary(projectDoc);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<DocumentNotice | null>(null);
+  const [anchor, setAnchor] = useState<DocumentAnchor | null>(null);
   const actions = useMemo(
-    () => createLibraryActions(projectDoc, environment, setNotice),
+    () =>
+      createLibraryActions(projectDoc, environment, (message) => {
+        setNotice({ message });
+      }),
     [projectDoc, environment],
   );
   useEffect(() => {
@@ -29,5 +56,23 @@ export function useDocuments(projectDoc: Y.Doc, environment: CommandEnvironment)
       clearTimeout(timer);
     };
   }, [notice]);
-  return { library, actions, notice };
+  const offerRewrite = (previous: string, next: string) => {
+    const run = () => {
+      setNotice(null);
+      rewriteEverywhere(project, library, previous, next).then(
+        (count) => {
+          setNotice({ message: t('documents.links.rewritten', { count }) });
+        },
+        (error: unknown) => {
+          console.error('Ссылки не обновились', error);
+          setNotice({ message: t('documents.links.rewriteFailed', { error: String(error) }) });
+        },
+      );
+    };
+    setNotice({
+      message: t('documents.links.renamed'),
+      action: { label: t('documents.links.rewrite'), run },
+    });
+  };
+  return { project, library, actions, notice, anchor, setAnchor, offerRewrite };
 }

@@ -1,29 +1,17 @@
 import { syntaxTree } from '@codemirror/language';
 import type { EditorState } from '@codemirror/state';
 import type { SyntaxNodeRef } from '@lezer/common';
+import type { LinkStatus } from './linkSupport';
+import { wikiLinkItems } from './previewLinks';
+import type { PreviewItem, PreviewRange } from './previewTypes';
+
+export type { PreviewItem, PreviewRange } from './previewTypes';
 
 /**
  * Живой просмотр, как в Obsidian (ADR 0014): что спрятать, чем заменить и как оформить строку.
  * Чистая функция над состоянием редактора — проверяется тестами без DOM; декорации из неё
  * строит `livePreview.ts`.
  */
-
-export type PreviewItem =
-  | { readonly kind: 'hide'; readonly from: number; readonly to: number }
-  | { readonly kind: 'line'; readonly from: number; readonly className: string }
-  | { readonly kind: 'bullet'; readonly from: number; readonly to: number }
-  | { readonly kind: 'rule'; readonly from: number; readonly to: number }
-  | {
-      readonly kind: 'checkbox';
-      readonly from: number;
-      readonly to: number;
-      readonly checked: boolean;
-    };
-
-export interface PreviewRange {
-  readonly from: number;
-  readonly to: number;
-}
 
 /** Метки, которые прячутся на строках без курсора. */
 const INLINE_MARKS = new Set(['EmphasisMark', 'CodeMark', 'StrikethroughMark']);
@@ -34,6 +22,7 @@ interface Collector {
   readonly state: EditorState;
   readonly active: ReadonlySet<number>;
   readonly items: PreviewItem[];
+  readonly status: (target: string) => LinkStatus;
 }
 
 const lineOf = (c: Collector, pos: number) => c.state.doc.lineAt(pos);
@@ -121,6 +110,16 @@ function visit(c: Collector, node: SyntaxNodeRef): boolean | undefined {
     case 'Link':
       link(c, node);
       return undefined;
+    case 'WikiLink':
+      c.items.push(
+        ...wikiLinkItems(
+          (from, to) => c.state.doc.sliceString(from, to),
+          node,
+          isActive(c, node.from),
+          c.status,
+        ),
+      );
+      return false;
     case 'Blockquote':
       markLines(c, node, 'cm-md-quote');
       return undefined;
@@ -147,8 +146,9 @@ export function collectPreview(
   state: EditorState,
   ranges: readonly PreviewRange[],
   active: ReadonlySet<number>,
+  status: (target: string) => LinkStatus = () => 'found',
 ): PreviewItem[] {
-  const collector: Collector = { state, active, items: [] };
+  const collector: Collector = { state, active, items: [], status };
   const tree = syntaxTree(state);
   for (const range of ranges)
     tree.iterate({ from: range.from, to: range.to, enter: (node) => visit(collector, node) });

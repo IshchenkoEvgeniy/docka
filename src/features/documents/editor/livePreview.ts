@@ -9,6 +9,7 @@ import {
   type ViewUpdate,
 } from '@codemirror/view';
 import { tags } from '@lezer/highlight';
+import { linkStatus, linkSupport } from './linkSupport';
 import { activeLines, collectPreview, type PreviewItem } from './previewItems';
 
 /**
@@ -81,6 +82,11 @@ function toDecoration(item: PreviewItem): Range<Decoration> {
       return bullet.range(item.from, item.to);
     case 'rule':
       return rule.range(item.from, item.to);
+    case 'link':
+      return Decoration.mark({
+        class: `cm-md-wikilink cm-md-wikilink-${item.status}`,
+        attributes: { 'data-link-target': item.target },
+      }).range(item.from, item.to);
     case 'checkbox':
       return Decoration.replace({ widget: new CheckboxWidget(item.checked, item.from) }).range(
         item.from,
@@ -91,7 +97,9 @@ function toDecoration(item: PreviewItem): Range<Decoration> {
 
 function buildDecorations(view: EditorView): DecorationSet {
   const active = activeLines(view.state, view.hasFocus);
-  const items = collectPreview(view.state, view.visibleRanges, active);
+  const { candidates } = view.state.facet(linkSupport);
+  const status = (target: string) => linkStatus(target, candidates);
+  const items = collectPreview(view.state, view.visibleRanges, active, status);
   return Decoration.set(items.map(toDecoration), true);
 }
 
@@ -104,7 +112,14 @@ const previewPlugin = ViewPlugin.fromClass(
     }
 
     update(update: ViewUpdate): void {
-      if (update.docChanged || update.viewportChanged || update.selectionSet || update.focusChanged)
+      const linksChanged = update.startState.facet(linkSupport) !== update.state.facet(linkSupport);
+      if (
+        update.docChanged ||
+        update.viewportChanged ||
+        update.selectionSet ||
+        update.focusChanged ||
+        linksChanged
+      )
         this.decorations = buildDecorations(update.view);
     }
   },

@@ -2,6 +2,7 @@ import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
 import { ensureSyntaxTree } from '@codemirror/language';
 import { EditorSelection, EditorState } from '@codemirror/state';
 import { describe, expect, it } from 'vitest';
+import { WikiLink } from '../../../core';
 import { activeLines, collectPreview, type PreviewItem } from './previewItems';
 
 function preview(text: string, cursor: number | null = null) {
@@ -88,5 +89,46 @@ describe('живой просмотр', () => {
     const state = EditorState.create({ doc: 'a\nb' });
     expect(activeLines(state, false).size).toBe(0);
     expect([...activeLines(state, true)]).toEqual([1]);
+  });
+});
+
+describe('живой просмотр: ссылки [[ ]]', () => {
+  function links(
+    text: string,
+    cursor: number | null,
+    status: (target: string) => 'found' | 'missing' | 'ambiguous' = () => 'found',
+  ) {
+    const state = EditorState.create({
+      doc: text,
+      selection: EditorSelection.cursor(cursor ?? 0),
+      extensions: markdown({ base: markdownLanguage, extensions: [WikiLink] }),
+    });
+    ensureSyntaxTree(state, state.doc.length, 5000);
+    return collectPreview(
+      state,
+      [{ from: 0, to: text.length }],
+      activeLines(state, cursor !== null),
+      status,
+    );
+  }
+
+  it('без курсора видна подпись или цель, скобки и адрес спрятаны', () => {
+    const text = 'См. [[Сюжет#Акт 1|начало]] и [[Гаррет]].';
+    const items = links(text, null, (target) => (target === 'Гаррет' ? 'missing' : 'found'));
+    const marks = items.flatMap((item) =>
+      item.kind === 'link' ? [[text.slice(item.from, item.to), item.target, item.status]] : [],
+    );
+    expect(marks).toEqual([
+      ['начало', 'Сюжет', 'found'],
+      ['Гаррет', 'Гаррет', 'missing'],
+    ]);
+    expect(items.filter((item) => item.kind === 'hide')).toHaveLength(4);
+  });
+
+  it('на строке с курсором ссылка — исходный текст с оформлением', () => {
+    const text = '[[Сюжет|начало]]';
+    const items = links(text, 3);
+    expect(items.filter((item) => item.kind === 'hide')).toHaveLength(0);
+    expect(items.filter((item) => item.kind === 'link')).toHaveLength(1);
   });
 });

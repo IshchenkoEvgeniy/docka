@@ -29,7 +29,16 @@ export function DocumentOverlays({
       )}
       {session.notice !== null && (
         <div className={styles.notice} role="status">
-          {session.notice}
+          <span>{session.notice.message}</span>
+          {session.notice.action !== undefined && (
+            <button
+              type="button"
+              className={styles.noticeAction}
+              onClick={session.notice.action.run}
+            >
+              {session.notice.action.label}
+            </button>
+          )}
         </div>
       )}
     </>

@@ -6,6 +6,7 @@ import {
   err,
   folderLookup,
   isFolderInTrash,
+  normalizeName,
   ok,
   planDocument,
   planDocumentFolder,
@@ -109,6 +110,26 @@ function moveFolder(
   return patchFolder(doc, command.folderId, { parentId: command.parentId, updatedAt: now });
 }
 
+/**
+ * Переименование оставляет прежнее название псевдонимом: старые ссылки, в том числе
+ * пришедшие с другого устройства позже, продолжают вести сюда (ADR 0014).
+ */
+function aliasesAfterRename(current: string, next: string): Record<string, boolean> {
+  const aliases: Record<string, boolean> = { [next]: false };
+  if (current.trim() !== '' && normalizeName(current) !== normalizeName(next))
+    aliases[current] = true;
+  return aliases;
+}
+
+function updateDocument(doc: Y.Doc, command: Command<'updateDocument'>, now: number) {
+  const title = command.changes.title?.trim();
+  const current = readDocuments(doc).items.find((item) => item.id === command.documentId);
+  if (current === undefined) return err(NO_DOCUMENT);
+  const renamed = title !== undefined && title !== current.title;
+  const aliases = renamed ? aliasesAfterRename(current.title, title) : undefined;
+  return patchDocument(doc, current.id, { ...command.changes, title, aliases, updatedAt: now });
+}
+
 /** Удалена ли папка, в которую вернётся запись из корзины: тогда запись уходит в корень. */
 function parentInTrash(doc: Y.Doc, parent: DocumentFolderId | null): boolean {
   return parent !== null && isFolderInTrash(parent, lookup(doc));
@@ -138,10 +159,8 @@ export function executeDocumentCommand(
   switch (command.kind) {
     case 'createDocument':
       return createDocument(doc, command, environment);
-    case 'updateDocument': {
-      const title = command.changes.title?.trim();
-      return patchDocument(doc, command.documentId, { ...command.changes, title, updatedAt: now });
-    }
+    case 'updateDocument':
+      return updateDocument(doc, command, now);
     case 'moveDocument': {
       const target = checkTarget(doc, command.folderId);
       if (!target.ok) return target;

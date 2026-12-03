@@ -62,7 +62,7 @@ function ProjectView({
   const environment = useMemo(() => ({ clock: services.clock, ids: services.ids }), [services]);
   const tags = useProjectTags(project, environment);
   const session = useProjectEntities(project, environment, assets, useTagLinks(tags));
-  const documents = useDocuments(project.projectDoc.doc, environment);
+  const documents = useDocuments(project, environment);
   const [ui] = useState(createProjectUi);
   if (session === null || tags === null) return <Message text={t('project.loading')} />;
   const props = { project, folder, boardId, documentId, documents, assets, openAsset };
@@ -129,11 +129,18 @@ function ProjectBody(props: ProjectBodyProps) {
     ui,
     focus: search.focus,
   });
-  const docs = useProjectDocuments({ project, documents, documentId, ui, workspace });
-  if (docs.screen !== null) return docs.screen;
+  const docs = useProjectDocuments({
+    documents,
+    documentId,
+    boards,
+    ui,
+    workspace,
+    openBoard: open,
+    openEntity: session.ui.openEntity,
+  });
   if (tree === null) return <Message text={t('project.noBoard')} />;
   // Доска пропала (удалили на другом устройстве) — назад к списку досок.
-  if (boardId !== null && board === undefined) return <MissingBoard />;
+  if (documentId === null && boardId !== null && board === undefined) return <MissingBoard />;
 
   const renamed = renaming === null ? undefined : allBoards.find((item) => item.id === renaming);
   const openSearch = (): void => {
@@ -142,7 +149,7 @@ function ProjectBody(props: ProjectBodyProps) {
 
   return (
     <EntityContext.Provider value={session.links}>
-      {board === undefined ? (
+      {docs.screen !== null ? null : board === undefined ? (
         <header className={styles.header}>
           <BackButton />
           <h1 className={styles.projectTitle}>{project.meta.name}</h1>
@@ -171,7 +178,7 @@ function ProjectBody(props: ProjectBodyProps) {
         />
       )}
       <div className={styles.body}>
-        {board !== undefined && treeOpen && (
+        {docs.screen === null && board !== undefined && treeOpen && (
           <>
             <div
               className={styles.treeBackdrop}
@@ -191,19 +198,20 @@ function ProjectBody(props: ProjectBodyProps) {
           </>
         )}
         <div className={styles.board}>
-          {board === undefined ? (
-            <BoardGallery
-              allBoards={allBoards}
-              rootId={rootId}
-              folder={folder}
-              projectId={project.meta.id}
-              source={source}
-              actions={gallery}
-              onRename={setRenaming}
-            />
-          ) : (
-            <BoardArea key={board.id} project={project} board={board} host={host} />
-          )}
+          {docs.screen ??
+            (board === undefined ? (
+              <BoardGallery
+                allBoards={allBoards}
+                rootId={rootId}
+                folder={folder}
+                projectId={project.meta.id}
+                source={source}
+                actions={gallery}
+                onRename={setRenaming}
+              />
+            ) : (
+              <BoardArea key={board.id} project={project} board={board} host={host} />
+            ))}
           <EntityOverlays
             session={session}
             project={project}

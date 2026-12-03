@@ -24,7 +24,7 @@ test('документы: папка, документ с текстом, кор
   await page.getByRole('menuitem', { name: 'Новый документ здесь' }).click();
 
   const title = page.getByLabel('Название документа');
-  await expect(title).toHaveValue('Новый документ');
+  await expect(title).toHaveValue('');
   await title.fill('Акт 1');
   await title.press('Enter');
   await editor(page).click();
@@ -70,7 +70,7 @@ test('документы: перенос документа в папку и о�
   await expect(editor(page)).toHaveText('Черновик');
 
   await page.getByRole('button', { name: 'Документы', exact: true }).click();
-  await library(page).getByRole('button', { name: 'Действия: Новый документ' }).click();
+  await library(page).getByRole('button', { name: 'Действия: Без названия' }).click();
   await page.getByRole('menuitem', { name: 'Переместить в…' }).click();
   await page.getByRole('menuitem', { name: 'Мир' }).click();
   await expect(library(page).getByRole('button', { name: 'Развернуть папку «Мир»' })).toContainText(

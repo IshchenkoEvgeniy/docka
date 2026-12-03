@@ -1,8 +1,9 @@
 import { EditorState } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { cx } from '../../../ui';
 import { documentExtensions, type DocumentEditorOptions } from './documentExtensions';
+import { linkCompartment, linkSupport } from './linkSupport';
 import styles from './Editor.module.css';
 
 interface DocumentEditorProps extends DocumentEditorOptions {
@@ -22,6 +23,7 @@ export function DocumentEditor({
   text,
   undoManager,
   scope,
+  links,
   className,
   autoFocus = false,
   label,
@@ -31,6 +33,15 @@ export function DocumentEditor({
   // Ссылка, а не зависимость эффекта: новый обработчик не пересоздаёт редактор.
   const viewListener = useRef(onView);
   viewListener.current = onView;
+  const [view, setView] = useState<EditorView | null>(null);
+  // Цели ссылок меняются вместе с библиотекой — без пересоздания редактора и потери курсора.
+  const initialLinks = useRef(links);
+  useEffect(() => {
+    if (view === null) return;
+    view.dispatch({
+      effects: linkCompartment.reconfigure(links === undefined ? [] : linkSupport.of(links)),
+    });
+  }, [view, links]);
   useEffect(() => {
     const parent = host.current;
     if (parent === null) return undefined;
@@ -39,15 +50,17 @@ export function DocumentEditor({
       state: EditorState.create({
         doc: text.toJSON(),
         extensions: [
-          documentExtensions({ text, undoManager, scope }),
+          documentExtensions({ text, undoManager, scope, links: initialLinks.current }),
           EditorView.contentAttributes.of({ 'aria-label': label }),
         ],
       }),
     });
     if (autoFocus) view.focus();
     viewListener.current?.(view);
+    setView(view);
     return () => {
       viewListener.current?.(null);
+      setView(null);
       view.destroy();
     };
   }, [text, undoManager, scope, autoFocus, label]);

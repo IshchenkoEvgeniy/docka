@@ -120,3 +120,4 @@ export {
   readDocuments,
 } from './projectDocument';
 export { createTextUndo, documentTextOf } from './documentText';
+export { rewriteLinks } from './documentLinks';

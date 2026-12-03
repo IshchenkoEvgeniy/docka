@@ -146,3 +146,21 @@
   text-decoration: none;
   font-weight: 600;
 }
+
+/* Ссылки [[ ]]: найдена — как ссылка, не найдена — приглушённая, неоднозначна — с предупреждением. */
+.editor :global(.cm-md-wikilink) {
+  color: var(--color-accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.editor :global(.cm-md-wikilink-missing) {
+  color: var(--color-text-muted);
+  text-decoration-style: dashed;
+}
+
+.editor :global(.cm-md-wikilink-ambiguous) {
+  text-decoration-color: var(--color-danger);
+  text-decoration-style: wavy;
+}

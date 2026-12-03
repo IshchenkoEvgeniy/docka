@@ -12,7 +12,11 @@ import { t } from '../../../i18n';
 export interface LibraryActions {
   /** Выполняет команду; ошибка — в журнал и сообщением, результат — текст ошибки или null. */
   readonly run: (command: DocumentCommand) => string | null;
-  readonly createDocument: (folderId: DocumentFolderId | null) => DocumentId | null;
+  /**
+   * Новый документ. По умолчанию без названия (показывается «Без названия»): тогда первое
+   * название не становится псевдонимом, общим для всех новых документов.
+   */
+  readonly createDocument: (folderId: DocumentFolderId | null, title?: string) => DocumentId | null;
   readonly createFolder: (parentId: DocumentFolderId | null, name: string) => string | null;
 }
 
@@ -34,8 +38,8 @@ export function createLibraryActions(
       const result = execute(command);
       return result.ok ? null : result.error;
     },
-    createDocument: (folderId) => {
-      const result = execute({ kind: 'createDocument', folderId, title: t('documents.newTitle') });
+    createDocument: (folderId, title = '') => {
+      const result = execute({ kind: 'createDocument', folderId, title });
       return result.ok && result.value.createdId !== undefined
         ? (result.value.createdId as DocumentId) // createDocument возвращает id документа
         : null;
