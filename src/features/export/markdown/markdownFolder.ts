@@ -11,6 +11,7 @@ export interface MarkdownBoard {
   readonly richTextOf: (elementId: string) => readonly RichNode[] | null;
   readonly entity: (entityId: string, asset: MarkdownContext['asset']) => string;
   readonly board: (boardId: string) => string;
+  readonly document: MarkdownContext['document'];
 }
 
 export interface MarkdownFolder {

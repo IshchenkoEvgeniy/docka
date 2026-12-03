@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useMemo, useRef, type ReactNode } from 'react';
 import { useStore } from 'zustand';
 import {
   BoardIdSchema,
@@ -7,6 +7,7 @@ import {
   type BoardId,
   type DocumentId,
 } from '../../core';
+import type { AssetStore } from '../../data';
 import {
   DocumentOverlays,
   DocumentScreen,
@@ -14,9 +15,9 @@ import {
   type DocumentNavigation,
   type DocumentsSession,
 } from '../documents';
-import type { AssetStore } from '../../data';
 import type { Workspace } from '../workspace';
 import type { ProjectUi } from './projectUi';
+import type { DocumentsHost } from './useProjectHost';
 
 interface ProjectDocumentsInput {
   readonly documents: DocumentsSession;
@@ -28,12 +29,16 @@ interface ProjectDocumentsInput {
   readonly openEntity: (entityId: string) => void;
   readonly assets: AssetStore | null;
   readonly openAsset: ((asset: string, mime: string) => Promise<void>) | null;
+  /** «На доску» доступно, когда открыта доска (а не экран досок или документ). */
+  readonly canPlace: boolean;
 }
 
 export interface ProjectDocuments {
   readonly openLibrary: () => void;
-  /** Переход к документу (и разделу), доске или сущности — для ссылок и поиска. */
+  /** Переход к документу (и разделу), доске или сущности — для ссылок и поиска. Стабилен. */
   readonly navigate: DocumentNavigation;
+  /** Документы для доски: карточки, переход, «На доску». Стабилен — доска не перестраивается. */
+  readonly host: DocumentsHost;
   /** Библиотека и сообщения поверх доски. */
   readonly overlays: ReactNode;
   /** Экран открытого документа вместо доски; null — документ не открыт. */
@@ -42,36 +47,60 @@ export interface ProjectDocuments {
   readonly entityLinks: (entityId: string) => ReactNode;
 }
 
+/** Переходы читают свежие данные через ссылку, поэтому объект не меняется между отрисовками. */
+function useStableNavigation(input: ProjectDocumentsInput) {
+  const latest = useRef(input);
+  latest.current = input;
+  return useMemo(() => {
+    const openDocument = (id: DocumentId): void => {
+      latest.current.ui.setState({ documents: false });
+      latest.current.workspace.openDocument(id);
+    };
+    // id приходят из целей ссылок и карточек — проверяются схемой, а не приводятся.
+    const navigate: DocumentNavigation = {
+      openDocument: (id, heading) => {
+        const parsed = DocumentIdSchema.safeParse(id);
+        if (!parsed.success) return;
+        if (heading !== null)
+          latest.current.documents.setAnchor({ documentId: parsed.data, heading });
+        openDocument(parsed.data);
+      },
+      openBoard: (id) => {
+        const parsed = BoardIdSchema.safeParse(id);
+        if (parsed.success) latest.current.openBoard(parsed.data);
+      },
+      openEntity: (id) => {
+        latest.current.openEntity(id);
+      },
+    };
+    return { openDocument, navigate };
+  }, []);
+}
+
 /** Документы на экране проекта (ADR 0014): библиотека поверх доски и экран документа. */
 export function useProjectDocuments(input: ProjectDocumentsInput): ProjectDocuments {
   const { documents, documentId, ui, workspace } = input;
   const libraryOpen = useStore(ui, (state) => state.documents);
+  const { openDocument, navigate } = useStableNavigation(input);
+  const host = useMemo<DocumentsHost>(
+    () => ({
+      directory: documents.directory,
+      placements: documents.placements.feed,
+      open: (id) => {
+        navigate.openDocument(id, null);
+      },
+    }),
+    [documents.directory, documents.placements, navigate],
+  );
   const openLibrary = (): void => {
     ui.setState({ documents: true });
-  };
-  const openDocument = (id: DocumentId): void => {
-    ui.setState({ documents: false });
-    workspace.openDocument(id);
-  };
-  // id приходят из целей ссылок — проверяются схемой, а не приводятся.
-  const navigate: DocumentNavigation = {
-    openDocument: (id, heading) => {
-      const parsed = DocumentIdSchema.safeParse(id);
-      if (!parsed.success) return;
-      if (heading !== null) documents.setAnchor({ documentId: parsed.data, heading });
-      openDocument(parsed.data);
-    },
-    openBoard: (id) => {
-      const parsed = BoardIdSchema.safeParse(id);
-      if (parsed.success) input.openBoard(parsed.data);
-    },
-    openEntity: input.openEntity,
   };
   const overlays = (
     <DocumentOverlays
       session={documents}
       libraryOpen={libraryOpen}
       onOpen={openDocument}
+      onPlace={input.canPlace ? documents.placements.place : null}
       onCloseLibrary={() => {
         ui.setState({ documents: false });
       }}
@@ -100,5 +129,5 @@ export function useProjectDocuments(input: ProjectDocumentsInput): ProjectDocume
       onOpen={openDocument}
     />
   );
-  return { openLibrary, navigate, overlays, screen, entityLinks };
+  return { openLibrary, navigate, host, overlays, screen, entityLinks };
 }

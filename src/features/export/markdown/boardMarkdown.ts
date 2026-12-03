@@ -20,6 +20,8 @@ export interface BoardMarkdownSource {
   readonly entity: (entityId: string, asset: MarkdownContext['asset']) => string;
   /** Ссылка на доску или её название. */
   readonly board: (boardId: string) => string;
+  /** Ссылка на документ или вставка его блока (ADR 0014). */
+  readonly document: MarkdownContext['document'];
 }
 
 export interface BoardMarkdown {
@@ -65,6 +67,7 @@ function elementMarkdown(builder: Builder, element: BoardElement): string {
     asset: builder.asset,
     entity: (entityId) => builder.source.entity(entityId, builder.asset),
     board: builder.source.board,
+    document: builder.source.document,
     children: () =>
       joinBlocks(
         (builder.children.get(element.id) ?? []).map((child) => elementMarkdown(builder, child)),

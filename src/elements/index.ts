@@ -20,7 +20,13 @@ export type {
   RegisteredElement,
 } from './types';
 export { ElementRuntimeContext } from './runtime';
-export type { BoardDirectory, ElementRuntime, LinkedBoardPreviewProps } from './runtime';
+export type {
+  BoardDirectory,
+  DocumentDirectory,
+  DocumentEntry,
+  ElementRuntime,
+  LinkedBoardPreviewProps,
+} from './runtime';
 export { RichTextView, TEXT_EDIT_ORIGIN, TextEditor } from './text';
 export type { TextEditorHost } from './text';
 export { useAsset, useAssetIn } from './image';
@@ -33,3 +39,4 @@ export {
   withRegionContents,
 } from './regions';
 export * from './entity';
+export * from './document';

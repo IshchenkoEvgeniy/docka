@@ -131,6 +131,7 @@ const runtime: ElementRuntime = {
   undo: ignore,
   redo: ignore,
   assets,
+  documents: null,
   elements,
   ChildView: () => null,
   updateData: ignore,

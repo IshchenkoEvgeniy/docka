@@ -31,6 +31,7 @@ const context: MarkdownContext = {
   asset: (_asset, name) => `assets/${name}`,
   entity: () => '',
   board: () => '',
+  document: () => '',
   children: () => '',
 };
 

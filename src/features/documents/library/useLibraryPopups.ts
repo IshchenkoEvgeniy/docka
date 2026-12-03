@@ -25,7 +25,11 @@ interface PopupContext {
   readonly folders: readonly DocumentFolder[];
   readonly actions: LibraryActions;
   readonly open: (documentId: DocumentId) => void;
+  readonly place: ((documentId: DocumentId) => void) | null;
   readonly expand: (folderId: DocumentFolderId) => void;
+  /** Удаление документа: с подтверждением, если он лежит на досках. */
+  readonly remove: (document: MarkdownDocument) => void;
+  readonly duplicate: (document: MarkdownDocument) => void;
 }
 
 interface PopupSetters {
@@ -40,10 +44,17 @@ function documentEntries(
   setters: PopupSetters,
 ): MenuEntry[] {
   const { actions } = context;
+  const { place } = context;
   return documentMenu({
     open: () => {
       context.open(document.id);
     },
+    place:
+      place === null
+        ? null
+        : () => {
+            place(document.id);
+          },
     rename: () => {
       setters.showDialog({ kind: 'renameDocument', document });
     },
@@ -54,7 +65,10 @@ function documentEntries(
       setters.showMenu({ title: document.title, position: at, entries });
     },
     remove: () => {
-      actions.run({ kind: 'deleteDocument', documentId: document.id });
+      context.remove(document);
+    },
+    duplicate: () => {
+      context.duplicate(document);
     },
   });
 }

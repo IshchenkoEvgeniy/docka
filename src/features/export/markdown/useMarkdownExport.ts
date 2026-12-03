@@ -1,7 +1,12 @@
 import { useRef, useState } from 'react';
 import { escapeMarkdown, type BoardElement, type FolderSaver, type RichNode } from '../../../core';
 import { fragmentToRich } from '../../../data';
-import { useEntityLinks, type BoardDirectory, type EntityLinks } from '../../../elements';
+import {
+  useEntityLinks,
+  type BoardDirectory,
+  type DocumentDirectory,
+  type EntityLinks,
+} from '../../../elements';
 import { t } from '../../../i18n';
 import { useMounted } from '../exportJob';
 import { entityMarkdown } from './entityMarkdown';
@@ -14,12 +19,26 @@ export interface MarkdownSource {
   readonly saveFolder: FolderSaver;
 }
 
+/** Карточка документа в Markdown: ссылка Obsidian или вставка блока. */
+function documentLink(documents: DocumentDirectory | null) {
+  return (documentId: string, blockId: string | null): string => {
+    const entry = documents?.get(documentId) ?? null;
+    if (entry === null || entry.deleted) return '';
+    const title = entry.title.trim() === '' ? t('documents.untitled') : entry.title;
+    return blockId === null ? `[[${title}]]` : `![[${title}#^${blockId}]]`;
+  };
+}
+
 function markdownBoard(
   source: MarkdownSource,
   title: string,
   links: EntityLinks | null,
-  boards: BoardDirectory | null,
+  directories: {
+    readonly boards: BoardDirectory | null;
+    readonly documents: DocumentDirectory | null;
+  },
 ): MarkdownBoard {
+  const { boards } = directories;
   return {
     title,
     elements: source.elements,
@@ -42,6 +61,7 @@ function markdownBoard(
         ? ''
         : escapeMarkdown(t('export.markdown.board', { title: board.title }));
     },
+    document: documentLink(directories.documents),
   };
 }
 
@@ -57,7 +77,11 @@ const IDLE: MarkdownState = { busy: false, error: null, saved: false, missing: 0
 export function useMarkdownExport(
   source: MarkdownSource,
   title: string,
-  runtime: { readonly boards: BoardDirectory | null; readonly assets: MarkdownBoardAssets },
+  runtime: {
+    readonly boards: BoardDirectory | null;
+    readonly documents: DocumentDirectory | null;
+    readonly assets: MarkdownBoardAssets;
+  },
 ) {
   const [state, setState] = useState<MarkdownState>(IDLE);
   const links = useEntityLinks();
@@ -68,7 +92,7 @@ export function useMarkdownExport(
     running.current = true;
     setState({ ...IDLE, busy: true });
     try {
-      const board = markdownBoard(source, title, links, runtime.boards);
+      const board = markdownBoard(source, title, links, runtime);
       const { folder, missing } = await buildMarkdownFolder(board, runtime.assets);
       const saved = isActive() && (await source.saveFolder(folder));
       if (isActive()) setState({ ...IDLE, saved, missing: saved ? missing : 0 });

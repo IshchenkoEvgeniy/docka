@@ -19,6 +19,12 @@ function commentEntries(model: BoardModel, element: BoardElement): MenuEntry[] {
   ];
 }
 
+const OPEN_LABELS = {
+  board: 'board.menu.openBoard',
+  entity: 'entities.open',
+  document: 'elements.document.openMenu',
+} as const;
+
 /** Пункты меню одного элемента от его типа: «Открыть» и смена вида (карточка сущности). */
 export function elementTypeEntries(model: BoardModel, element: BoardElement): MenuEntry[] {
   const definition = definitionFor(element.type);
@@ -30,7 +36,7 @@ export function elementTypeEntries(model: BoardModel, element: BoardElement): Me
           {
             kind: 'action',
             id: 'open',
-            label: target.kind === 'board' ? t('board.menu.openBoard') : t('entities.open'),
+            label: t(OPEN_LABELS[target.kind]),
             onSelect: () => {
               openTarget(model, element);
             },

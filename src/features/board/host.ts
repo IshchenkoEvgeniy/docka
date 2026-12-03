@@ -8,7 +8,7 @@ import type {
   Network,
 } from '../../core';
 import type { AssetStore, UndoHistory } from '../../data';
-import type { BoardDirectory, LinkedBoardPreviewProps } from '../../elements';
+import type { BoardDirectory, LinkedBoardPreviewProps, DocumentDirectory } from '../../elements';
 import type { ProjectTags } from '../tags';
 import type { SharedItem } from '../workspace';
 import type { ClipboardPayload } from './clipboard';
@@ -42,8 +42,11 @@ export interface BoardHost {
   readonly saveFolder: FolderSaver | null;
   readonly assets: AssetStore | null;
   readonly boards: BoardDirectory | null;
+  /** Документы проекта для карточек документов (ADR 0014). */
+  readonly documents: DocumentDirectory | null;
   readonly openBoard: (boardId: BoardId) => void;
   readonly openEntity: (entityId: string) => void;
+  readonly openDocument: (documentId: string) => void;
   readonly entities: BoardEntities | null;
   /** Элементы, отправленные на доску из библиотеки (телефон: «На доску»). */
   readonly placements: BoardFeed<ClipboardPayload> | null;
@@ -83,8 +86,10 @@ export const NO_HOST: BoardHost = {
   saveFolder: null,
   assets: null,
   boards: null,
+  documents: null,
   openBoard: () => undefined,
   openEntity: () => undefined,
+  openDocument: () => undefined,
   entities: null,
   placements: null,
   createBoard: () => null,

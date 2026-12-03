@@ -27,3 +27,4 @@ export type {
   TextChange,
 } from './frontmatter';
 export type { DocumentSection } from './sections';
+export { documentExcerpt } from './excerpt';

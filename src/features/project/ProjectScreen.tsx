@@ -87,8 +87,8 @@ function ProjectBody(props: ProjectBodyProps) {
     [project, environment, actions],
   );
   const source = useMemo(
-    () => ({ project, assets, boards: directory }),
-    [project, assets, directory],
+    () => ({ project, assets, boards: directory, documents: documents.directory }),
+    [project, assets, directory, documents.directory],
   );
   const board = boardId === null ? undefined : boards.find((item) => item.id === boardId);
   const currentId = board?.id ?? rootId;
@@ -114,6 +114,7 @@ function ProjectBody(props: ProjectBodyProps) {
     openEntity: session.ui.openEntity,
     assets,
     openAsset,
+    canPlace: documentId === null && board !== undefined,
   });
   const search = useProjectSearch({
     project,
@@ -129,6 +130,7 @@ function ProjectBody(props: ProjectBodyProps) {
   });
   const host = useProjectHost({
     previewSource: source,
+    documents: docs.host,
     assets,
     directory,
     workspace,

@@ -26,6 +26,8 @@ export function createElementRuntime(model: BoardModel): ElementRuntime {
     textOf: (elementId) => textOf(model.doc, elementId),
     assets: model.host.assets,
     boards: model.host.boards,
+    documents: model.host.documents,
+    openDocument: model.host.openDocument,
     elements: model.elements,
     ChildView: createChildView(model),
     updateData: (elementId, changes) => {

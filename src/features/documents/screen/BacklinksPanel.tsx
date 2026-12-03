@@ -2,6 +2,7 @@ import type { Board, DocumentId } from '../../../core';
 import { t } from '../../../i18n';
 import { Button } from '../../../ui';
 import { BacklinksList } from '../links/BacklinksList';
+import { DocumentUsageList } from '../links/DocumentUsageList';
 import type { DocumentsSession } from '../useDocuments';
 import type { DocumentNavigation } from './useDocumentLinks';
 import styles from './DocumentScreen.module.css';
@@ -37,6 +38,11 @@ export function BacklinksPanel({
         onOpen={(id) => {
           navigate.openDocument(id, null);
         }}
+      />
+      <DocumentUsageList
+        documentId={documentId}
+        session={session}
+        onOpenBoard={navigate.openBoard}
       />
     </aside>
   );

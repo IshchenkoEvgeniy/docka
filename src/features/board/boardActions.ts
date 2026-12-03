@@ -82,12 +82,13 @@ export function activateElement(model: BoardModel, elementId: string): void {
   else if (activation === 'open') openTarget(model, element);
 }
 
-/** Войти в доску или открыть сущность — что задаёт тип элемента. */
+/** Войти в доску, открыть сущность или документ — что задаёт тип элемента. */
 export function openTarget(model: BoardModel, element: BoardElement): void {
   const target = definitionFor(element.type).target(element);
   if (target?.kind === 'board')
     model.host.openBoard(target.id as BoardId); // id проверен схемой элемента
   else if (target?.kind === 'entity') model.host.openEntity(target.id);
+  else if (target?.kind === 'document') model.host.openDocument(target.id);
 }
 
 export function stopEditing(model: BoardModel): void {

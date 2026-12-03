@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
 import type { BoardId } from '../../core';
 import type { AssetStore } from '../../data';
-import type { BoardDirectory } from '../../elements';
-import type { BoardHost } from '../board';
+import type { BoardDirectory, DocumentDirectory } from '../../elements';
+import type { BoardFeed, BoardHost, ClipboardPayload } from '../board';
 import type { ProjectEntitiesSession } from '../entities';
 import type { Workspace } from '../workspace';
 import type { ProjectTags } from '../tags';
@@ -12,9 +12,18 @@ import type { ProjectUi } from './projectUi';
 import { createLinkedBoardPreview } from './linkedBoardPreview';
 import { createBoardReader } from './boardReader';
 import type { PreviewSource } from './BoardPreview';
+import { mergeFeeds } from './mergeFeeds';
+
+/** Документы для доски: карточки, переход и «На доску» (ADR 0014). Должны быть стабильны. */
+export interface DocumentsHost {
+  readonly directory: DocumentDirectory;
+  readonly placements: BoardFeed<ClipboardPayload>;
+  readonly open: (documentId: string) => void;
+}
 
 interface HostParts {
   readonly previewSource: PreviewSource;
+  readonly documents: DocumentsHost;
   readonly assets: AssetStore | null;
   readonly directory: BoardDirectory;
   readonly workspace: Workspace;
@@ -26,6 +35,14 @@ interface HostParts {
   readonly tags: ProjectTags;
   readonly ui: ProjectUi;
   readonly focus: FocusFeed;
+}
+
+/** «Поделиться»: открытая доска забирает полученное себе. */
+function workspaceInbox(workspace: Workspace): BoardHost['inbox'] {
+  return {
+    take: workspace.takeInbox,
+    subscribe: (listener) => workspace.store.subscribe(listener),
+  };
 }
 
 /** Окна проекта, которые открывает доска: теги, теги доски, поиск. */
@@ -64,7 +81,7 @@ function useOtherBoards(source: PreviewSource) {
 export function useProjectHost(parts: HostParts): BoardHost {
   const { assets, directory, workspace, actions, currentId, session, renameBoard, openAsset } =
     parts;
-  const { tags, ui, focus } = parts;
+  const { tags, ui, focus, documents } = parts;
   const { BoardPreview, readBoard } = useOtherBoards(parts.previewSource);
   return useMemo<BoardHost>(
     () => ({
@@ -72,10 +89,12 @@ export function useProjectHost(parts: HostParts): BoardHost {
       readBoard,
       assets,
       boards: directory,
+      documents: documents.directory,
       openBoard: workspace.openBoard,
       openEntity: session.ui.openEntity,
+      openDocument: documents.open,
       entities: session.board,
-      placements: session.ui.placements,
+      placements: mergeFeeds([session.ui.placements, documents.placements]),
       createBoard: () => actions.createChildBoard(currentId),
       renameBoard,
       setBackground: (background) => {
@@ -87,10 +106,7 @@ export function useProjectHost(parts: HostParts): BoardHost {
       network: workspace.services.network,
       openAsset,
       openUrl: workspace.services.openUrl,
-      inbox: {
-        take: workspace.takeInbox,
-        subscribe: (listener) => workspace.store.subscribe(listener),
-      },
+      inbox: workspaceInbox(workspace),
     }),
     [
       assets,
@@ -106,6 +122,7 @@ export function useProjectHost(parts: HostParts): BoardHost {
       focus,
       BoardPreview,
       readBoard,
+      documents,
     ],
   );
 }

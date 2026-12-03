@@ -11,7 +11,12 @@ import {
   type BoardElementsStore,
   type OpenProject,
 } from '../../data';
-import { ElementRuntimeContext, definitionFor, type BoardDirectory } from '../../elements';
+import {
+  ElementRuntimeContext,
+  definitionFor,
+  type BoardDirectory,
+  type DocumentDirectory,
+} from '../../elements';
 import { inkColor } from '../../ui';
 import { t } from '../../i18n';
 import { createPreviewRuntime } from './previewRuntime';
@@ -22,6 +27,7 @@ export interface PreviewSource {
   readonly project: OpenProject;
   readonly assets: AssetStore | null;
   readonly boards: BoardDirectory | null;
+  readonly documents: DocumentDirectory | null;
 }
 
 /** Мельче этого превью не уменьшает (иначе одна карточка на пустой доске — точка). */

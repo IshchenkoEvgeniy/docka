@@ -6,6 +6,7 @@ import { ElementPlaceholder } from './ElementPlaceholder';
 import { boardLink } from './boardLink';
 import { checklist } from './checklist';
 import { column } from './column';
+import { documentCard } from './document';
 import { entity } from './entity';
 import { file } from './file';
 import { frame } from './frame';
@@ -29,6 +30,7 @@ const ELEMENTS: readonly RegisteredElement[] = [
   frame,
   checklist,
   entity,
+  documentCard,
   swatch,
   shape,
   table,

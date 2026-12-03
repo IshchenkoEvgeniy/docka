@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import type { DocumentFolderId, DocumentId } from '../../../core';
+import type { DocumentFolderId, DocumentId, MarkdownDocument } from '../../../core';
 import { t } from '../../../i18n';
 import { Button, Menu, Segmented } from '../../../ui';
 import { useTags } from '../../../elements';
@@ -11,6 +11,7 @@ import { documentLabel } from './libraryMenus';
 import { buildLibrary, libraryTrash, type LibrarySort } from './libraryModel';
 import { LibraryRows, type RowHandlers } from './LibraryRows';
 import { LibraryTagFilter } from './LibraryTagFilter';
+import { DeleteDocumentDialog } from './DeleteDocumentDialog';
 import { LibraryTrash } from './LibraryTrash';
 import { NameDialog } from './NameDialog';
 import type { DocumentLibraryData } from './useDocumentLibrary';
@@ -23,6 +24,10 @@ interface DocumentLibraryProps {
   /** Теги из текстов документов — для фильтра по тегу. */
   readonly index: DocumentIndex;
   readonly onOpen: (documentId: DocumentId) => void;
+  readonly onPlace: ((documentId: DocumentId) => void) | null;
+  /** На скольких досках лежит документ — чтобы спросить перед удалением. */
+  readonly countPlacements: (documentId: DocumentId) => Promise<number>;
+  readonly onDuplicate: (document: MarkdownDocument) => void;
   readonly onClose: () => void;
 }
 
@@ -74,7 +79,25 @@ function LibraryDialogView({
  * Библиотека документов проекта (ТЗ, раздел 6А): папки и документы деревом, создание,
  * переименование, перенос и корзина. Документ открывается на весь экран.
  */
-export function DocumentLibrary({ data, actions, index, onOpen, onClose }: DocumentLibraryProps) {
+export function DocumentLibrary(props: DocumentLibraryProps) {
+  const { data, actions, index, onOpen, onPlace, onClose } = props;
+  const [deleting, setDeleting] = useState<{ document: MarkdownDocument; count: number } | null>(
+    null,
+  );
+  const remove = (document: MarkdownDocument) => {
+    const run = () => actions.run({ kind: 'deleteDocument', documentId: document.id });
+    props.countPlacements(document.id).then(
+      (count) => {
+        if (count === 0) run();
+        else setDeleting({ document, count });
+      },
+      (error: unknown) => {
+        // Удалённое лежит в корзине 30 дней — без подсчёта всё равно безопасно удалить.
+        console.error('Не удалось проверить доски документа', error);
+        run();
+      },
+    );
+  };
   const [sort, setSort] = useState<LibrarySort>('title');
   const [tagName, setTagName] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set());
@@ -92,7 +115,15 @@ export function DocumentLibrary({ data, actions, index, onOpen, onClose }: Docum
   const expand = (folderId: DocumentFolderId) => {
     setExpanded((current) => new Set([...current, folderId]));
   };
-  const popups = useLibraryPopups({ folders: data.folders, actions, open: onOpen, expand });
+  const popups = useLibraryPopups({
+    folders: data.folders,
+    actions,
+    open: onOpen,
+    place: onPlace,
+    expand,
+    remove,
+    duplicate: props.onDuplicate,
+  });
   const handlers: RowHandlers = {
     expanded,
     onToggle: (folder) => {
@@ -162,6 +193,18 @@ export function DocumentLibrary({ data, actions, index, onOpen, onClose }: Docum
           position={popups.menu.position}
           onClose={() => {
             popups.setMenu(null);
+          }}
+        />
+      )}
+      {deleting !== null && (
+        <DeleteDocumentDialog
+          document={deleting.document}
+          count={deleting.count}
+          onConfirm={() => {
+            actions.run({ kind: 'deleteDocument', documentId: deleting.document.id });
+          }}
+          onClose={() => {
+            setDeleting(null);
           }}
         />
       )}

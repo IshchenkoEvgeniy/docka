@@ -7,16 +7,42 @@ import type { FolderOption } from './libraryModel';
 
 export interface DocumentMenuHandlers {
   readonly open: () => void;
+  /** «На доску»; null — доска не открыта. */
+  readonly place: (() => void) | null;
   readonly rename: () => void;
   readonly move: () => void;
   readonly remove: () => void;
+  /** Независимая копия; у папки нет. */
+  readonly duplicate?: () => void;
 }
 
 export function documentMenu(handlers: DocumentMenuHandlers): MenuEntry[] {
+  const place: MenuEntry[] =
+    handlers.place === null
+      ? []
+      : [
+          {
+            kind: 'action',
+            id: 'place',
+            label: t('documents.menu.place'),
+            onSelect: handlers.place,
+          },
+        ];
   return [
     { kind: 'action', id: 'open', label: t('documents.menu.open'), onSelect: handlers.open },
+    ...place,
     { kind: 'action', id: 'rename', label: t('documents.menu.rename'), onSelect: handlers.rename },
     { kind: 'action', id: 'move', label: t('documents.menu.move'), onSelect: handlers.move },
+    ...(handlers.duplicate === undefined
+      ? []
+      : [
+          {
+            kind: 'action' as const,
+            id: 'duplicate',
+            label: t('documents.menu.duplicate'),
+            onSelect: handlers.duplicate,
+          },
+        ]),
     { kind: 'separator', id: 'danger' },
     {
       kind: 'action',
@@ -28,7 +54,7 @@ export function documentMenu(handlers: DocumentMenuHandlers): MenuEntry[] {
   ];
 }
 
-export interface FolderMenuHandlers extends Omit<DocumentMenuHandlers, 'open'> {
+export interface FolderMenuHandlers extends Omit<DocumentMenuHandlers, 'open' | 'place'> {
   readonly newDocument: () => void;
   readonly newFolder: () => void;
 }

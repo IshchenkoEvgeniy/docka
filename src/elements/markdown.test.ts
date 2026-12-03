@@ -28,6 +28,7 @@ const context: MarkdownContext = {
   asset: (asset, name) => `assets/${name === '' ? asset : name}`,
   entity: (entityId) => `### ${entityId}`,
   board: (boardId) => `[${boardId}](${boardId}.md)`,
+  document: () => '',
   children: () => 'Дочерняя заметка',
 };
 

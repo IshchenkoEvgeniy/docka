@@ -23,6 +23,9 @@ export interface ElementRuntime {
   /** Файлы проекта (картинки); null — доска без проекта. */
   readonly assets: AssetStore | null;
   readonly boards: BoardDirectory | null;
+  /** Документы проекта для карточек документов (ADR 0014); null — доска без проекта. */
+  readonly documents: DocumentDirectory | null;
+  readonly openDocument?: (documentId: string) => void;
   /** Все элементы доски (колонке — чтобы найти свои карточки). */
   readonly elements: Pick<BoardElementsStore, 'subscribe' | 'getSnapshot'>;
   /** Карточка внутри контейнера: выделение, перетаскивание и правка — как на доске. */
@@ -49,6 +52,20 @@ export interface LinkedBoardPreviewProps {
 export interface BoardDirectory {
   readonly subscribe: (listener: () => void) => () => void;
   readonly get: (boardId: string) => { readonly title: string; readonly deleted: boolean } | null;
+}
+
+/** Документ для карточки на доске: название, начало текста, удалён ли. */
+export interface DocumentEntry {
+  readonly title: string;
+  /** Начало текста простым текстом; null — текст ещё читается. */
+  readonly excerpt: string | null;
+  readonly deleted: boolean;
+}
+
+/** Документы проекта для карточек документов: обновляются при правке названия и текста. */
+export interface DocumentDirectory {
+  readonly subscribe: (listener: () => void) => () => void;
+  readonly get: (documentId: string) => DocumentEntry | null;
 }
 
 export const ElementRuntimeContext = createContext<ElementRuntime | null>(null);

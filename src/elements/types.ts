@@ -9,10 +9,11 @@ export type ElementActivation = 'edit' | 'view' | 'open' | null;
 /** Данные типа элемента: то, что лежит в `element.data`. */
 export type ElementData = Record<string, unknown>;
 
-/** Что открывает элемент с activate = 'open': доску или сущность проекта. */
+/** Что открывает элемент с activate = 'open': доску, сущность или документ проекта. */
 export type OpenTarget =
   | { readonly kind: 'board'; readonly id: string }
-  | { readonly kind: 'entity'; readonly id: string };
+  | { readonly kind: 'entity'; readonly id: string }
+  | { readonly kind: 'document'; readonly id: string };
 
 /** Пункт меню элемента, меняющий его data (например, вид карточки сущности). */
 export interface ElementMenuAction {
@@ -71,6 +72,8 @@ export interface MarkdownContext {
   readonly entity: (entityId: string) => string;
   /** Ссылка на доску или её название. */
   readonly board: (boardId: string) => string;
+  /** Ссылка `[[Документ]]` на документ (или вставка его блока); пусто — документа нет. */
+  readonly document: (documentId: string, blockId: string | null) => string;
   /** Markdown вложенных элементов этого контейнера по порядку. */
   readonly children: () => string;
 }

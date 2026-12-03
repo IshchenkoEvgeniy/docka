@@ -47,6 +47,7 @@ function source(elements: BoardElement[], texts: Record<string, string>): BoardM
     richTextOf: (id) => rich.get(id) ?? null,
     entity: (entityId, asset) => `### ${entityId}\n\n![портрет](${asset(ASSET_A, 'Борис')})`,
     board: (boardId) => `[${boardId}](${boardId}.md)`,
+    document: (documentId) => `[[${documentId}]]`,
   };
 }
 

@@ -19,7 +19,7 @@ import '../src/ui/tokens.css';
 
 document.documentElement.dataset.theme =
   new URLSearchParams(location.search).get('theme') ?? 'dark';
-const Preview = createLinkedBoardPreview({ project, assets, boards: directory });
+const Preview = createLinkedBoardPreview({ project, assets, boards: directory, documents: null });
 const labels = {
   back: 'На главную доску',
   add: 'Добавить карточку НПС',

@@ -4,7 +4,9 @@ import type { OpenProject } from '../../data';
 import { t } from '../../i18n';
 import { createLibraryActions, type LibraryActions } from './library/libraryActions';
 import { useDocumentLibrary, type DocumentLibraryData } from './library/useDocumentLibrary';
+import { createDocumentDirectory, type ProjectDocumentDirectory } from './links/documentDirectory';
 import { createDocumentIndex, type DocumentIndex } from './links/documentIndex';
+import { createDocumentPlacements, type DocumentPlacements } from './links/placements';
 import { rewriteEverywhere } from './links/rewriteEverywhere';
 
 const NOTICE_MS = 6000;
@@ -28,6 +30,10 @@ export interface DocumentsSession {
   readonly actions: LibraryActions;
   /** Ссылки, теги и задачи всех документов — для «Ссылаются сюда» и фильтра по тегу. */
   readonly index: DocumentIndex;
+  /** Документы для карточек на досках: название и начало текста. */
+  readonly directory: ProjectDocumentDirectory;
+  /** «На доску» из библиотеки: карточки забирает открытая доска. */
+  readonly placements: DocumentPlacements;
   readonly notice: DocumentNotice | null;
   /** Сообщение внизу экрана (ошибка сохранения файла и т. п.). */
   readonly notify: (message: string) => void;
@@ -37,22 +43,9 @@ export interface DocumentsSession {
   readonly offerRewrite: (previous: string, next: string) => void;
 }
 
-export function useDocuments(
-  project: OpenProject,
-  environment: CommandEnvironment,
-): DocumentsSession {
-  const projectDoc = project.projectDoc.doc;
-  const library = useDocumentLibrary(projectDoc);
+/** Сообщение внизу экрана, которое само скрывается. */
+function useNotice() {
   const [notice, setNotice] = useState<DocumentNotice | null>(null);
-  const [anchor, setAnchor] = useState<DocumentAnchor | null>(null);
-  const index = useMemo(() => createDocumentIndex(project), [project]);
-  const actions = useMemo(
-    () =>
-      createLibraryActions(projectDoc, environment, (message) => {
-        setNotice({ message });
-      }),
-    [projectDoc, environment],
-  );
   useEffect(() => {
     if (notice === null) return undefined;
     const timer = setTimeout(() => {
@@ -62,7 +55,31 @@ export function useDocuments(
       clearTimeout(timer);
     };
   }, [notice]);
-  const offerRewrite = (previous: string, next: string) => {
+  return [notice, setNotice] as const;
+}
+
+/** Каталог документов для карточек: живёт, пока открыт проект. */
+function useDirectory(project: OpenProject, library: DocumentLibraryData) {
+  const directory = useMemo(() => createDocumentDirectory(project), [project]);
+  useEffect(() => {
+    directory.setLibrary(library);
+  }, [directory, library]);
+  useEffect(
+    () => () => {
+      directory.dispose();
+    },
+    [directory],
+  );
+  return directory;
+}
+
+/** «Документ переименован…» с кнопкой «Обновить ссылки» и итогом. */
+function rewriteOffer(
+  project: OpenProject,
+  library: DocumentLibraryData,
+  setNotice: (notice: DocumentNotice | null) => void,
+) {
+  return (previous: string, next: string) => {
     const run = () => {
       setNotice(null);
       rewriteEverywhere(project, library, previous, next).then(
@@ -80,8 +97,39 @@ export function useDocuments(
       action: { label: t('documents.links.rewrite'), run },
     });
   };
-  const notify = (message: string) => {
-    setNotice({ message });
+}
+
+export function useDocuments(
+  project: OpenProject,
+  environment: CommandEnvironment,
+): DocumentsSession {
+  const projectDoc = project.projectDoc.doc;
+  const library = useDocumentLibrary(projectDoc);
+  const [notice, setNotice] = useNotice();
+  const [anchor, setAnchor] = useState<DocumentAnchor | null>(null);
+  const index = useMemo(() => createDocumentIndex(project), [project]);
+  const directory = useDirectory(project, library);
+  const [placements] = useState(createDocumentPlacements);
+  const actions = useMemo(
+    () =>
+      createLibraryActions(projectDoc, environment, (message) => {
+        setNotice({ message });
+      }),
+    [projectDoc, environment, setNotice],
+  );
+  return {
+    project,
+    library,
+    actions,
+    index,
+    directory,
+    placements,
+    notice,
+    notify: (message) => {
+      setNotice({ message });
+    },
+    anchor,
+    setAnchor,
+    offerRewrite: rewriteOffer(project, library, setNotice),
   };
-  return { project, library, actions, index, notice, notify, anchor, setAnchor, offerRewrite };
 }
