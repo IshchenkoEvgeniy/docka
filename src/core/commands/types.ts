@@ -83,6 +83,20 @@ export type BoardCommand =
         readonly tags?: Readonly<Record<string, boolean>>;
       };
     }
+  /**
+   * Правка data и рамки нескольких элементов одним шагом, по желанию — с отправкой части
+   * в корзину (штрих и проход ластика, ADR 0015).
+   */
+  | {
+      readonly kind: 'editElements';
+      readonly edits: readonly {
+        readonly elementId: ElementId;
+        /** Меняются только перечисленные поля data, вложенные объекты — по полям. */
+        readonly data?: Readonly<Record<string, unknown>>;
+        readonly placement?: ElementPlacement;
+      }[];
+      readonly deleteIds?: readonly ElementId[];
+    }
   | {
       readonly kind: 'moveElements';
       /** Свободные концы стрелок: вместе с элементами одной транзакцией. */

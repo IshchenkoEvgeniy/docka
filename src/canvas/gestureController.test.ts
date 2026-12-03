@@ -7,7 +7,7 @@ import {
 } from './gestureController';
 import type { PointerKind } from './panZoomController';
 
-function setup(options: { movable?: boolean } = {}) {
+function setup(options: { movable?: boolean; drawing?: boolean } = {}) {
   const calls: string[] = [];
   const deltas: { x: number; y: number }[] = [];
   const timers: (() => void)[] = [];
@@ -35,6 +35,10 @@ function setup(options: { movable?: boolean } = {}) {
     updateConnect: (point) => deltas.push(point),
     endConnect: (commit, point) =>
       calls.push(`connect end ${String(commit)} ${String(point.x)},${String(point.y)}`),
+    strokeMode: () => options.drawing ?? false,
+    startStroke: (point) => calls.push(`stroke ${String(point.x)},${String(point.y)}`),
+    updateStroke: (point) => deltas.push(point),
+    endStroke: (commit) => calls.push(`endStroke ${String(commit)}`),
   };
   const schedule = (callback: () => void) => {
     timers.push(callback);
@@ -232,5 +236,44 @@ describe('жесты пальцем', () => {
     expect(calls).toEqual(['press a', 'startMove', 'endMove false']);
     expect(controller.panZoom.getCamera().zoom).toBeCloseTo(2 * (100 / 60));
     expect(controller.isBusy()).toBe(false);
+  });
+});
+
+describe('карандаш', () => {
+  it('мышь и палец ведут штрих в мировых координатах, даже над элементом', () => {
+    const { controller, calls, deltas } = setup({ drawing: true });
+    controller.pointerDown(down(ELEMENT, 10, 20));
+    controller.pointerMove(1, { x: 30, y: 20 });
+    controller.pointerUp(1);
+    controller.pointerDown(down(BACKGROUND, 0, 0, 'touch', 2));
+    controller.pointerUp(2);
+    expect(calls).toEqual(['stroke 5,10', 'endStroke true', 'stroke 0,0', 'endStroke true']);
+    expect(deltas).toEqual([{ x: 15, y: 10 }]);
+  });
+
+  it('второй палец отменяет штрих и начинает щипок', () => {
+    const { controller, calls } = setup({ drawing: true });
+    controller.pointerDown(down(BACKGROUND, 0, 0, 'touch', 1));
+    controller.pointerDown(down(BACKGROUND, 50, 0, 'touch', 2));
+    expect(calls).toEqual(['stroke 0,0', 'endStroke false']);
+    expect(controller.isBusy()).toBe(true);
+  });
+
+  it('после стилуса палец двигает доску, а ладонь не прерывает штрих', () => {
+    const { controller, calls } = setup({ drawing: true });
+    controller.pointerDown(down(BACKGROUND, 0, 0, 'pen', 1));
+    controller.pointerDown(down(BACKGROUND, 40, 40, 'touch', 2));
+    controller.pointerUp(1);
+    controller.pointerUp(2);
+    controller.pointerDown(down(BACKGROUND, 0, 0, 'touch', 3));
+    controller.pointerUp(3);
+    expect(calls).toEqual(['stroke 0,0', 'endStroke true']);
+  });
+
+  it('без карандаша жесты прежние', () => {
+    const { controller, calls } = setup({ drawing: false });
+    controller.pointerDown(down(ELEMENT));
+    controller.pointerUp(1);
+    expect(calls).toEqual(['press a', 'release a']);
   });
 });

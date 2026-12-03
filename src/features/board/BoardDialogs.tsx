@@ -13,7 +13,8 @@ import type { BoardModel } from './model';
 import { placeElements, placeWithCopies } from './references';
 import styles from './Board.module.css';
 
-function palette(swatch: (color: ColorName) => string) {
+/** Цвета палитры для выбора: подписи и кружки нужного оттенка. */
+export function palette(swatch: (color: ColorName) => string) {
   return COLOR_NAMES.map((value) => ({
     value,
     label: t(`colors.${value}`),

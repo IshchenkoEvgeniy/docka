@@ -42,6 +42,16 @@ export interface ElementRuntime {
   readonly refresh: (elementId: string) => void;
   /** Высота содержимого изменилась (растёт текст): доска решает, записать ли её. */
   readonly reportHeight: (elementId: string, height: number) => void;
+  /** Ещё не записанный проход ластика по рисункам (ADR 0015); нет — стирания не идёт. */
+  readonly drawingPreview?: DrawingPreview;
+}
+
+/** Стёртые, но ещё не записанные участки: штрих → диапазоны точек [от, до]. */
+export interface DrawingPreview {
+  readonly subscribe: (listener: () => void) => () => void;
+  readonly get: (
+    elementId: string,
+  ) => Readonly<Record<string, readonly (readonly [number, number])[]>> | null;
 }
 
 export interface LinkedBoardPreviewProps {

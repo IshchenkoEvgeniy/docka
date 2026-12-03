@@ -206,6 +206,42 @@ function patchElements(
   );
 }
 
+/** Правка data и рамок одним шагом; элементы из deleteIds — в корзину той же транзакцией. */
+function editElements(
+  doc: Y.Doc,
+  command: Command<'editElements'>,
+  now: number,
+): Result<CommandResult> {
+  const writes = prepareAll(
+    doc,
+    command.edits.map(({ elementId, data, placement }) => ({
+      id: elementId,
+      changes: { ...(data === undefined ? {} : { data }), ...placement, updatedAt: now },
+    })),
+  );
+  if (!writes.ok) return writes;
+  const deleteIds = (command.deleteIds ?? []).filter((id) => elementsOf(doc).has(id));
+  let deleted: Result<CommandResult> = ok({});
+  doc.transact(() => {
+    commit(doc, writes.value);
+    if (deleteIds.length > 0)
+      deleted = executeBoardTrashCommand(
+        doc,
+        { kind: 'deleteElements', elementIds: deleteIds },
+        now,
+      );
+  }, LOCAL_ORIGIN);
+  return deleted;
+}
+
+/** В майнд-карте перенос переразмещает ветки, вне её — просто кладёт элементы. */
+function placeAnywhere(doc: Y.Doc, now: number, command: Command<'placeElements'>) {
+  const ids = command.placements.map((item) => item.elementId);
+  return touchesMindMap(doc, ids)
+    ? placeMindMapNodes(doc, now, command)
+    : placeElements(doc, now, command);
+}
+
 /** Выполняет команду над документом доски. Ошибка — ничего не изменено. */
 export function executeBoardCommand(
   doc: Y.Doc,
@@ -228,15 +264,12 @@ export function executeBoardCommand(
         now,
         command.elementIds.map((id) => ({ id, changes: command.changes })),
       );
+    case 'editElements':
+      return editElements(doc, command, now);
     case 'moveElements':
       return moveWithMindMaps(doc, command, now);
     case 'placeElements':
-      return touchesMindMap(
-        doc,
-        command.placements.map((item) => item.elementId),
-      )
-        ? placeMindMapNodes(doc, now, command)
-        : placeElements(doc, now, command);
+      return placeAnywhere(doc, now, command);
     case 'resizeElement':
       return withMindMapLayout(doc, [command.elementId], () =>
         patchElements(doc, now, [{ id: command.elementId, changes: { ...command.placement } }]),

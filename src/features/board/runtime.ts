@@ -4,6 +4,7 @@ import type { ElementRuntime } from '../../elements';
 import { stopEditing } from './boardActions';
 import { createChildView } from './ColumnChild';
 import { enrichElement } from './enrich';
+import { drawingPreview } from './drawingTool';
 import type { BoardModel } from './model';
 import { t } from '../../i18n';
 
@@ -30,6 +31,7 @@ export function createElementRuntime(model: BoardModel): ElementRuntime {
     openDocument: model.host.openDocument,
     ...(model.host.DocumentBlock === undefined ? {} : { DocumentBlock: model.host.DocumentBlock }),
     elements: model.elements,
+    drawingPreview: drawingPreview(model),
     ChildView: createChildView(model),
     updateData: (elementId, changes) => {
       model.run({

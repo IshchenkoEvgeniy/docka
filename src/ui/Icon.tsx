@@ -32,6 +32,8 @@ const PATHS = {
   file: 'M7 3h7l5 5v13H7zM14 3v5h5',
   folder: 'M3 6h6l2 2h10v11H3z',
   document: 'M7 3h7l5 5v13H7zM14 3v5h5M10 12h6M10 16h6',
+  pen: 'M4 20l1-5L16 4l4 4L9 19zM14 6l4 4',
+  eraser: 'M8 20h12M4 16l9-9 6 6-7 7H8zM9 11l6 6',
 } as const;
 
 export type IconName = keyof typeof PATHS;

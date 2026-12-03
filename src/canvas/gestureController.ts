@@ -1,5 +1,5 @@
 import { screenToWorld } from './camera';
-import { rectFromCorners, type Point, type Rect } from './geometry';
+import { rectFromCorners, type Point } from './geometry';
 import {
   createPanZoomController,
   type PanZoomController,
@@ -7,7 +7,7 @@ import {
   type WheelInput,
 } from './panZoomController';
 import type { Camera } from './camera';
-import type { ResizeHandle, ResizeModifiers } from './resize';
+import type { ResizeModifiers } from './resize';
 export type { ResizeHandle } from './resize';
 
 /**
@@ -19,53 +19,22 @@ export type { ResizeHandle } from './resize';
  * Палец: по элементу — выделить и тащить; долгое нажатие на элемент — меню;
  * по пустому месту — пан, долгое нажатие — рамка (или меню, если палец не двигался);
  * второй палец в любой момент отменяет начатое и превращает жест в щипок.
+ * Карандаш (strokeMode): левая кнопка, палец и стилус ведут штрих; после касания стилусом
+ * пальцы только двигают доску — ладонь не рисует (ADR 0015).
  */
 
-export type PointerTarget =
-  | { readonly kind: 'background' }
-  | { readonly kind: 'element'; readonly id: string }
-  | { readonly kind: 'handle'; readonly id: string; readonly handle: ResizeHandle }
-  /** Стрелка между элементами. */
-  | { readonly kind: 'connection'; readonly id: string }
-  /** Кружок у выделенного элемента: потянуть — провести стрелку. */
-  | { readonly kind: 'connector'; readonly id: string };
-
-export interface GesturePointerInput {
-  readonly id: number;
-  readonly kind: PointerKind;
-  readonly button: number;
-  /** Точка в координатах вьюпорта (CSS-пиксели). */
-  readonly point: Point;
-  readonly target: PointerTarget;
-  /** Shift (или Ctrl/Cmd) — добавить к выделению. */
-  readonly additive: boolean;
-}
-
-/** Смещения и прямоугольники — в мировых координатах. */
-export interface GestureHandlers {
-  readonly pressElement: (id: string, additive: boolean) => void;
-  /** Отпускание без перетаскивания: двойной клик мышью или касание пальцем — повод начать правку. */
-  readonly releaseElement: (id: string, kind: ReleaseKind) => void;
-  readonly clickBackground: () => void;
-  /** false — двигать нечего (например, всё закреплено). */
-  readonly startMove: () => boolean;
-  readonly updateMove: (delta: Point) => void;
-  readonly endMove: (commit: boolean) => void;
-  readonly startResize: (id: string, handle: ResizeHandle) => boolean;
-  readonly updateResize: (delta: Point, modifiers?: ResizeModifiers) => void;
-  readonly endResize: (commit: boolean) => void;
-  readonly updateMarquee: (rect: Rect, additive: boolean) => void;
-  readonly endMarquee: (commit: boolean) => void;
-  /** Долгое нажатие пальцем; screen — точка во вьюпорте. */
-  readonly openMenu: (target: PointerTarget, screen: Point) => void;
-  readonly pressConnection: (id: string) => void;
-  /** Начало стрелки от элемента; point — где сейчас указатель (мир). */
-  readonly startConnect: (fromId: string) => void;
-  readonly updateConnect: (point: Point) => void;
-  readonly endConnect: (commit: boolean, point: Point) => void;
-}
-
-export type ReleaseKind = 'click' | 'doubleClick' | 'tap';
+import type {
+  GestureHandlers,
+  GesturePointerInput,
+  PointerTarget,
+  ReleaseKind,
+} from './gestureTypes';
+export type {
+  GestureHandlers,
+  GesturePointerInput,
+  PointerTarget,
+  ReleaseKind,
+} from './gestureTypes';
 
 export type Scheduler = (callback: () => void, ms: number) => () => void;
 
@@ -96,7 +65,7 @@ type Phase =
       readonly panning: boolean;
       cancelTimer: () => void;
     })
-  | (Tracked & { readonly kind: 'move' | 'resize' | 'blocked' | 'connect' })
+  | (Tracked & { readonly kind: 'move' | 'resize' | 'blocked' | 'connect' | 'stroke' })
   | (Tracked & { readonly kind: 'marquee'; readonly additive: boolean; moved: boolean });
 
 const IDLE: Phase = { kind: 'idle' };
@@ -118,6 +87,8 @@ export class GestureController {
   readonly panZoom: PanZoomController;
   private phase: Phase = IDLE;
   private readonly panPointers = new Set<number>();
+  /** Стилус уже касался в режиме карандаша: пальцы рисовать перестают. */
+  private penSeen = false;
   private lastClick: { readonly id: string; readonly at: number; readonly point: Point } | null =
     null;
 
@@ -138,6 +109,8 @@ export class GestureController {
     if (input.kind === 'mouse' && input.button !== LEFT_BUTTON) return false;
     const handlers = this.getHandlers();
     if (handlers === null) return this.startPan(input, true);
+    if (handlers.strokeMode()) return this.startStroke(input, handlers);
+    this.penSeen = false;
     const { target } = input;
     if (target.kind === 'connector') {
       handlers.startConnect(target.id);
@@ -208,6 +181,9 @@ export class GestureController {
 
   readonly isBusy = (): boolean => this.phase.kind !== 'idle';
 
+  /** Включён карандаш или ластик: нажатия забирает холст, даже на кнопках карточек. */
+  readonly isDrawing = (): boolean => this.getHandlers()?.strokeMode() ?? false;
+
   private track(input: GesturePointerInput): Tracked {
     const camera = this.panZoom.getCamera();
     return {
@@ -217,6 +193,15 @@ export class GestureController {
       startWorld: screenToWorld(camera, input.point),
       last: input.point,
     };
+  }
+
+  private startStroke(input: GesturePointerInput, handlers: GestureHandlers): boolean {
+    if (input.kind === 'pen') this.penSeen = true;
+    if (input.kind === 'touch' && this.penSeen) return this.startPan(input, true);
+    const tracked = this.track(input);
+    handlers.startStroke(tracked.startWorld);
+    this.phase = { ...tracked, kind: 'stroke' };
+    return true;
   }
 
   private startPan(input: GesturePointerInput, onBackground: boolean): boolean {
@@ -231,6 +216,9 @@ export class GestureController {
   private secondPointer(input: GesturePointerInput): boolean {
     const phase = this.phase;
     if (input.kind === 'mouse' || phase.kind === 'idle') return false;
+    // Ладонь, коснувшаяся экрана во время штриха стилусом, его не прерывает.
+    if (phase.kind === 'stroke' && phase.pointerKind === 'pen' && input.kind === 'touch')
+      return false;
     if (phase.kind === 'pan') return this.startPan(input, true);
     if (phase.kind === 'press' && phase.panning) {
       phase.cancelTimer();
@@ -295,6 +283,7 @@ export class GestureController {
     if (phase.kind === 'move') handlers.updateMove(delta);
     else if (phase.kind === 'resize') handlers.updateResize(delta, phase.modifiers);
     else if (phase.kind === 'connect') handlers.updateConnect(current);
+    else if (phase.kind === 'stroke') handlers.updateStroke(current);
     else if (phase.kind === 'marquee')
       handlers.updateMarquee(rectFromCorners(phase.startWorld, current), phase.additive);
   }
@@ -327,7 +316,8 @@ export class GestureController {
       if (phase.target.kind === 'element')
         handlers.releaseElement(phase.target.id, this.releaseKind(phase, phase.target.id));
       else if (phase.target.kind === 'background') handlers.clickBackground();
-    } else if (phase.kind === 'move') handlers.endMove(commit);
+    } else if (phase.kind === 'stroke') handlers.endStroke(commit);
+    else if (phase.kind === 'move') handlers.endMove(commit);
     else if (phase.kind === 'resize') handlers.endResize(commit);
     else if (phase.kind === 'connect')
       handlers.endConnect(commit, screenToWorld(this.panZoom.getCamera(), phase.last));

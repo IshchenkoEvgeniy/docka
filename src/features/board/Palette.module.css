@@ -247,3 +247,9 @@
   font-size: var(--font-size-sm);
   color: var(--color-text-muted);
 }
+
+/* Карандаш включён: значок подсвечен, пока идёт рисование. */
+.toolActive .toolIcon {
+  color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 14%, transparent);
+}

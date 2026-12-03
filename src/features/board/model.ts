@@ -24,6 +24,7 @@ import {
 import { TEXT_EDIT_ORIGIN } from '../../elements';
 import { NO_HOST, type BoardHost } from './host';
 import { createMindMapView, type MindMapView } from './mindMapView';
+import { createDrawingTool, type DrawingToolState } from './drawingState';
 
 /** Настройки работы с доской (эфемерные; в настройки приложения переедут на этапе 3). */
 export interface BoardSettings {
@@ -86,6 +87,10 @@ export interface BoardModel {
   readonly undo: CombinedUndoHistory;
   readonly interaction: InteractionStore;
   readonly settings: StoreApi<BoardSettings>;
+  /** Карандаш и ластик: режим, цвет, идущий штрих (ADR 0015). */
+  readonly drawing: StoreApi<DrawingToolState>;
+  /** Новый id (штрихи, стёртые участки) — тем же генератором, что команды. */
+  readonly newId: () => string;
   readonly notice: StoreApi<BoardNotice>;
   /** Выполняет команду; при ошибке показывает сообщение и возвращает null. */
   readonly run: (command: BoardCommand) => CommandResult | null;
@@ -178,6 +183,21 @@ const INITIAL_SETTINGS: BoardSettings = {
   mindMapOutline: null,
 };
 
+/** Часы и id — те же, что у команд (в тестах предсказуемые); текст элементов из Yjs. */
+function documentParts(
+  doc: Y.Doc,
+  environment: CommandEnvironment,
+): Pick<BoardModel, 'now' | 'newId' | 'richTextOf'> {
+  return {
+    now: () => environment.clock.now(),
+    newId: () => environment.ids.next(),
+    richTextOf: (elementId) => {
+      const fragment = textOf(doc, elementId);
+      return fragment === null ? null : fragmentToRich(fragment);
+    },
+  };
+}
+
 export function createBoardModel(
   doc: Y.Doc,
   boardId: BoardId,
@@ -205,18 +225,15 @@ export function createBoardModel(
     undo,
     interaction,
     settings,
+    drawing: createDrawingTool(),
     notice,
     showNotice,
-    now: () => environment.clock.now(),
+    ...documentParts(doc, environment),
     run: (command) => {
       const result = executeBoardCommand(doc, boardId, command, environment);
       if (result.ok) return result.value;
       showNotice(result.error);
       return null;
-    },
-    richTextOf: (elementId) => {
-      const fragment = textOf(doc, elementId);
-      return fragment === null ? null : fragmentToRich(fragment);
     },
     ...measure,
     destroy: () => {

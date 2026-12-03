@@ -26,6 +26,7 @@ import {
 } from './mindMapActions';
 import type { BoardModel } from './model';
 import { fitAll, worldPoint, zoomBy, zoomTo } from './view';
+import { stopDrawing, toggleDrawMode } from './drawingTool';
 
 interface HotkeyContext {
   readonly model: BoardModel;
@@ -163,9 +164,12 @@ function editHandlers({ model, controls, pointer, pickers }: HotkeyContext): Hot
       model.settings.setState({ find: model.settings.getState().find ?? '' });
     },
     openLibrary: on(openLibrary),
+    draw: () => {
+      toggleDrawMode(model, 'pen');
+    },
     // Esc сначала отменяет начатый жест, потом снимает выделение.
     escape: () => {
-      if (!controls.gestures.cancel()) clearSelection(model);
+      if (!controls.gestures.cancel() && !stopDrawing(model)) clearSelection(model);
     },
     lock: on(toggleLockSelection),
     front: on((target) => {

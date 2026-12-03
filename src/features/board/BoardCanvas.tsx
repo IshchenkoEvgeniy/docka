@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type * as Y from 'yjs';
+import { useStore } from 'zustand';
 import {
   INITIAL_CAMERA,
   InteractionOverlay,
@@ -28,6 +29,9 @@ import { useInlineEditing } from './useInlineEditing';
 import { ElementViewer } from './ElementViewer';
 import { HighlightSync } from './HighlightSync';
 import { FindBar } from './FindBar';
+import { DrawingPreviewLayer } from './DrawingPreviewLayer';
+import { DrawingToolbar } from './DrawingToolbar';
+import drawingStyles from './Drawing.module.css';
 import { MindMapFocusBar } from './MindMapFocusBar';
 import { MindMapOutlinePanel } from './MindMapOutlinePanel';
 import { useFocusFeed } from './useFocusFeed';
@@ -166,6 +170,7 @@ function BoardSurface({
   usePlacements(model, controls);
   useFocusFeed(model, controls);
   useInlineEditing(model, controls);
+  const drawingMode = useStore(model.drawing, (state) => state.mode !== null);
 
   return (
     <div
@@ -177,7 +182,7 @@ function BoardSurface({
       }}
     >
       <ElementRuntimeContext.Provider value={runtime}>
-        <div className={styles.canvasArea}>
+        <div className={cx(styles.canvasArea, drawingMode && drawingStyles.drawingCursor)}>
           <Viewport
             controls={controls}
             background={background}
@@ -190,6 +195,7 @@ function BoardSurface({
             <ElementLayer model={model} controls={controls} zoomedOutView={zoomedOutView} />
             <MindMapToggles model={model} />
             <InteractionOverlay store={model.interaction} />
+            <DrawingPreviewLayer model={model} />
           </Viewport>
         </div>
         <HighlightSync model={model} />
@@ -219,6 +225,7 @@ function BoardSurface({
       <BoardNotice model={model} />
       <FindBar model={model} controls={controls} />
       <MindMapFocusBar model={model} />
+      <DrawingToolbar model={model} />
       <MindMapOutlinePanel model={model} controls={controls} />
       {inputs}
       {menu !== null && (

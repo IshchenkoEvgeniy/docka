@@ -7,6 +7,7 @@ import { boardLink } from './boardLink';
 import { checklist } from './checklist';
 import { column } from './column';
 import { documentCard } from './document';
+import { drawing } from './drawing';
 import { entity } from './entity';
 import { file } from './file';
 import { frame } from './frame';
@@ -35,6 +36,7 @@ const ELEMENTS: readonly RegisteredElement[] = [
   shape,
   table,
   link,
+  drawing,
   video,
   audio,
   // «Любой файл» — последним: definitionForFile берёт первый подходящий тип.

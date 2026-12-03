@@ -1,4 +1,5 @@
 import { useRef, useState, type ComponentPropsWithRef } from 'react';
+import { useStore } from 'zustand';
 import { createPortal } from 'react-dom';
 import type { CameraControls } from '../../canvas';
 import { t, type TranslationKey } from '../../i18n';
@@ -7,6 +8,7 @@ import type { AddPickers } from './addMenu';
 import type { BoardModel } from './model';
 import { CARD_TOOLS, FILE_TOOLS, type PaletteTool } from './paletteTools';
 import { TrashDialog } from './TrashDialog';
+import { stopDrawing, toggleDrawMode } from './drawingTool';
 import { usePaletteDrag, type PaletteGhost } from './usePaletteDrag';
 import { useTrashDrop } from './useTrashDrop';
 import styles from './Palette.module.css';
@@ -25,6 +27,22 @@ function PaletteButton({ icon, label, accent = false, className, ...rest }: Pale
       </span>
       <span className={styles.toolLabel}>{t(label)}</span>
     </button>
+  );
+}
+
+/** «Рисовать»: включает карандаш; его не несут на доску, а рисуют прямо на ней. */
+function DrawButton({ model }: { readonly model: BoardModel }) {
+  const active = useStore(model.drawing, (state) => state.mode !== null);
+  return (
+    <PaletteButton
+      icon="pen"
+      label="board.palette.draw"
+      aria-pressed={active}
+      className={cx(active && styles.toolActive)}
+      onClick={() => {
+        if (!stopDrawing(model)) toggleDrawMode(model, 'pen');
+      }}
+    />
   );
 }
 
@@ -85,6 +103,7 @@ export function ElementPalette({
     >
       <div className={styles.tools}>
         {CARD_TOOLS.map(button)}
+        <DrawButton model={model} />
         <PaletteButton
           icon="more"
           className={styles.desktopMore}

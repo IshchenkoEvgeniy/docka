@@ -11,6 +11,7 @@ import { activateElement, stopEditing } from './boardActions';
 import type { GestureContext, GestureView, HandlersPart } from './gestureContext';
 import type { BoardModel } from './model';
 import { connectionHandlers } from './connecting';
+import { drawingHandlers } from './drawingGesture';
 import { moveHandlers } from './moving';
 import { resizeHandlers } from './resizing';
 
@@ -106,5 +107,6 @@ export function createGestureHandlers(model: BoardModel, view: GestureView): Ges
     ...resizeHandlers(context),
     ...marqueeHandlers(context),
     ...connectionHandlers(context),
+    ...drawingHandlers(context),
   };
 }

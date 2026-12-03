@@ -62,7 +62,9 @@ function isEditable(target: EventTarget | null): boolean {
 function attachPointer(container: HTMLElement, controller: GestureController): () => void {
   const onDown = (event: PointerEvent): void => {
     // Внутри редактируемого текста указатель работает как обычно (выделение текста, курсор).
-    if (isEditable(event.target) || isControl(event.target)) return;
+    // С карандашом рисуется везде, и поверх кнопок карточек тоже.
+    const ownTarget = isEditable(event.target) || isControl(event.target);
+    if (ownTarget && !controller.isDrawing()) return;
     const captured = controller.pointerDown({
       id: event.pointerId,
       kind: toPointerKind(event.pointerType),

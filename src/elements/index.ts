@@ -26,6 +26,7 @@ export type {
   DocumentDirectory,
   DocumentEntry,
   ElementRuntime,
+  DrawingPreview,
   LinkedBoardPreviewProps,
 } from './runtime';
 export { RichTextView, TEXT_EDIT_ORIGIN, TextEditor } from './text';
@@ -41,3 +42,4 @@ export {
 } from './regions';
 export * from './entity';
 export * from './document';
+export * from './drawing';
