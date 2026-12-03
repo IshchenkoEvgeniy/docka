@@ -30,6 +30,7 @@ interface PopupContext {
   /** Удаление документа: с подтверждением, если он лежит на досках. */
   readonly remove: (document: MarkdownDocument) => void;
   readonly duplicate: (document: MarkdownDocument) => void;
+  readonly exportFile: (document: MarkdownDocument) => void;
 }
 
 interface PopupSetters {
@@ -69,6 +70,9 @@ function documentEntries(
     },
     duplicate: () => {
       context.duplicate(document);
+    },
+    exportFile: () => {
+      context.exportFile(document);
     },
   });
 }

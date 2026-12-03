@@ -14,6 +14,7 @@ import {
   EntityDocumentLinks,
   createDocumentBlock,
   createDocumentWithText,
+  storeDocumentFile,
   type DocumentNavigation,
   type DocumentsSession,
 } from '../documents';
@@ -129,6 +130,15 @@ export function useProjectDocuments(input: ProjectDocumentsInput): ProjectDocume
       onPlace={input.canPlace ? documents.placements.place : null}
       onCloseLibrary={() => {
         ui.setState({ documents: false });
+      }}
+      io={{
+        assets: input.assets,
+        saveFile: workspace.services.saveFile,
+        saveFolder: workspace.services.saveFolder,
+        storeFile: (file) =>
+          storeDocumentFile(input.assets, file, (message) => {
+            documents.notify(message);
+          }),
       }}
     />
   );

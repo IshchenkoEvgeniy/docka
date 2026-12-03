@@ -14,6 +14,8 @@ export interface DocumentMenuHandlers {
   readonly remove: () => void;
   /** Независимая копия; у папки нет. */
   readonly duplicate?: () => void;
+  /** Экспорт в .md; у папки нет. */
+  readonly exportFile?: () => void;
 }
 
 export function documentMenu(handlers: DocumentMenuHandlers): MenuEntry[] {
@@ -33,6 +35,16 @@ export function documentMenu(handlers: DocumentMenuHandlers): MenuEntry[] {
     ...place,
     { kind: 'action', id: 'rename', label: t('documents.menu.rename'), onSelect: handlers.rename },
     { kind: 'action', id: 'move', label: t('documents.menu.move'), onSelect: handlers.move },
+    ...(handlers.exportFile === undefined
+      ? []
+      : [
+          {
+            kind: 'action' as const,
+            id: 'export',
+            label: t('documents.menu.export'),
+            onSelect: handlers.exportFile,
+          },
+        ]),
     ...(handlers.duplicate === undefined
       ? []
       : [

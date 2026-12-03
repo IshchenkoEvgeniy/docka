@@ -1,4 +1,4 @@
-import type { DocumentId, MarkdownDocument } from '../../../core';
+import type { DocumentFolderId, DocumentId, MarkdownDocument } from '../../../core';
 import { LOCAL_ORIGIN, documentTextOf } from '../../../data';
 import { t } from '../../../i18n';
 import { documentLabel } from '../library/libraryMenus';
@@ -26,8 +26,9 @@ export async function createDocumentWithText(
   session: DocumentsSession,
   title: string,
   markdown: string,
+  folderId: DocumentFolderId | null = null,
 ): Promise<DocumentId | null> {
-  const id = session.actions.createDocument(null, title);
+  const id = session.actions.createDocument(folderId, title);
   if (id === null) return null;
   const stored = await session.project.openText(id);
   stored.doc.transact(() => {

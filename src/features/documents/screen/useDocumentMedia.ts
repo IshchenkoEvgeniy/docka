@@ -1,9 +1,9 @@
 import { useMemo, useRef } from 'react';
 import { DocumentIdSchema, resolveLink, sectionText, type LinkCandidate } from '../../../core';
 import { assetMime, documentTextOf, type AssetStore } from '../../../data';
-import { t } from '../../../i18n';
 import type { MediaSupport } from '../editor/mediaSupport';
 import type { DocumentsSession } from '../useDocuments';
+import { storeProjectFile } from '../io/storeFile';
 import type { DocumentNavigation } from './useDocumentLinks';
 
 export interface MediaInput {
@@ -55,22 +55,10 @@ export function useDocumentMedia(input: MediaInput): MediaSupport {
         if (open !== null) void open(name, assetMime(name));
         else if (state?.status === 'ready') window.open(state.url, '_blank', 'noopener');
       },
-      storeFile: async (file) => {
-        const { session } = latest.current;
-        if (assets === null) {
-          session.notify(t('documents.media.unavailable'));
-          return null;
-        }
-        const stored = await assets.put(
-          new Uint8Array(await file.arrayBuffer()),
-          file.type,
-          file.name,
-        );
-        if (stored.ok) return stored.value;
-        console.error('Файл документа не сохранён', stored.error);
-        session.notify(t('documents.media.failed', { error: stored.error }));
-        return null;
-      },
+      storeFile: (file) =>
+        storeProjectFile(assets, file, (message) => {
+          latest.current.session.notify(message);
+        }),
       pickFiles,
       embed: async (target, heading) => {
         const { session, candidates } = latest.current;

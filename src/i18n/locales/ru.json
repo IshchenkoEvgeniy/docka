@@ -26,6 +26,12 @@
   "documents": {
     "untitled": "Без названия",
     "copyTitle": "{{title}} (копия)",
+    "import": {
+      "button": "Импорт",
+      "files": "Файлы .md…",
+      "folder": "Папка Obsidian…",
+      "done": "Импортировано документов: {{documents}}, файлов: {{files}}. Не найдено файлов по ссылкам: {{missing}}"
+    },
     "collectFailed": "Доска не собрана в документ: {{error}}",
     "usage": {
       "title": "На досках",
@@ -68,6 +74,7 @@
       "rename": "Переименовать…",
       "move": "Переместить в…",
       "duplicate": "Дублировать",
+      "export": "Экспорт в .md…",
       "delete": "Удалить",
       "newDocumentHere": "Новый документ здесь",
       "newFolderHere": "Новая папка здесь"

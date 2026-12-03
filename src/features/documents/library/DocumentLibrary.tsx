@@ -12,6 +12,7 @@ import { buildLibrary, libraryTrash, type LibrarySort } from './libraryModel';
 import { LibraryRows, type RowHandlers } from './LibraryRows';
 import { LibraryTagFilter } from './LibraryTagFilter';
 import { DeleteDocumentDialog } from './DeleteDocumentDialog';
+import { ImportButton } from './ImportButton';
 import { LibraryTrash } from './LibraryTrash';
 import { NameDialog } from './NameDialog';
 import type { DocumentLibraryData } from './useDocumentLibrary';
@@ -28,6 +29,9 @@ interface DocumentLibraryProps {
   /** На скольких досках лежит документ — чтобы спросить перед удалением. */
   readonly countPlacements: (documentId: DocumentId) => Promise<number>;
   readonly onDuplicate: (document: MarkdownDocument) => void;
+  readonly onExport: (document: MarkdownDocument) => void;
+  /** Импорт файлов .md (folder = false) или папки Obsidian. */
+  readonly onImport: (folder: boolean) => void;
   readonly onClose: () => void;
 }
 
@@ -123,6 +127,7 @@ export function DocumentLibrary(props: DocumentLibraryProps) {
     expand,
     remove,
     duplicate: props.onDuplicate,
+    exportFile: props.onExport,
   });
   const handlers: RowHandlers = {
     expanded,
@@ -145,6 +150,7 @@ export function DocumentLibrary(props: DocumentLibraryProps) {
     <aside className={styles.library} aria-label={t('documents.library.title')}>
       <header className={styles.header}>
         <span className={styles.title}>{t('documents.library.title')}</span>
+        <ImportButton onImport={props.onImport} />
         <Button variant="ghost" onClick={onClose}>
           {t('common.close')}
         </Button>

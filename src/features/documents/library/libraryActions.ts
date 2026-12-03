@@ -18,6 +18,11 @@ export interface LibraryActions {
    */
   readonly createDocument: (folderId: DocumentFolderId | null, title?: string) => DocumentId | null;
   readonly createFolder: (parentId: DocumentFolderId | null, name: string) => string | null;
+  /** Новая папка; id или null — не создана (сообщение показано). */
+  readonly createFolderId: (
+    parentId: DocumentFolderId | null,
+    name: string,
+  ) => DocumentFolderId | null;
 }
 
 export function createLibraryActions(
@@ -47,6 +52,12 @@ export function createLibraryActions(
     createFolder: (parentId, name) => {
       const result = execute({ kind: 'createDocumentFolder', parentId, name });
       return result.ok ? null : result.error;
+    },
+    createFolderId: (parentId, name) => {
+      const result = execute({ kind: 'createDocumentFolder', parentId, name });
+      return result.ok && result.value.createdId !== undefined
+        ? (result.value.createdId as DocumentFolderId) // команда создаёт id папки
+        : null;
     },
   };
 }
