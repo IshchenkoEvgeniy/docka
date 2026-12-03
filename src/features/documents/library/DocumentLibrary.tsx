@@ -9,13 +9,17 @@ import { useDocumentFacts } from '../links/useDocumentFacts';
 import type { LibraryActions } from './libraryActions';
 import { documentLabel } from './libraryMenus';
 import { buildLibrary, libraryTrash, type LibrarySort } from './libraryModel';
+import { DragGhost, RootDropZone } from './LibraryDragLayer';
+import { DROP_ATTRIBUTE } from './libraryDrop';
 import { LibraryRows, type RowHandlers } from './LibraryRows';
 import { LibraryTagFilter } from './LibraryTagFilter';
 import { DeleteDocumentDialog } from './DeleteDocumentDialog';
+import { IconDialog } from './IconDialog';
 import { ImportButton } from './ImportButton';
 import { LibraryTrash } from './LibraryTrash';
 import { NameDialog } from './NameDialog';
 import type { DocumentLibraryData } from './useDocumentLibrary';
+import { useLibraryDrag } from './useLibraryDrag';
 import { useLibraryPopups, type LibraryDialog } from './useLibraryPopups';
 import styles from './Library.module.css';
 
@@ -54,6 +58,32 @@ function LibraryDialogView({
         onClose={onClose}
       />
     );
+  if (dialog.kind === 'icon') {
+    const { target } = dialog;
+    return target.kind === 'folder' ? (
+      <IconDialog
+        name={target.folder.name}
+        current={target.folder.icon}
+        onSave={(icon) =>
+          actions.run({ kind: 'setDocumentFolderIcon', folderId: target.folder.id, icon })
+        }
+        onClose={onClose}
+      />
+    ) : (
+      <IconDialog
+        name={documentLabel(target.document)}
+        current={target.document.icon}
+        onSave={(icon) =>
+          actions.run({
+            kind: 'updateDocument',
+            documentId: target.document.id,
+            changes: { icon },
+          })
+        }
+        onClose={onClose}
+      />
+    );
+  }
   if (dialog.kind === 'renameFolder')
     return (
       <NameDialog
@@ -81,7 +111,7 @@ function LibraryDialogView({
 
 /**
  * Библиотека документов проекта (ТЗ, раздел 6А): папки и документы деревом, создание,
- * переименование, перенос и корзина. Документ открывается на весь экран.
+ * переименование, значки, перенос (меню и мышью) и корзина. Документ открывается на весь экран.
  */
 export function DocumentLibrary(props: DocumentLibraryProps) {
   const { data, actions, index, onOpen, onPlace, onClose } = props;
@@ -119,6 +149,7 @@ export function DocumentLibrary(props: DocumentLibraryProps) {
   const expand = (folderId: DocumentFolderId) => {
     setExpanded((current) => new Set([...current, folderId]));
   };
+  const { drag, begin } = useLibraryDrag({ folders: data.folders, run: actions.run, expand });
   const popups = useLibraryPopups({
     folders: data.folders,
     actions,
@@ -141,13 +172,19 @@ export function DocumentLibrary(props: DocumentLibraryProps) {
     },
     onFolderMenu: popups.folderMenuAt,
     onDocumentMenu: popups.documentMenuAt,
+    onDragStart: begin,
+    dropTarget: drag?.target,
   };
   const create = () => {
     const id = actions.createDocument(null);
     if (id !== null) onOpen(id);
   };
   return (
-    <aside className={styles.library} aria-label={t('documents.library.title')}>
+    <aside
+      className={drag === null ? styles.library : styles.libraryDragging}
+      aria-label={t('documents.library.title')}
+      {...{ [DROP_ATTRIBUTE]: '' }}
+    >
       <header className={styles.header}>
         <span className={styles.title}>{t('documents.library.title')}</span>
         <ImportButton onImport={props.onImport} />
@@ -182,6 +219,8 @@ export function DocumentLibrary(props: DocumentLibraryProps) {
       ) : (
         <LibraryRows nodes={tree} depth={0} handlers={handlers} />
       )}
+      <RootDropZone drag={drag} />
+      <DragGhost drag={drag} />
       <LibraryTrash
         trash={trash}
         onRestoreFolder={(folder) =>

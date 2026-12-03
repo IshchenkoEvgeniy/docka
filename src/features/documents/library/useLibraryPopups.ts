@@ -19,7 +19,13 @@ export interface LibraryMenu {
 export type LibraryDialog =
   | { readonly kind: 'newFolder'; readonly parentId: DocumentFolderId | null }
   | { readonly kind: 'renameDocument'; readonly document: MarkdownDocument }
-  | { readonly kind: 'renameFolder'; readonly folder: DocumentFolder };
+  | { readonly kind: 'renameFolder'; readonly folder: DocumentFolder }
+  | { readonly kind: 'icon'; readonly target: IconTarget };
+
+/** Чей значок меняется. */
+export type IconTarget =
+  | { readonly kind: 'document'; readonly document: MarkdownDocument }
+  | { readonly kind: 'folder'; readonly folder: DocumentFolder };
 
 interface PopupContext {
   readonly folders: readonly DocumentFolder[];
@@ -59,6 +65,9 @@ function documentEntries(
     rename: () => {
       setters.showDialog({ kind: 'renameDocument', document });
     },
+    icon: () => {
+      setters.showDialog({ kind: 'icon', target: { kind: 'document', document } });
+    },
     move: () => {
       const pick = (folderId: DocumentFolderId | null) =>
         actions.run({ kind: 'moveDocument', documentId: document.id, folderId });
@@ -95,6 +104,9 @@ function folderEntries(
     },
     rename: () => {
       setters.showDialog({ kind: 'renameFolder', folder });
+    },
+    icon: () => {
+      setters.showDialog({ kind: 'icon', target: { kind: 'folder', folder } });
     },
     move: () => {
       const pick = (parentId: DocumentFolderId | null) =>

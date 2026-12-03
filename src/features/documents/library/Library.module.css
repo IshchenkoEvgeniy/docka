@@ -1,6 +1,7 @@
 /* Библиотека документов: панель слева поверх доски, как библиотека сущностей. */
 
-.library {
+.library,
+.libraryDragging {
   position: absolute;
   top: 0;
   bottom: 0;
@@ -16,6 +17,12 @@
   background: var(--color-surface);
   border-right: 1px solid var(--color-border);
   box-shadow: var(--shadow-menu);
+}
+
+/* Во время переноса текст не выделяется, указатель — «тащу». */
+.libraryDragging {
+  cursor: grabbing;
+  user-select: none;
 }
 
 .header {
@@ -55,11 +62,149 @@
   list-style: none;
 }
 
-.row {
+/*
+ * Строки дерева. --depth задаёт строка списка; шаг отступа — --space-6, чтобы линии дерева
+ * были видны: вертикаль идёт под стрелкой папки, отвод — к стрелке или значку вложенной строки.
+ */
+.folderItem,
+.documentItem {
+  --tree-step: var(--space-6);
+  /* Центр стрелки родительской папки: отступ строки + поле кнопки + половина стрелки (16 px). */
+  --guide-x: calc((var(--depth, 0) - 1) * var(--tree-step) + 2 * var(--space-2) + 8px);
+
+  position: relative;
+}
+
+.rows .rows > .folderItem::before,
+.rows .rows > .documentItem::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--guide-x);
+  border-left: 1px solid var(--color-tree-line);
+  pointer-events: none;
+}
+
+/* У последней строки вертикаль доходит только до её отвода: «└». */
+.rows .rows > .folderItem:last-child::before,
+.rows .rows > .documentItem:last-child::before {
+  bottom: auto;
+  height: calc(var(--touch-target) / 2);
+}
+
+.rows .rows > .folderItem::after,
+.rows .rows > .documentItem::after {
+  content: '';
+  position: absolute;
+  top: calc(var(--touch-target) / 2);
+  left: var(--guide-x);
+  /* До стрелки папки (её начало — на --space-2 дальше шага) с зазором --space-1. */
+  width: calc(var(--tree-step) - var(--space-2) - var(--space-1));
+  border-top: 1px solid var(--color-tree-line);
+  pointer-events: none;
+}
+
+/* У документа нет стрелки: отвод тянется через её место до значка. */
+.rows .rows > .documentItem::after {
+  width: calc(var(--tree-step) + 16px - var(--space-1));
+}
+
+.row,
+.rowDropTarget {
   display: flex;
   align-items: center;
-  padding-left: calc(var(--depth, 0) * var(--space-4) + var(--space-2));
+  padding-left: calc(var(--depth, 0) * var(--tree-step) + var(--space-2));
   padding-right: var(--space-2);
+  border-radius: var(--radius-md);
+}
+
+/* Папка, в которую упадёт переносимое. */
+.rowDropTarget {
+  background: var(--color-overlay);
+  box-shadow: inset 0 0 0 2px var(--color-accent);
+}
+
+.customIcon {
+  display: inline-flex;
+  justify-content: center;
+  width: 18px;
+  font-size: var(--font-size-lg);
+  line-height: 1;
+}
+
+.rootZone,
+.rootZoneActive {
+  margin: var(--space-2) var(--space-4) 0;
+  padding: var(--space-3);
+  border: 1px dashed var(--color-tree-line);
+  border-radius: var(--radius-md);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  text-align: center;
+}
+
+.rootZoneActive {
+  border-color: var(--color-accent);
+  background: var(--color-overlay);
+  color: var(--color-text);
+}
+
+.ghost,
+.ghostBlocked {
+  position: fixed;
+  z-index: 60;
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  max-width: 280px;
+  padding: var(--space-1) var(--space-2);
+  transform: translate(var(--space-3), var(--space-3));
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  box-shadow: var(--shadow-menu);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.ghostBlocked {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.iconGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--touch-target), 1fr));
+  gap: var(--space-1);
+  margin-bottom: var(--space-3);
+}
+
+.iconChoice,
+.iconChoiceActive {
+  min-height: var(--touch-target);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: none;
+  font-size: var(--font-size-xl);
+  line-height: 1;
+  cursor: pointer;
+}
+
+.iconChoice:hover {
+  background: var(--color-canvas);
+}
+
+.iconChoiceActive {
+  border-color: var(--color-accent);
+  background: var(--color-overlay);
+}
+
+.dialogActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 
 .rowMain {

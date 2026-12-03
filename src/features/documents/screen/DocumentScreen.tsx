@@ -19,6 +19,7 @@ import { useDocumentMedia } from './useDocumentMedia';
 import { PlaceMenu } from './PlaceMenu';
 import { BacklinksPanel } from './BacklinksPanel';
 import { DocumentOutline } from './DocumentOutline';
+import { DocumentPath } from './DocumentPath';
 import { DocumentTitle } from './DocumentTitle';
 import { DocumentToolbar } from './DocumentToolbar';
 import { useDocumentLinks, type DocumentNavigation } from './useDocumentLinks';
@@ -171,7 +172,12 @@ export function DocumentScreen(props: DocumentScreenProps) {
         <Button variant="ghost" onClick={onBack}>
           {t('documents.screen.back')}
         </Button>
-        {!missing && <DocumentTitle title={record.title} onRename={rename} />}
+        {!missing && (
+          <>
+            <DocumentPath document={record} folders={library.folders} onLibrary={onLibrary} />
+            <DocumentTitle title={record.title} onRename={rename} />
+          </>
+        )}
         <Button
           variant="ghost"
           pressed={panel === 'outline'}

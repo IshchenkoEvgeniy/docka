@@ -10,6 +10,8 @@ export interface DocumentMenuHandlers {
   /** «На доску»; null — доска не открыта. */
   readonly place: (() => void) | null;
   readonly rename: () => void;
+  /** Свой значок в библиотеке (ADR 0016). */
+  readonly icon: () => void;
   readonly move: () => void;
   readonly remove: () => void;
   /** Независимая копия; у папки нет. */
@@ -34,6 +36,7 @@ export function documentMenu(handlers: DocumentMenuHandlers): MenuEntry[] {
     { kind: 'action', id: 'open', label: t('documents.menu.open'), onSelect: handlers.open },
     ...place,
     { kind: 'action', id: 'rename', label: t('documents.menu.rename'), onSelect: handlers.rename },
+    { kind: 'action', id: 'icon', label: t('documents.menu.icon'), onSelect: handlers.icon },
     { kind: 'action', id: 'move', label: t('documents.menu.move'), onSelect: handlers.move },
     ...(handlers.exportFile === undefined
       ? []
@@ -87,6 +90,7 @@ export function folderMenu(handlers: FolderMenuHandlers): MenuEntry[] {
     },
     { kind: 'separator', id: 'edit' },
     { kind: 'action', id: 'rename', label: t('documents.menu.rename'), onSelect: handlers.rename },
+    { kind: 'action', id: 'icon', label: t('documents.menu.icon'), onSelect: handlers.icon },
     { kind: 'action', id: 'move', label: t('documents.menu.move'), onSelect: handlers.move },
     { kind: 'separator', id: 'danger' },
     {

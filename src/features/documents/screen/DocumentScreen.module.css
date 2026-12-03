@@ -18,6 +18,40 @@
   border-bottom: 1px solid var(--color-border);
 }
 
+/* Путь документа перед названием: значки и папки; длинные имена сжимаются. */
+.path {
+  display: flex;
+  flex-shrink: 1;
+  gap: var(--space-1);
+  align-items: center;
+  min-width: 0;
+  max-width: 40%;
+  min-height: var(--touch-target);
+  padding: 0 var(--space-2);
+  border: none;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--color-text-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.path:hover {
+  background: var(--color-canvas);
+}
+
+.pathName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pathSeparator {
+  display: inline-flex;
+  flex-shrink: 0;
+  transform: rotate(-90deg);
+}
+
 .title {
   flex: 1;
   min-width: 0;

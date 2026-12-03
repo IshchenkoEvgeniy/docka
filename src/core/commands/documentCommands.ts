@@ -25,6 +25,8 @@ export type DocumentCommand =
         readonly title?: string;
         /** Отметки тегов: `{ id тега: true/false }` (ADR 0006). */
         readonly tags?: Readonly<Record<string, boolean>>;
+        /** Значок в библиотеке; пустая строка — убрать (ADR 0016). */
+        readonly icon?: string;
       };
     }
   | {
@@ -46,6 +48,12 @@ export type DocumentCommand =
       readonly folderId: DocumentFolderId;
       readonly name: string;
     }
+  /** Значок папки; пустая строка — убрать (ADR 0016). */
+  | {
+      readonly kind: 'setDocumentFolderIcon';
+      readonly folderId: DocumentFolderId;
+      readonly icon: string;
+    }
   | {
       readonly kind: 'moveDocumentFolder';
       readonly folderId: DocumentFolderId;
@@ -63,6 +71,7 @@ const KINDS: ReadonlySet<string> = new Set<DocumentCommand['kind']>([
   'restoreDocument',
   'createDocumentFolder',
   'renameDocumentFolder',
+  'setDocumentFolderIcon',
   'moveDocumentFolder',
   'deleteDocumentFolder',
   'restoreDocumentFolder',

@@ -40,6 +40,7 @@
   --color-grid: #dedcd6;
   --color-surface: #ffffff;
   --color-border: #dcdad5;
+  --color-tree-line: #c4c2bb;
   --color-text: #1d1d1b;
   --color-text-muted: #6b6a66;
   --color-accent: #2f6fde;
@@ -76,6 +77,7 @@
   --color-grid: #333337;
   --color-surface: #262629;
   --color-border: #3a3a3f;
+  --color-tree-line: #66666d;
   --color-text: #ececea;
   --color-text-muted: #a2a19c;
   --color-accent: #6b9cf0;
@@ -113,6 +115,7 @@
     --color-grid: #333337;
     --color-surface: #262629;
     --color-border: #3a3a3f;
+    --color-tree-line: #66666d;
     --color-text: #ececea;
     --color-text-muted: #a2a19c;
     --color-accent: #6b9cf0;

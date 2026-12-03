@@ -6,6 +6,7 @@ import {
   err,
   folderLookup,
   isFolderInTrash,
+  normalizeLibraryIcon,
   normalizeName,
   ok,
   planDocument,
@@ -127,7 +128,14 @@ function updateDocument(doc: Y.Doc, command: Command<'updateDocument'>, now: num
   if (current === undefined) return err(NO_DOCUMENT);
   const renamed = title !== undefined && title !== current.title;
   const aliases = renamed ? aliasesAfterRename(current.title, title) : undefined;
-  return patchDocument(doc, current.id, { ...command.changes, title, aliases, updatedAt: now });
+  const { icon } = command.changes;
+  return patchDocument(doc, current.id, {
+    ...command.changes,
+    title,
+    aliases,
+    icon: icon === undefined ? undefined : normalizeLibraryIcon(icon),
+    updatedAt: now,
+  });
 }
 
 /** Удалена ли папка, в которую вернётся запись из корзины: тогда запись уходит в корень. */
@@ -177,6 +185,11 @@ export function executeDocumentCommand(
       if (name === '') return err('У папки должно быть название');
       return patchFolder(doc, command.folderId, { name, updatedAt: now });
     }
+    case 'setDocumentFolderIcon':
+      return patchFolder(doc, command.folderId, {
+        icon: normalizeLibraryIcon(command.icon),
+        updatedAt: now,
+      });
     case 'moveDocumentFolder':
       return moveFolder(doc, command, now);
     case 'deleteDocumentFolder':

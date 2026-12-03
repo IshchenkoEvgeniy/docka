@@ -17,6 +17,20 @@ import { isBoardInTrash } from './trash';
 /** Имя корневого `Y.Text` с текстом Markdown в документе документа. */
 export const DOCUMENT_TEXT = 'body';
 
+/**
+ * Значок документа или папки в библиотеке (ADR 0016): один символ, обычно эмодзи.
+ * Пустая строка — значка нет (показывается обычный). Поле необязательное и добавлено без смены
+ * версии формата: старое приложение его не показывает, но и не стирает.
+ */
+export const LibraryIconSchema = z.string().max(32);
+
+/** Первый видимый символ введённого текста: эмодзи из нескольких кодовых точек — целиком. */
+export function normalizeLibraryIcon(input: string): string {
+  const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+  for (const { segment } of segmenter.segment(input.trim())) return segment.slice(0, 32);
+  return '';
+}
+
 export const DocumentSchema = z.object({
   id: DocumentIdSchema,
   title: z.string().max(200),
@@ -25,6 +39,7 @@ export const DocumentSchema = z.object({
   tags: TagSetSchema,
   /** Прежние названия и псевдонимы: `{ название: true/false }` — по ним тоже находят ссылки. */
   aliases: z.record(z.string().max(200), z.boolean()),
+  icon: LibraryIconSchema.optional(),
   createdAt: TimestampSchema,
   updatedAt: TimestampSchema,
   /** Момент удаления в корзину; null — не удалён. */
@@ -36,6 +51,7 @@ export const DocumentFolderSchema = z.object({
   id: DocumentFolderIdSchema,
   name: z.string().max(200),
   parentId: DocumentFolderIdSchema.nullable(),
+  icon: LibraryIconSchema.optional(),
   createdAt: TimestampSchema,
   updatedAt: TimestampSchema,
   /** Удалённая папка прячет вложенные папки и документы вместе с собой. */
