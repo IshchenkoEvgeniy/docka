@@ -1,0 +1,115 @@
+import { useState } from 'react';
+import type { DocumentFolder, DocumentFolderId, DocumentId, MarkdownDocument } from '../../../core';
+import type { MenuEntry } from '../../../ui';
+import type { LibraryActions } from './libraryActions';
+import { documentMenu, folderMenu, moveMenu } from './libraryMenus';
+import { folderOptions } from './libraryModel';
+
+interface Point {
+  readonly x: number;
+  readonly y: number;
+}
+
+export interface LibraryMenu {
+  readonly title: string;
+  readonly entries: readonly MenuEntry[];
+  readonly position: Point;
+}
+
+export type LibraryDialog =
+  | { readonly kind: 'newFolder'; readonly parentId: DocumentFolderId | null }
+  | { readonly kind: 'renameDocument'; readonly document: MarkdownDocument }
+  | { readonly kind: 'renameFolder'; readonly folder: DocumentFolder };
+
+interface PopupContext {
+  readonly folders: readonly DocumentFolder[];
+  readonly actions: LibraryActions;
+  readonly open: (documentId: DocumentId) => void;
+  readonly expand: (folderId: DocumentFolderId) => void;
+}
+
+interface PopupSetters {
+  readonly showMenu: (menu: LibraryMenu) => void;
+  readonly showDialog: (dialog: LibraryDialog) => void;
+}
+
+function documentEntries(
+  document: MarkdownDocument,
+  at: Point,
+  context: PopupContext,
+  setters: PopupSetters,
+): MenuEntry[] {
+  const { actions } = context;
+  return documentMenu({
+    open: () => {
+      context.open(document.id);
+    },
+    rename: () => {
+      setters.showDialog({ kind: 'renameDocument', document });
+    },
+    move: () => {
+      const pick = (folderId: DocumentFolderId | null) =>
+        actions.run({ kind: 'moveDocument', documentId: document.id, folderId });
+      const entries = moveMenu(folderOptions(context.folders), document.folderId, pick);
+      setters.showMenu({ title: document.title, position: at, entries });
+    },
+    remove: () => {
+      actions.run({ kind: 'deleteDocument', documentId: document.id });
+    },
+  });
+}
+
+function folderEntries(
+  folder: DocumentFolder,
+  at: Point,
+  context: PopupContext,
+  setters: PopupSetters,
+): MenuEntry[] {
+  const { actions } = context;
+  return folderMenu({
+    newDocument: () => {
+      context.expand(folder.id);
+      const id = actions.createDocument(folder.id);
+      if (id !== null) context.open(id);
+    },
+    newFolder: () => {
+      setters.showDialog({ kind: 'newFolder', parentId: folder.id });
+    },
+    rename: () => {
+      setters.showDialog({ kind: 'renameFolder', folder });
+    },
+    move: () => {
+      const pick = (parentId: DocumentFolderId | null) =>
+        actions.run({ kind: 'moveDocumentFolder', folderId: folder.id, parentId });
+      const entries = moveMenu(folderOptions(context.folders, folder.id), folder.parentId, pick);
+      setters.showMenu({ title: folder.name, position: at, entries });
+    },
+    remove: () => {
+      actions.run({ kind: 'deleteDocumentFolder', folderId: folder.id });
+    },
+  });
+}
+
+/** Меню «⋯», меню «Переместить в…» и окна названий библиотеки документов. */
+export function useLibraryPopups(context: PopupContext) {
+  const [menu, setMenu] = useState<LibraryMenu | null>(null);
+  const [dialog, setDialog] = useState<LibraryDialog | null>(null);
+  const setters: PopupSetters = { showMenu: setMenu, showDialog: setDialog };
+  return {
+    menu,
+    setMenu,
+    dialog,
+    setDialog,
+    documentMenuAt: (document: MarkdownDocument, at: Point) => {
+      const entries = documentEntries(document, at, context, setters);
+      setMenu({ title: document.title, position: at, entries });
+    },
+    folderMenuAt: (folder: DocumentFolder, at: Point) => {
+      setMenu({
+        title: folder.name,
+        position: at,
+        entries: folderEntries(folder, at, context, setters),
+      });
+    },
+  };
+}

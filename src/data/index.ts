@@ -113,3 +113,10 @@ export { ENTITY_TEXTS_FIELD, ensureEntityText, entityTextOf, entityTexts } from 
 export { TEMPLATES_DIR, listTemplates, removedTemplateIds, saveTemplate } from './templates';
 export type { TemplateList } from './templates';
 export { deleteProjectIn } from './deleteProject';
+export {
+  DOCUMENTS_MAP,
+  DOCUMENT_FOLDERS_MAP,
+  readDocumentFolders,
+  readDocuments,
+} from './projectDocument';
+export { createTextUndo, documentTextOf } from './documentText';

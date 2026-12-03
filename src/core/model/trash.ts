@@ -9,11 +9,11 @@ export function isTrashExpired(deletedAt: Timestamp | null, now: Timestamp): boo
   return deletedAt !== null && now - deletedAt >= TRASH_RETENTION_MS;
 }
 
-/** Доска в корзине — если удалена она сама или любая доска выше неё. */
-export function isBoardInTrash(
-  boardId: BoardId,
-  parentOf: (id: BoardId) => BoardId | null | undefined,
-  deletedAtOf: (id: BoardId) => Timestamp | null | undefined,
+/** Доска (папка) в корзине — если удалена она сама или любая выше неё. */
+export function isBoardInTrash<Id extends string = BoardId>(
+  boardId: Id,
+  parentOf: (id: Id) => Id | null | undefined,
+  deletedAtOf: (id: Id) => Timestamp | null | undefined,
 ): boolean {
   return boardPath(boardId, parentOf).some((id) => {
     const deletedAt = deletedAtOf(id);

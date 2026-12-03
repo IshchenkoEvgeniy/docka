@@ -13,6 +13,9 @@ export const ConnectionIdSchema = idString.brand<'ConnectionId'>();
 export const TagIdSchema = idString.brand<'TagId'>();
 export const EntityTypeIdSchema = idString.brand<'EntityTypeId'>();
 export const EntityIdSchema = idString.brand<'EntityId'>();
+/** Документ Markdown и папка библиотеки документов (ADR 0014). */
+export const DocumentIdSchema = idString.brand<'DocumentId'>();
+export const DocumentFolderIdSchema = idString.brand<'DocumentFolderId'>();
 /** Ключи внутри записей: id поля типа сущности, id варианта списка. */
 export const KeySchema = idString;
 /** Устройство: имя его папки data/<deviceId>/ в проекте. */
@@ -25,6 +28,8 @@ export type ConnectionId = z.infer<typeof ConnectionIdSchema>;
 export type TagId = z.infer<typeof TagIdSchema>;
 export type EntityTypeId = z.infer<typeof EntityTypeIdSchema>;
 export type EntityId = z.infer<typeof EntityIdSchema>;
+export type DocumentId = z.infer<typeof DocumentIdSchema>;
+export type DocumentFolderId = z.infer<typeof DocumentFolderIdSchema>;
 export type DeviceId = z.infer<typeof DeviceIdSchema>;
 
 /** Момент времени: миллисекунды с 1970-01-01 UTC. */

@@ -1,0 +1,91 @@
+import type { DocumentFolder, DocumentFolderId, MarkdownDocument } from '../../../core';
+import { t } from '../../../i18n';
+import type { MenuEntry } from '../../../ui';
+import type { FolderOption } from './libraryModel';
+
+/** Пункты меню «⋯» библиотеки документов. */
+
+export interface DocumentMenuHandlers {
+  readonly open: () => void;
+  readonly rename: () => void;
+  readonly move: () => void;
+  readonly remove: () => void;
+}
+
+export function documentMenu(handlers: DocumentMenuHandlers): MenuEntry[] {
+  return [
+    { kind: 'action', id: 'open', label: t('documents.menu.open'), onSelect: handlers.open },
+    { kind: 'action', id: 'rename', label: t('documents.menu.rename'), onSelect: handlers.rename },
+    { kind: 'action', id: 'move', label: t('documents.menu.move'), onSelect: handlers.move },
+    { kind: 'separator', id: 'danger' },
+    {
+      kind: 'action',
+      id: 'delete',
+      label: t('documents.menu.delete'),
+      danger: true,
+      onSelect: handlers.remove,
+    },
+  ];
+}
+
+export interface FolderMenuHandlers extends Omit<DocumentMenuHandlers, 'open'> {
+  readonly newDocument: () => void;
+  readonly newFolder: () => void;
+}
+
+export function folderMenu(handlers: FolderMenuHandlers): MenuEntry[] {
+  return [
+    {
+      kind: 'action',
+      id: 'new-document',
+      label: t('documents.menu.newDocumentHere'),
+      onSelect: handlers.newDocument,
+    },
+    {
+      kind: 'action',
+      id: 'new-folder',
+      label: t('documents.menu.newFolderHere'),
+      onSelect: handlers.newFolder,
+    },
+    { kind: 'separator', id: 'edit' },
+    { kind: 'action', id: 'rename', label: t('documents.menu.rename'), onSelect: handlers.rename },
+    { kind: 'action', id: 'move', label: t('documents.menu.move'), onSelect: handlers.move },
+    { kind: 'separator', id: 'danger' },
+    {
+      kind: 'action',
+      id: 'delete',
+      label: t('documents.menu.delete'),
+      danger: true,
+      onSelect: handlers.remove,
+    },
+  ];
+}
+
+/** Куда перенести: корень и папки; текущее место недоступно. */
+export function moveMenu(
+  options: readonly FolderOption[],
+  current: DocumentFolderId | null,
+  onPick: (folderId: DocumentFolderId | null) => void,
+): MenuEntry[] {
+  return [
+    { kind: 'heading', id: 'heading', label: t('documents.library.moveTitle') },
+    ...options.map((option): MenuEntry => ({
+      kind: 'action',
+      id: option.id ?? 'root',
+      label: option.id === null ? t('documents.library.root') : option.path.join(' / '),
+      disabled: option.id === current,
+      onSelect: () => {
+        onPick(option.id);
+      },
+    })),
+  ];
+}
+
+/** Название для показа: пустое — «Без названия». */
+export function documentLabel(document: Pick<MarkdownDocument, 'title'>): string {
+  return document.title.trim() === '' ? t('documents.untitled') : document.title;
+}
+
+export function folderLabel(folder: Pick<DocumentFolder, 'name'>): string {
+  return folder.name;
+}

@@ -10,6 +10,13 @@ export type {
 } from './types';
 export { checkValues, planEntity, planEntityType, planField, storesFlags } from './entityCommands';
 export type { EntityCommand, NewField } from './entityCommands';
+export {
+  checkFolderMove,
+  isDocumentCommand,
+  planDocument,
+  planDocumentFolder,
+} from './documentCommands';
+export type { DocumentCommand } from './documentCommands';
 export { planMindMapCommand } from './mindMapPlan';
 export type { MindMapPlan, MindMapPlanContext } from './mindMapPlan';
 export { isMindMapCommand } from './mindMapCommandTypes';

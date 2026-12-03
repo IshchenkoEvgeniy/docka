@@ -1,13 +1,19 @@
 import { createStore, type StoreApi } from 'zustand/vanilla';
-import type { BoardId, DeviceSettings, Favorite } from '../../core';
+import type { BoardId, DeviceSettings, DocumentId, Favorite } from '../../core';
 import { samePath, saveDeviceSettings, type CameraMemory } from '../../data';
 import type { AppServices, SharedItem } from './services';
 
-/** Где пользователь сейчас: главный экран, настройки или доска проекта. */
+/** Где пользователь сейчас: главный экран, настройки, доска или документ проекта. */
 export type Route =
   | { readonly screen: 'home' }
   | { readonly screen: 'settings' }
-  | { readonly screen: 'project'; readonly folder: string; readonly boardId: BoardId | null };
+  | {
+      readonly screen: 'project';
+      readonly folder: string;
+      readonly boardId: BoardId | null;
+      /** Открытый документ поверх доски (ADR 0014); null — документ не открыт. */
+      readonly documentId?: DocumentId | null;
+    };
 
 export interface WorkspaceState {
   readonly settings: DeviceSettings;
@@ -25,6 +31,8 @@ export interface Workspace {
   readonly openProject: (folder: string, boardId?: BoardId | null) => void;
   /** null — экран досок проекта. */
   readonly openBoard: (boardId: BoardId | null) => void;
+  /** Документ проекта; null — вернуться к доске, с которой его открыли. */
+  readonly openDocument: (documentId: DocumentId | null) => void;
   readonly goHome: () => void;
   readonly openSettings: () => void;
   /** Переход по истории (кнопка «Назад» телефона): без новой записи в историю. */
@@ -58,6 +66,7 @@ function navigation(
   Workspace,
   | 'openProject'
   | 'openBoard'
+  | 'openDocument'
   | 'goHome'
   | 'openSettings'
   | 'restoreRoute'
@@ -70,7 +79,12 @@ function navigation(
     },
     openBoard: (boardId) => {
       const { route } = store.getState();
-      if (route.screen === 'project') store.setState({ route: { ...route, boardId } });
+      if (route.screen === 'project')
+        store.setState({ route: { ...route, boardId, documentId: null } });
+    },
+    openDocument: (documentId) => {
+      const { route } = store.getState();
+      if (route.screen === 'project') store.setState({ route: { ...route, documentId } });
     },
     goHome: () => {
       store.setState({ route: { screen: 'home' } });

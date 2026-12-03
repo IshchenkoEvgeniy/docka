@@ -1,11 +1,13 @@
 import {
   BoardIdSchema,
+  DocumentIdSchema,
   ProjectMetaSchema,
   err,
   ok,
   validate,
   type BoardId,
   type Clock,
+  type DocumentId,
   type FileSystem,
   type IdGenerator,
   type ProjectMeta,
@@ -17,7 +19,8 @@ import {
   type RefreshReport,
   type StoredDocument,
 } from './documentStore';
-import { checkMigrationChain, migrateDocument } from './migrations';
+import { purgeDocuments } from './documentPurge';
+import { checkMigrationChain, migrateDocument, type DocumentKind } from './migrations';
 import {
   APP_FORMAT,
   NEWER_VERSION,
@@ -53,6 +56,9 @@ export interface OpenProject {
   /** Сохраняет и выгружает документ доски (например, когда её давно не открывали). */
   readonly closeBoard: (boardId: BoardId) => Promise<void>;
   readonly openBoardIds: () => BoardId[];
+  /** Yjs-документ с текстом документа Markdown (ADR 0014); кэшируется, как доска. */
+  readonly openText: (documentId: DocumentId) => Promise<StoredDocument>;
+  readonly closeText: (documentId: DocumentId) => Promise<void>;
   /** Записывает несохранённые правки всех открытых документов. */
   readonly flushAll: () => Promise<void>;
   /** Перечитывает правки других устройств во всех открытых документах. */
@@ -135,14 +141,11 @@ export async function openProject(context: ProjectContext): Promise<Result<OpenP
   return openWithMeta(context, loaded.value.meta);
 }
 
-/** Файлы удалённой доски в папке своего устройства (чужие удалит их владелец). */
-async function removeOwnBoardFiles(
-  context: ProjectContext,
-  boardIds: readonly BoardId[],
-): Promise<void> {
-  for (const boardId of boardIds) {
-    await context.fs.removeFile(`data/${context.deviceId}/${boardId}.snapshot`);
-    await context.fs.removeFile(`data/${context.deviceId}/${boardId}.log`);
+/** Файлы удалённых досок и документов в папке своего устройства (чужие удалит их владелец). */
+async function removeOwnFiles(context: ProjectContext, docIds: readonly string[]): Promise<void> {
+  for (const docId of docIds) {
+    await context.fs.removeFile(`data/${context.deviceId}/${docId}.snapshot`);
+    await context.fs.removeFile(`data/${context.deviceId}/${docId}.log`);
   }
 }
 
@@ -154,49 +157,78 @@ async function openProjectDocument(context: ProjectContext): Promise<Result<Stor
     projectDoc.close();
     return err(NEWER_VERSION);
   }
-  const purgedBoards = purgeProjectDocument(projectDoc.doc, context.clock.now());
-  const purgedEntities = purgeEntities(projectDoc.doc, context.clock.now());
-  if (purgedEntities > 0 && purgedBoards.length === 0) await projectDoc.flush();
-  if (purgedBoards.length > 0) {
-    await projectDoc.flush();
-    await removeOwnBoardFiles(context, purgedBoards);
-  }
+  const now = context.clock.now();
+  const purgedFiles = [
+    ...purgeProjectDocument(projectDoc.doc, now),
+    ...purgeDocuments(projectDoc.doc, now),
+  ];
+  const purgedEntities = purgeEntities(projectDoc.doc, now);
+  if (purgedEntities > 0 || purgedFiles.length > 0) await projectDoc.flush();
+  await removeOwnFiles(context, purgedFiles);
   return ok(projectDoc);
 }
 
-/** Открытые документы досок: открываются по требованию, кэшируются, чистят свою корзину. */
-function createBoardCache(context: ProjectContext) {
-  const boards = new Map<BoardId, Promise<StoredDocument>>();
+interface CacheKind {
+  readonly kind: DocumentKind;
+  /** id становится именем файла: проверяем ещё раз, даже если он пришёл из типизированного кода. */
+  readonly isValidId: (id: string) => boolean;
+  /** «доски», «документа» — для сообщений об ошибках. */
+  readonly noun: string;
+  readonly newerError: string;
+  readonly afterOpen?: (document: StoredDocument) => void;
+}
+
+/** Открытые документы одного вида (доски, тексты документов): по требованию, с кэшем. */
+function createDocumentCache<Id extends string>(context: ProjectContext, kind: CacheKind) {
+  const opened = new Map<Id, Promise<StoredDocument>>();
   return {
-    boards,
-    open: (boardId: BoardId): Promise<StoredDocument> => {
-      // id доски становится именем файла: проверяем ещё раз, даже если он пришёл из типизированного кода.
-      if (!BoardIdSchema.safeParse(boardId).success) {
-        return Promise.reject(new Error(`Недопустимый id доски: ${boardId}`));
-      }
-      const cached = boards.get(boardId);
+    opened,
+    open: (id: Id): Promise<StoredDocument> => {
+      if (!kind.isValidId(id))
+        return Promise.reject(new Error(`Недопустимый id ${kind.noun}: ${id}`));
+      const cached = opened.get(id);
       if (cached !== undefined) return cached;
       const format = formatOf(context);
-      const opening = openDocument(context, boardId).then((board) => {
-        if (!migrateDocument(board.doc, 'board', format.migrations, format.version)) {
-          board.close();
-          boards.delete(boardId);
-          throw new Error('Доска сохранена более новой версией приложения — обновите приложение');
+      const opening = openDocument(context, id).then((document) => {
+        if (!migrateDocument(document.doc, kind.kind, format.migrations, format.version)) {
+          document.close();
+          opened.delete(id);
+          throw new Error(kind.newerError);
         }
-        purgeBoardDocument(board.doc, context.clock.now());
-        return board;
+        kind.afterOpen?.(document);
+        return document;
       });
-      boards.set(boardId, opening);
+      opened.set(id, opening);
       return opening;
     },
-    close: async (boardId: BoardId): Promise<void> => {
-      const opening = boards.get(boardId);
+    close: async (id: Id): Promise<void> => {
+      const opening = opened.get(id);
       if (opening === undefined) return;
-      boards.delete(boardId);
-      const board = await opening;
-      await board.flush();
-      board.close();
+      opened.delete(id);
+      const document = await opening;
+      await document.flush();
+      document.close();
     },
+  };
+}
+
+function createCaches(context: ProjectContext) {
+  return {
+    boards: createDocumentCache<BoardId>(context, {
+      kind: 'board',
+      isValidId: (id) => BoardIdSchema.safeParse(id).success,
+      noun: 'доски',
+      newerError: 'Доска сохранена более новой версией приложения — обновите приложение',
+      afterOpen: (board) => {
+        purgeBoardDocument(board.doc, context.clock.now());
+      },
+    }),
+    texts: createDocumentCache<DocumentId>(context, {
+      kind: 'text',
+      isValidId: (id) => DocumentIdSchema.safeParse(id).success,
+      noun: 'документа',
+      newerError: 'Документ сохранён более новой версией приложения — обновите приложение',
+    }),
   };
 }
 
@@ -208,19 +240,22 @@ async function openWithMeta(
   const opened = await openProjectDocument(context);
   if (!opened.ok) return opened;
   const projectDoc = opened.value;
-  const cache = createBoardCache(context);
+  const { boards, texts } = createCaches(context);
   const allDocuments = async (): Promise<StoredDocument[]> => [
     projectDoc,
-    ...(await Promise.all(cache.boards.values())),
+    ...(await Promise.all(boards.opened.values())),
+    ...(await Promise.all(texts.opened.values())),
   ];
 
   return ok({
     meta,
     fs: context.fs,
     projectDoc,
-    openBoard: cache.open,
-    closeBoard: cache.close,
-    openBoardIds: () => [...cache.boards.keys()],
+    openBoard: boards.open,
+    closeBoard: boards.close,
+    openBoardIds: () => [...boards.opened.keys()],
+    openText: texts.open,
+    closeText: texts.close,
     flushAll: async () => {
       await Promise.all((await allDocuments()).map((document) => document.flush()));
     },
@@ -232,7 +267,8 @@ async function openWithMeta(
       documents.forEach((document) => {
         document.close();
       });
-      cache.boards.clear();
+      boards.opened.clear();
+      texts.opened.clear();
     },
   });
 }

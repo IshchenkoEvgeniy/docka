@@ -30,6 +30,8 @@ const PATHS = {
   swatch: 'M12 21a9 9 0 1 1 9-9c0 2-1.5 3-3 3h-2a2 2 0 0 0-1.5 3.3A1.8 1.8 0 0 1 12 21z',
   entity: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.6-6 8-6s8 2 8 6',
   file: 'M7 3h7l5 5v13H7zM14 3v5h5',
+  folder: 'M3 6h6l2 2h10v11H3z',
+  document: 'M7 3h7l5 5v13H7zM14 3v5h5M10 12h6M10 16h6',
 } as const;
 
 export type IconName = keyof typeof PATHS;

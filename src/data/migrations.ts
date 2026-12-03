@@ -7,7 +7,7 @@ import { createRecord } from './yjsRecords';
  * Миграции формата проекта (docs/format.md, раздел «Версии и миграции»).
  *
  * Версия хранится в project.json (`formatVersion`) и в каждом Yjs-документе (`format.version`).
- * Документы досок мигрируют при открытии. Миграция документа обязана быть идемпотентной:
+ * Документы досок и тексты документов Markdown мигрируют при открытии. Миграция документа обязана быть идемпотентной:
  * два устройства могут выполнить её одновременно, Yjs сольёт результаты.
  */
 export interface Migration {
@@ -18,7 +18,12 @@ export interface Migration {
   readonly migrateMeta?: (meta: Readonly<Record<string, unknown>>) => Record<string, unknown>;
   readonly migrateProjectDoc?: (doc: Y.Doc) => void;
   readonly migrateBoardDoc?: (doc: Y.Doc) => void;
+  /** Текст документа Markdown (ADR 0014). */
+  readonly migrateTextDoc?: (doc: Y.Doc) => void;
 }
+
+/** Вид Yjs-документа проекта. */
+export type DocumentKind = 'project' | 'board' | 'text';
 
 /**
  * Встроенные типы сущностей (ADR 0004). Время создания — 0, а не «сейчас»: два устройства,
@@ -89,6 +94,13 @@ export const MIGRATIONS: readonly Migration[] = [
     version: 5,
     description: 'Майнд-карта: рамки-арки, поле arc в tree (ADR 0013)',
   },
+  {
+    // Новые карты и новый вид документа появляются пустыми — переносить нечего. Версия поднята,
+    // чтобы старое приложение не открывало проект и не теряло документы при очистке корзины.
+    version: 6,
+    description:
+      'Документы Markdown: карты documents и documentFolders, тексты документов (ADR 0014)',
+  },
 ];
 
 /** Метка транзакций миграции: пишутся в журнал, не отменяются «Отменить». */
@@ -142,7 +154,7 @@ export function documentFormatVersion(doc: Y.Doc): number {
  */
 export function migrateDocument(
   doc: Y.Doc,
-  kind: 'project' | 'board',
+  kind: DocumentKind,
   migrations: readonly Migration[],
   current: number,
 ): boolean {
@@ -152,7 +164,8 @@ export function migrateDocument(
   doc.transact(() => {
     for (const migration of stepsBetween(migrations, from, current)) {
       if (kind === 'project') migration.migrateProjectDoc?.(doc);
-      else migration.migrateBoardDoc?.(doc);
+      else if (kind === 'board') migration.migrateBoardDoc?.(doc);
+      else migration.migrateTextDoc?.(doc);
     }
     doc.getMap<unknown>(FORMAT_MAP).set(stampKey(current), true);
   }, MIGRATION_ORIGIN);

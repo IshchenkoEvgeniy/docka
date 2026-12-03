@@ -1,6 +1,7 @@
 import type { BoardId, ColorName, ConnectionId, ElementId, Endpoint, TagId } from '../model';
 import type { BOARD_BACKGROUNDS } from '../model/board';
 import type { LINE_STYLES, MARKERS } from '../model/connection';
+import type { DocumentCommand } from './documentCommands';
 import type { EntityCommand } from './entityCommands';
 import type { MindMapCommand } from './mindMapCommandTypes';
 import type { ElementPlacement, NewElement } from './newElement';
@@ -14,9 +15,10 @@ type Background = (typeof BOARD_BACKGROUNDS)[number];
 type LineStyle = (typeof LINE_STYLES)[number];
 type Marker = (typeof MARKERS)[number];
 
-/** Команды документа проекта: дерево досок, теги, название, сущности. */
+/** Команды документа проекта: дерево досок, теги, название, сущности, документы. */
 export type ProjectCommand =
   | EntityCommand
+  | DocumentCommand
   | { readonly kind: 'renameProject'; readonly name: string }
   | { readonly kind: 'createBoard'; readonly parentId: BoardId; readonly title: string }
   | {

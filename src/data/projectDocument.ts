@@ -1,6 +1,8 @@
 import type * as Y from 'yjs';
 import {
   BoardSchema,
+  DocumentFolderSchema,
+  DocumentSchema,
   ConnectionSchema,
   ElementSchema,
   EntitySchema,
@@ -9,13 +11,16 @@ import {
   type Entity,
   type EntityType,
   type Board,
+  type DocumentFolder,
+  type MarkdownDocument,
   type Tag,
 } from '../core';
 import { createRecord, readCollection, type ReadResult } from './yjsRecords';
 
 /**
  * Раскладка данных по Yjs-документам (docs/format.md):
- * - документ проекта: `meta` (название), `boards` (дерево досок), `tags`, `entityTypes`, `entities`;
+ * - документ проекта: `meta` (название), `boards` (дерево досок), `tags`, `entityTypes`, `entities`,
+ *   `documents` и `documentFolders` (библиотека документов, ADR 0014);
  * - документ доски: `elements`, `connections`.
  * Здесь — только низкоуровневые чтение и запись; изменения из интерфейса идут через команды (шаг 1.6).
  */
@@ -26,6 +31,8 @@ const boardsOf = (projectDoc: Y.Doc) => projectDoc.getMap<unknown>('boards');
 const tagsOf = (projectDoc: Y.Doc) => projectDoc.getMap<unknown>('tags');
 export const ENTITY_TYPES_MAP = 'entityTypes';
 export const ENTITIES_MAP = 'entities';
+export const DOCUMENTS_MAP = 'documents';
+export const DOCUMENT_FOLDERS_MAP = 'documentFolders';
 const metaOf = (projectDoc: Y.Doc) => projectDoc.getMap<unknown>('meta');
 
 export function readBoards(projectDoc: Y.Doc): ReadResult<Board> {
@@ -64,4 +71,13 @@ export function readEntityTypes(projectDoc: Y.Doc): ReadResult<EntityType> {
 
 export function readEntities(projectDoc: Y.Doc): ReadResult<Entity> {
   return readCollection(projectDoc.getMap<unknown>(ENTITIES_MAP), EntitySchema);
+}
+
+/** Документы Markdown, в том числе в корзине. */
+export function readDocuments(projectDoc: Y.Doc): ReadResult<MarkdownDocument> {
+  return readCollection(projectDoc.getMap<unknown>(DOCUMENTS_MAP), DocumentSchema);
+}
+
+export function readDocumentFolders(projectDoc: Y.Doc): ReadResult<DocumentFolder> {
+  return readCollection(projectDoc.getMap<unknown>(DOCUMENT_FOLDERS_MAP), DocumentFolderSchema);
 }

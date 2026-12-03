@@ -19,6 +19,7 @@ export function BoardHeader(props: {
   readonly onRename: (id: BoardId) => void;
   readonly onSearch: () => void;
   readonly onLibrary: () => void;
+  readonly onDocuments: () => void;
 }) {
   const { board, boards, folder, project } = props;
   return (
@@ -40,7 +41,11 @@ export function BoardHeader(props: {
           props.onRename(board.id);
         }}
       />
-      <SearchButtons onSearch={props.onSearch} onLibrary={props.onLibrary} />
+      <SearchButtons
+        onSearch={props.onSearch}
+        onLibrary={props.onLibrary}
+        onDocuments={props.onDocuments}
+      />
       <SyncStatus folder={folder} />
       <FavoriteButton project={project} folder={folder} board={board} />
     </header>

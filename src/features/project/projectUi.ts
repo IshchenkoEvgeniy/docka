@@ -9,6 +9,8 @@ export interface ProjectUiState {
   readonly search: boolean;
   /** Шаблоны: выбрать для новой доски или сохранить текущую. */
   readonly templates: 'pick' | 'save' | null;
+  /** Библиотека документов (ADR 0014). */
+  readonly documents: boolean;
 }
 
 export type ProjectUi = StoreApi<ProjectUiState>;
@@ -19,5 +21,6 @@ export function createProjectUi(): ProjectUi {
     boardTags: null,
     search: false,
     templates: null,
+    documents: false,
   }));
 }

@@ -22,16 +22,17 @@ export const BoardSchema = z.object({
 });
 export type Board = z.infer<typeof BoardSchema>;
 
-type ParentLookup = (id: BoardId) => BoardId | null | undefined;
+/** Родитель в дереве: null — корень, undefined — записи нет. Деревья: доски, папки документов. */
+type ParentLookup<Id extends string> = (id: Id) => Id | null | undefined;
 
 /**
- * Путь от корня до доски включительно (для хлебных крошек).
- * Если дерево повреждено (цикл или ссылка на несуществующую доску), путь обрывается на проблеме.
+ * Путь от корня до доски (или папки) включительно — для хлебных крошек.
+ * Если дерево повреждено (цикл или ссылка на несуществующую запись), путь обрывается на проблеме.
  */
-export function boardPath(id: BoardId, parentOf: ParentLookup): BoardId[] {
-  const path: BoardId[] = [];
-  const seen = new Set<BoardId>();
-  let current: BoardId | null | undefined = id;
+export function boardPath<Id extends string = BoardId>(id: Id, parentOf: ParentLookup<Id>): Id[] {
+  const path: Id[] = [];
+  const seen = new Set<Id>();
+  let current: Id | null | undefined = id;
   while (current !== null && current !== undefined && !seen.has(current)) {
     seen.add(current);
     path.unshift(current);
@@ -40,11 +41,11 @@ export function boardPath(id: BoardId, parentOf: ParentLookup): BoardId[] {
   return path;
 }
 
-/** Создаст ли перенос доски внутрь newParent цикл (доска внутри самой себя или своей потомка). */
-export function wouldCreateCycle(
-  board: BoardId,
-  newParent: BoardId,
-  parentOf: ParentLookup,
+/** Создаст ли перенос доски (папки) внутрь newParent цикл: внутрь самой себя или потомка. */
+export function wouldCreateCycle<Id extends string = BoardId>(
+  board: Id,
+  newParent: Id,
+  parentOf: ParentLookup<Id>,
 ): boolean {
   return boardPath(newParent, parentOf).includes(board);
 }

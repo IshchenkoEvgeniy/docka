@@ -3,6 +3,7 @@ import {
   BoardSchema,
   checkBoardMove,
   err,
+  isDocumentCommand,
   ok,
   planBoard,
   planTag,
@@ -13,6 +14,7 @@ import {
   type Result,
 } from '../../core';
 import { createRecord } from '../yjsRecords';
+import { executeDocumentCommand } from './documentCommands';
 import { executeEntityCommand, isEntityCommand } from './entityCommands';
 import { commit, prepareRecordPatch } from './recordPatch';
 import { mergeTags, removeTemplate, updateTag } from './tagCommands';
@@ -98,6 +100,7 @@ export function executeProjectCommand(
   environment: CommandEnvironment,
 ): Result<CommandResult> {
   if (isEntityCommand(command)) return executeEntityCommand(doc, command, environment);
+  if (isDocumentCommand(command)) return executeDocumentCommand(doc, command, environment);
   switch (command.kind) {
     case 'renameProject':
       return renameProject(doc, command);

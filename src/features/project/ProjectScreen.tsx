@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react';
-import { type BoardId, type CommandEnvironment } from '../../core';
+import { type BoardId, type CommandEnvironment, type DocumentId } from '../../core';
 import type { AssetStore, OpenProject } from '../../data';
 import { t } from '../../i18n';
 import { EntityContext } from '../../elements';
 import { EntityOverlays, useProjectEntities, type ProjectEntitiesSession } from '../entities';
+import { useDocuments, type DocumentsSession } from '../documents';
+import { useProjectDocuments } from './useProjectDocuments';
 import { useWorkspace, useWorkspaceState } from '../workspace';
 import { BoardArea, useBoardDirectory } from './BoardArea';
 import { BoardGallery } from './BoardGallery';
@@ -33,6 +35,8 @@ interface ProjectBodyProps {
   readonly project: OpenProject;
   readonly folder: string;
   readonly boardId: BoardId | null;
+  readonly documentId: DocumentId | null;
+  readonly documents: DocumentsSession;
   readonly assets: AssetStore | null;
   readonly openAsset: ((asset: string, mime: string) => Promise<void>) | null;
   readonly environment: CommandEnvironment;
@@ -46,24 +50,28 @@ function ProjectView({
   project,
   folder,
   boardId,
+  documentId,
 }: {
   readonly project: OpenProject;
   readonly folder: string;
   readonly boardId: BoardId | null;
+  readonly documentId: DocumentId | null;
 }) {
   const { services } = useWorkspace();
   const { assets, openAsset } = useProjectAssets(services, folder);
   const environment = useMemo(() => ({ clock: services.clock, ids: services.ids }), [services]);
   const tags = useProjectTags(project, environment);
   const session = useProjectEntities(project, environment, assets, useTagLinks(tags));
+  const documents = useDocuments(project.projectDoc.doc, environment);
   const [ui] = useState(createProjectUi);
   if (session === null || tags === null) return <Message text={t('project.loading')} />;
-  const props = { project, folder, boardId, assets, openAsset, environment, session, tags, ui };
-  return <ProjectBody {...props} />;
+  const props = { project, folder, boardId, documentId, documents, assets, openAsset };
+  return <ProjectBody {...props} environment={environment} session={session} tags={tags} ui={ui} />;
 }
 
 function ProjectBody(props: ProjectBodyProps) {
   const { project, folder, boardId, assets, openAsset, environment, session, tags, ui } = props;
+  const { documentId, documents } = props;
   const workspace = useWorkspace();
   const allBoards = useAllBoards(project.projectDoc.doc);
   const boards = useMemo(() => allBoards.filter((item) => item.deletedAt === null), [allBoards]);
@@ -121,6 +129,8 @@ function ProjectBody(props: ProjectBodyProps) {
     ui,
     focus: search.focus,
   });
+  const docs = useProjectDocuments({ project, documents, documentId, ui, workspace });
+  if (docs.screen !== null) return docs.screen;
   if (tree === null) return <Message text={t('project.noBoard')} />;
   // Доска пропала (удалили на другом устройстве) — назад к списку досок.
   if (boardId !== null && board === undefined) return <MissingBoard />;
@@ -136,7 +146,11 @@ function ProjectBody(props: ProjectBodyProps) {
         <header className={styles.header}>
           <BackButton />
           <h1 className={styles.projectTitle}>{project.meta.name}</h1>
-          <SearchButtons onSearch={openSearch} onLibrary={session.ui.openLibrary} />
+          <SearchButtons
+            onSearch={openSearch}
+            onLibrary={session.ui.openLibrary}
+            onDocuments={docs.openLibrary}
+          />
           <SyncStatus folder={folder} />
         </header>
       ) : (
@@ -153,6 +167,7 @@ function ProjectBody(props: ProjectBodyProps) {
           onRename={setRenaming}
           onSearch={openSearch}
           onLibrary={session.ui.openLibrary}
+          onDocuments={docs.openLibrary}
         />
       )}
       <div className={styles.body}>
@@ -214,6 +229,7 @@ function ProjectBody(props: ProjectBodyProps) {
               },
             }}
           />
+          {docs.overlays}
         </div>
       </div>
       {renamed !== undefined && (
@@ -234,9 +250,11 @@ function ProjectBody(props: ProjectBodyProps) {
 export function ProjectScreen({
   folder,
   boardId,
+  documentId,
 }: {
   readonly folder: string;
   readonly boardId: BoardId | null;
+  readonly documentId: DocumentId | null;
 }) {
   const workspace = useWorkspace();
   const deviceId = useWorkspaceState((state) => state.settings.deviceId);
@@ -246,7 +264,12 @@ export function ProjectScreen({
   return (
     <div className={styles.screen}>
       {project.status === 'ready' ? (
-        <ProjectView project={project.value} folder={folder} boardId={boardId} />
+        <ProjectView
+          project={project.value}
+          folder={folder}
+          boardId={boardId}
+          documentId={documentId}
+        />
       ) : (
         <>
           <header className={styles.header}>

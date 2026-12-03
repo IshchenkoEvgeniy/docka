@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { loadCameraMemory, loadDeviceSettings } from '../data';
 import {
   HomeScreen,
@@ -14,9 +14,13 @@ import {
 import { DEFAULT_LANGUAGE, t } from '../i18n';
 import { applyTheme } from '../ui';
 import { CanvasBenchmark } from './dev/CanvasBenchmark';
-import { EditorBenchmark } from './dev/EditorBenchmark';
 import { createPlatform } from './services';
 import styles from './App.module.css';
+
+// Замер редактора тянет CodeMirror — грузится только по своему адресу.
+const EditorBenchmark = lazy(() =>
+  import('./dev/EditorBenchmark').then((module) => ({ default: module.EditorBenchmark })),
+);
 
 async function startWorkspace(): Promise<Workspace> {
   const platform = await createPlatform();
@@ -39,7 +43,14 @@ function Screens() {
     applyTheme(theme);
   }, [theme]);
   if (route.screen === 'project')
-    return <ProjectScreen key={route.folder} folder={route.folder} boardId={route.boardId} />;
+    return (
+      <ProjectScreen
+        key={route.folder}
+        folder={route.folder}
+        boardId={route.boardId}
+        documentId={route.documentId ?? null}
+      />
+    );
   if (route.screen === 'settings') return <SettingsScreen />;
   return <HomeScreen />;
 }
@@ -63,7 +74,12 @@ export function App() {
     );
   }, []);
   if (window.location.hash === '#benchmark') return <CanvasBenchmark />;
-  if (window.location.hash === '#editor-benchmark') return <EditorBenchmark />;
+  if (window.location.hash === '#editor-benchmark')
+    return (
+      <Suspense fallback={<div className={styles.splash}>{t('app.loading')}</div>}>
+        <EditorBenchmark />
+      </Suspense>
+    );
   if (startup.status !== 'ready')
     return (
       <div className={styles.splash}>

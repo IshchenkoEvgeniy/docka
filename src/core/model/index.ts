@@ -12,6 +12,7 @@ export * from './settings';
 export * from './richText';
 export * from './markdown';
 export * from './entity';
+export * from './document';
 export * from './entityBuiltinKeys';
 export * from './entityBuiltins';
 export * from './template';

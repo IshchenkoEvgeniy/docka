@@ -6,7 +6,7 @@ import { documentExtensions, type DocumentEditorOptions } from './documentExtens
 import styles from './Editor.module.css';
 
 interface DocumentEditorProps extends DocumentEditorOptions {
-  readonly className?: string;
+  readonly className?: string | undefined;
   readonly autoFocus?: boolean;
   /** Подпись поля для экранного диктора. */
   readonly label: string;

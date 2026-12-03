@@ -6,8 +6,10 @@ import {
   createMemoryFileSystem,
   createSequentialIdGenerator,
   type BoardId,
+  type DocumentId,
   type MemoryFileSystem,
 } from '../core';
+import { documentTextOf } from './documentText';
 import { executeBoardCommand, executeProjectCommand } from './commands';
 import {
   MIGRATIONS,
@@ -16,7 +18,7 @@ import {
   type Migration,
 } from './migrations';
 import { createProject, openProject, type ProjectContext } from './project';
-import { readBoards, readElements, readEntityTypes } from './projectDocument';
+import { readBoards, readDocuments, readElements, readEntityTypes } from './projectDocument';
 
 /** Тестовые миграции «будущих» версий 2 и 3: помечают элементы досок и документ проекта. */
 function futureMigrations() {
@@ -234,7 +236,7 @@ describe('миграция проекта', () => {
     expect(readBoards(opened.value.projectDoc.doc).invalid).toEqual([]);
   });
 
-  it('форматы 4 и 5: старая доска открывается без изменений карточек, tree и arc — только по команде', async () => {
+  it('форматы 4–6: старая доска открывается без изменений карточек, tree и arc — только по команде', async () => {
     const fs = createMemoryFileSystem();
     const boardId = await oldProject(fs);
     const opened = await openProject(context(fs));
@@ -243,9 +245,34 @@ describe('миграция проекта', () => {
     const elements = readElements(board.doc);
     expect(elements.invalid).toEqual([]);
     expect(elements.items[0]?.tree).toBeUndefined();
-    expect(documentFormatVersion(board.doc)).toBe(5);
-    expect(projectJson(fs).formatVersion).toBe(5);
-    expect(FORMAT_VERSION).toBe(5);
+    expect(documentFormatVersion(board.doc)).toBe(FORMAT_VERSION);
+    expect(projectJson(fs).formatVersion).toBe(FORMAT_VERSION);
+  });
+
+  it('формат 6: старый проект получает пустую библиотеку документов, текст документа сохраняется', async () => {
+    const fs = createMemoryFileSystem();
+    await oldProject(fs);
+    const opened = await openProject(context(fs));
+    if (!opened.ok) throw new Error(opened.error);
+    const project = opened.value;
+    expect(FORMAT_VERSION).toBe(6);
+    expect(projectJson(fs).formatVersion).toBe(6);
+    expect(readDocuments(project.projectDoc.doc).items).toEqual([]);
+    const created = executeProjectCommand(
+      project.projectDoc.doc,
+      { kind: 'createDocument', folderId: null, title: 'Сюжет' },
+      context(fs),
+    );
+    const documentId = (created.ok ? created.value.createdId : '') as DocumentId; // создан выше
+    const text = await project.openText(documentId);
+    documentTextOf(text.doc).insert(0, '# Акт 1');
+    expect(documentFormatVersion(text.doc)).toBe(6);
+    await project.close();
+    const reopened = await openProject(context(fs));
+    if (!reopened.ok) throw new Error(reopened.error);
+    const again = await reopened.value.openText(documentId);
+    expect(documentTextOf(again.doc).toJSON()).toBe('# Акт 1');
+    expect(readDocuments(reopened.value.projectDoc.doc).items[0]?.title).toBe('Сюжет');
   });
 
   it('версия документа при слиянии только растёт', () => {

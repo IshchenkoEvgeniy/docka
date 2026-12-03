@@ -48,9 +48,11 @@ export function MissingBoard() {
 export function SearchButtons({
   onSearch,
   onLibrary,
+  onDocuments,
 }: {
   readonly onSearch: () => void;
   readonly onLibrary: () => void;
+  readonly onDocuments: () => void;
 }) {
   return (
     <>
@@ -59,6 +61,9 @@ export function SearchButtons({
       </Button>
       <Button variant="ghost" onClick={onLibrary} title={t('project.entities')}>
         {t('project.entitiesButton')}
+      </Button>
+      <Button variant="ghost" onClick={onDocuments} title={t('project.documents')}>
+        {t('project.documentsButton')}
       </Button>
     </>
   );

@@ -1,6 +1,11 @@
 /**
- * Документы Markdown (ТЗ, раздел 6А; ADR 0014): редактор с живым просмотром поверх Y.Text.
+ * Документы Markdown (ТЗ, раздел 6А; ADR 0014): библиотека с папками, экран документа,
+ * редактор с живым просмотром поверх Y.Text.
  */
+export { DocumentOverlays } from './DocumentOverlays';
+export { useDocuments } from './useDocuments';
+export type { DocumentsSession } from './useDocuments';
+export { LazyDocumentScreen as DocumentScreen } from './screen/LazyDocumentScreen';
 export { DocumentEditor } from './editor/DocumentEditor';
 export { documentEditorClass } from './editor/editorClass';
 export { documentExtensions } from './editor/documentExtensions';
