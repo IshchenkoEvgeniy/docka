@@ -32,12 +32,14 @@ pnpm check
 if ($LASTEXITCODE -ne 0) { Fail 'Проверки не прошли — сборка остановлена. Пришлите build-windows-log.txt.' }
 
 Step 'Сборка установщика (первый раз — 5–15 минут)'
+$buildStarted = [DateTime]::UtcNow
 pnpm tauri build --bundles nsis
 if ($LASTEXITCODE -ne 0) { Fail 'Сборка не прошла. Пришлите build-windows-log.txt.' }
 
-$setup = Get-ChildItem 'src-tauri\target\release\bundle\nsis' -Filter '*-setup.exe' -ErrorAction SilentlyContinue |
+$setup = Get-ChildItem 'src-tauri\target\release\bundle\nsis' -Filter "Doska_${version}_*-setup.exe" -File -ErrorAction SilentlyContinue |
+    Where-Object { $_.LastWriteTimeUtc -ge $buildStarted } |
     Sort-Object LastWriteTime -Descending | Select-Object -First 1
-if (-not $setup) { Fail 'Не найден установщик в src-tauri\target\release\bundle\nsis.' }
+if (-not $setup) { Fail "Сборка не создала новый установщик версии $version в src-tauri\target\release\bundle\nsis." }
 New-Item -ItemType Directory -Force 'release' | Out-Null
 $target = Join-Path $projectDir "release\Doska-$version-setup.exe"
 Copy-Item $setup.FullName $target -Force
