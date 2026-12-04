@@ -32,6 +32,7 @@ export function hintLineStart(state: EditorState, focused: boolean): number | nu
 }
 
 function decorate(view: EditorView, hint: string): DecorationSet {
+  if (view.state.readOnly) return Decoration.none;
   const at = hintLineStart(view.state, view.hasFocus);
   if (at === null) return Decoration.none;
   const line = Decoration.line({ class: 'cm-md-hint', attributes: { 'data-hint': hint } });
@@ -46,7 +47,12 @@ export function emptyLineHint(hint: string): Extension {
         this.decorations = decorate(view, hint);
       }
       update(update: ViewUpdate) {
-        if (update.docChanged || update.selectionSet || update.focusChanged)
+        if (
+          update.docChanged ||
+          update.selectionSet ||
+          update.focusChanged ||
+          update.state.readOnly !== update.startState.readOnly
+        )
           this.decorations = decorate(update.view, hint);
       }
     },

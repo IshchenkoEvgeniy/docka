@@ -38,10 +38,14 @@ export interface DocumentProperty {
 const FENCE = /^---\s*$/;
 const CLOSE = /^(---|\.\.\.)\s*$/;
 
+export function isFrontmatterOpening(line: string): boolean {
+  return FENCE.test(line);
+}
+
 /** Границы блока свойств или null, если документ начинается не с него. */
 export function frontmatterRange(text: string): FrontmatterRange | null {
   const firstEnd = text.indexOf('\n');
-  if (firstEnd < 0 || !FENCE.test(text.slice(0, firstEnd))) return null;
+  if (firstEnd < 0 || !isFrontmatterOpening(text.slice(0, firstEnd))) return null;
   let start = firstEnd + 1;
   while (start <= text.length) {
     const end = text.indexOf('\n', start);

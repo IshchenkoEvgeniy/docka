@@ -40,7 +40,7 @@ describe('меню «/»', () => {
 
   it('набранное после «/» фильтрует пункты', () => {
     expect(slashItems('').length).toBeGreaterThan(8);
-    expect(slashItems('загол').map((item) => item.id)).toEqual(['h1', 'h2', 'h3']);
+    expect(slashItems('загол').map((item) => item.id)).toEqual(['h1', 'h2', 'h3', 'h4']);
     expect(complete('/таблиц')?.options.map((option) => option.label)).toEqual(['Таблица']);
     expect(complete('/ничего')).toBeNull();
   });

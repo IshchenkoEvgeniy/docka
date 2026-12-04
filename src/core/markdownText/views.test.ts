@@ -54,4 +54,15 @@ describe('вид «таблица»', () => {
   it('без строки-разделителя таблицы нет', () => {
     expect(blockTable('| a | b |\nтекст', whole('| a | b |\nтекст'))).toBeNull();
   });
+
+  it('обратная косая черта перед чертой ячейки сохраняется без лишнего столбца', () => {
+    const first = blockTable(text, whole(text))?.rows[0]?.[0];
+    if (first === undefined) throw new Error('нет ячейки');
+    const value = String.raw`путь \| склад`;
+    const updated = apply(text, cellChange(first, value));
+    expect(blockTable(updated, whole(updated))?.rows[0]?.map((cell) => cell.text)).toEqual([
+      value,
+      'трактирщик',
+    ]);
+  });
 });

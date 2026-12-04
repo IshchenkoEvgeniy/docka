@@ -1,5 +1,5 @@
 import type { CSSProperties, PointerEvent } from 'react';
-import type { DocumentFolder, DocumentFolderId, MarkdownDocument } from '../../../core';
+import type { DocumentFolder, DocumentFolderId, DocumentId, MarkdownDocument } from '../../../core';
 import { t } from '../../../i18n';
 import { Icon } from '../../../ui';
 import { LibraryIcon } from './LibraryIcon';
@@ -10,6 +10,8 @@ import styles from './Library.module.css';
 
 export interface RowHandlers {
   readonly expanded: ReadonlySet<string>;
+  readonly filtering: boolean;
+  readonly active: DocumentId | null;
   readonly onToggle: (folder: DocumentFolder) => void;
   readonly onOpen: (document: MarkdownDocument) => void;
   /** Меню «⋯» в точке нажатия. */
@@ -57,7 +59,7 @@ function FolderRow({
   depth: number;
   handlers: RowHandlers;
 }) {
-  const open = handlers.expanded.has(node.folder.id);
+  const open = handlers.filtering || handlers.expanded.has(node.folder.id);
   const { folder } = node;
   const name = folder.name;
   const target = handlers.dropTarget === folder.id;
@@ -112,6 +114,7 @@ function DocumentRow({
         <button
           type="button"
           className={styles.rowMain}
+          aria-current={handlers.active === document.id ? 'page' : undefined}
           onPointerDown={(event) => {
             const item = {
               kind: 'document',

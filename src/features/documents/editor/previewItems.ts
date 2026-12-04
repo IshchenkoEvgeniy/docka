@@ -23,6 +23,7 @@ interface Collector {
   readonly state: EditorState;
   readonly active: ReadonlySet<number>;
   readonly items: PreviewItem[];
+  readonly noteMarkers: Set<number>;
   readonly status: (target: string) => LinkStatus;
 }
 
@@ -110,13 +111,27 @@ function image(c: Collector, node: SyntaxNodeRef): void {
 /** Обработан ли узел: заходить внутрь (enter), не заходить (skip) или не этот вид узла (null). */
 type Visited = 'enter' | 'skip' | null;
 
+function quote(c: Collector, node: SyntaxNodeRef): void {
+  const line = lineOf(c, node.from);
+  const note = /^>[ \t]*(\[!note\])(?=\s|$)/i.exec(c.state.doc.sliceString(node.from, line.to));
+  markLines(c, node, note === null ? 'cm-md-quote' : 'cm-md-callout');
+  if (note?.[1] === undefined) return;
+  const to = node.from + note[0].length;
+  const from = to - note[1].length;
+  c.noteMarkers.add(from);
+  if (!isActive(c, from)) c.items.push({ kind: 'note', from, to });
+}
+
 /** Блоки: цитата, код, таблица, разделитель. */
 function visitBlock(c: Collector, node: SyntaxNodeRef): Visited {
   switch (node.name) {
     case 'Blockquote':
-      markLines(c, node, 'cm-md-quote');
+      quote(c, node);
       return 'enter';
     case 'FencedCode':
+      for (const marker of node.node.getChildren('CodeMark')) blockMark(c, marker);
+      markLines(c, node, 'cm-md-code');
+      return 'skip';
     case 'CodeBlock':
       markLines(c, node, 'cm-md-code');
       // Внутри блока кода разметка не разбирается: метки не прячем.
@@ -136,6 +151,7 @@ function visitBlock(c: Collector, node: SyntaxNodeRef): Visited {
 function visitLink(c: Collector, node: SyntaxNodeRef): Visited {
   switch (node.name) {
     case 'Link':
+      if (c.noteMarkers.has(node.from)) return 'skip';
       link(c, node);
       return 'enter';
     case 'Image':
@@ -203,7 +219,7 @@ export function collectPreview(
   active: ReadonlySet<number>,
   status: (target: string) => LinkStatus = () => 'found',
 ): PreviewItem[] {
-  const collector: Collector = { state, active, items: [], status };
+  const collector: Collector = { state, active, items: [], noteMarkers: new Set(), status };
   const tree = syntaxTree(state);
   for (const range of ranges) {
     tree.iterate({ from: range.from, to: range.to, enter: (node) => visit(collector, node) });

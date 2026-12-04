@@ -1,5 +1,5 @@
-import { EditorSelection, EditorState } from '@codemirror/state';
-import { describe, expect, it } from 'vitest';
+import { EditorSelection, EditorState, Text } from '@codemirror/state';
+import { describe, expect, it, vi } from 'vitest';
 import { frontmatterHider } from './frontmatterHider';
 
 const TEXT = '---\nстатус: черновик\n---\n# Акт 1';
@@ -19,5 +19,19 @@ describe('скрытый блок свойств', () => {
     expect(state.update({ selection: EditorSelection.cursor(0) }).state.selection.main.head).toBe(
       0,
     );
+  });
+
+  it('длинный документ без свойств не преобразуется целиком в строку', () => {
+    const doc = Text.of(['# Акт 1', 'Текст.'.repeat(5000)]);
+    const readAll = vi.spyOn(doc, 'toString');
+    try {
+      const state = EditorState.create({ doc, extensions: frontmatterHider() });
+      expect(state.update({ selection: EditorSelection.cursor(0) }).state.selection.main.head).toBe(
+        0,
+      );
+      expect(readAll).not.toHaveBeenCalled();
+    } finally {
+      readAll.mockRestore();
+    }
   });
 });

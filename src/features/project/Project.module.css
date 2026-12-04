@@ -32,6 +32,24 @@
   min-width: 0;
 }
 
+.documentArea {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.documentPane {
+  flex: 1;
+  min-height: 0;
+}
+
+.documentLibrary {
+  flex: none;
+  max-width: 33vw;
+  min-height: 0;
+}
+
 .crumbs {
   display: flex;
   flex: 1;

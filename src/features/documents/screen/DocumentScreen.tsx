@@ -1,34 +1,33 @@
-import { EditorSelection } from '@codemirror/state';
-import { EditorView } from '@codemirror/view';
-import { useEffect, useMemo, useState } from 'react';
+import type { EditorView } from '@codemirror/view';
+import { openSearchPanel } from '@codemirror/search';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  documentOutline,
   folderLookup,
   isDocumentInTrash,
   normalizeName,
   type Board,
   type DocumentId,
-  type MarkdownDocument,
 } from '../../../core';
 import { t } from '../../../i18n';
-import { Button, Menu } from '../../../ui';
-import { DocumentEditor } from '../editor/DocumentEditor';
+import { Button, isModalOpen } from '../../../ui';
+import { isMacPlatform, matchesCombo, parseCombo, PROJECT_SEARCH_COMBO } from '../../hotkeys';
+import { DOCUMENT_FIND_COMBO } from '../editor/documentHotkeys';
 import { IconDialog } from '../library/IconDialog';
 import { documentLabel } from '../library/libraryMenus';
-import { PropertiesPanel } from '../properties/PropertiesPanel';
 import type { AssetStore } from '../../../data';
 import type { DocumentsSession } from '../useDocuments';
-import { useDocumentMedia } from './useDocumentMedia';
 import { PlaceMenu } from './PlaceMenu';
-import { BacklinksPanel } from './BacklinksPanel';
-import { DocumentHeading } from './DocumentHeading';
-import { DocumentOutline } from './DocumentOutline';
+import { BlockMenu } from './BlockMenu';
+import { DocumentWorkspace, type DocumentMode, type DocumentPanel } from './DocumentWorkspace';
+import type { DocumentPositions } from './documentPosition';
+import { DocumentHeaderAction } from './DocumentHeaderAction';
 import { DocumentPath } from './DocumentPath';
-import { DocumentToolbar } from './DocumentToolbar';
-import { useDocumentLinks, type DocumentNavigation } from './useDocumentLinks';
-import { useDocumentText, type DocumentTextState } from './useDocumentText';
-import { useTextStats } from './useTextStats';
+import { type DocumentNavigation } from './useDocumentLinks';
+import { useDocumentText } from './useDocumentText';
 import styles from './DocumentScreen.module.css';
+
+const searchShortcut = parseCombo(PROJECT_SEARCH_COMBO);
+const findShortcut = parseCombo(DOCUMENT_FIND_COMBO);
 
 export interface DocumentScreenProps {
   readonly documentId: DocumentId;
@@ -41,6 +40,12 @@ export interface DocumentScreenProps {
   readonly openAsset: ((asset: string, mime: string) => Promise<void>) | null;
   readonly onBack: () => void;
   readonly onLibrary: () => void;
+  readonly onSearch: () => void;
+  readonly positions: DocumentPositions;
+  readonly panel: DocumentPanel;
+  readonly panelWidth: number;
+  readonly onPanelResize: (width: number) => void;
+  readonly setPanel: (panel: DocumentPanel) => void;
   /** «Блок на доску»: карточка блока под курсором — на доску; null — некуда. */
   readonly placeBlock: ((blockId: string) => void) | null;
   /** «Разложить на доску»: карточки разделов верхнего уровня сеткой; null — некуда. */
@@ -56,124 +61,50 @@ function Notice({ text, onBack }: { text: string; onBack: () => void }) {
   );
 }
 
-/** Переход к разделу после открытия по ссылке `[[Документ#Раздел]]`. */
-function useAnchorJump(view: EditorView | null, session: DocumentsSession, documentId: DocumentId) {
-  const { anchor, setAnchor } = session;
-  useEffect(() => {
-    if (view === null || anchor?.documentId !== documentId) return;
-    const wanted = normalizeName(anchor.heading);
-    const heading = documentOutline(view.state.doc.toString()).find(
-      (item) => normalizeName(item.title) === wanted,
-    );
-    if (heading !== undefined)
-      view.dispatch({
-        selection: EditorSelection.cursor(heading.from),
-        effects: EditorView.scrollIntoView(heading.from, { y: 'start', yMargin: 16 }),
-      });
-    setAnchor(null);
-  }, [view, anchor, setAnchor, documentId]);
-}
-
-/** Боковая панель экрана документа. */
-type SidePanel = 'outline' | 'backlinks' | null;
-
-interface WorkspaceProps extends Omit<DocumentScreenProps, 'onBack' | 'onLibrary'> {
-  readonly text: Extract<DocumentTextState, { status: 'ready' }>;
-  readonly view: EditorView | null;
-  readonly onView: (view: EditorView | null) => void;
-  readonly panel: SidePanel;
-  readonly onClosePanel: () => void;
-  readonly record: MarkdownDocument;
-  readonly onRename: (title: string) => string | null;
-  readonly onIcon: () => void;
-}
-
-/** Текст, оглавление, кнопки разметки над клавиатурой и меню ссылок. */
-function DocumentWorkspace(props: WorkspaceProps) {
-  const { text, panel, onClosePanel, session, boards, navigate, documentId, view } = props;
-  const { links, menu, closeMenu, followName } = useDocumentLinks({
-    session,
-    boards,
-    navigate,
-    documentId,
-    view,
-  });
-  const media = useDocumentMedia({
-    session,
-    assets: props.assets,
-    openAsset: props.openAsset,
-    candidates: links.candidates,
-    navigate,
-  });
-  useAnchorJump(view, session, documentId);
-  const stats = useTextStats(text.text);
-  return (
-    <>
-      <div className={styles.workspace}>
-        <div className={styles.body}>
-          <article className={styles.page}>
-            <DocumentHeading
-              document={props.record}
-              stats={stats}
-              onRename={props.onRename}
-              onIcon={props.onIcon}
-            />
-            <PropertiesPanel text={text.text} view={view} onFollow={followName} />
-            <hr className={styles.divider} />
-            <DocumentEditor
-              className={styles.editor}
-              text={text.text}
-              undoManager={text.undoManager}
-              links={links}
-              media={media}
-              hint={t('documents.screen.hint')}
-              label={t('documents.screen.editor')}
-              onView={props.onView}
-            />
-          </article>
-        </div>
-        {panel === 'outline' && (
-          <DocumentOutline text={text.text} view={view} onClose={onClosePanel} />
-        )}
-        {panel === 'backlinks' && (
-          <BacklinksPanel
-            documentId={documentId}
-            session={session}
-            boards={boards}
-            navigate={navigate}
-            onClose={onClosePanel}
-          />
-        )}
-      </div>
-      <DocumentToolbar view={view} undoManager={text.undoManager} />
-      {menu !== null && (
-        <Menu
-          title={menu.title}
-          closeLabel={t('common.close')}
-          entries={menu.entries}
-          position={menu.position}
-          onClose={closeMenu}
-        />
-      )}
-    </>
-  );
-}
-
 /** Документ на весь экран: название, текст с живым просмотром, оглавление (ТЗ, раздел 6А). */
 export function DocumentScreen(props: DocumentScreenProps) {
-  const { documentId, session, onBack, onLibrary } = props;
+  const { documentId, session, onBack, onLibrary, onSearch } = props;
   const { library, actions } = session;
   const record = library.documents.find((document) => document.id === documentId);
   const lookup = useMemo(() => folderLookup(library.folders), [library.folders]);
   const missing = record === undefined || isDocumentInTrash(record, lookup);
   const text = useDocumentText(session.project, documentId);
-  const [panel, setPanel] = useState<SidePanel>(null);
+  const { panel, setPanel } = props;
   const [view, setView] = useState<EditorView | null>(null);
   const [choosingIcon, setChoosingIcon] = useState(false);
+  const [mode, setMode] = useState<DocumentMode>('live');
+  const findHost = useRef<HTMLDivElement>(null);
+  const reading = mode === 'reading';
+  const ready = !missing && text.status === 'ready';
   const { placeBlock, spread } = props;
-  const toggle = (next: Exclude<SidePanel, null>) => {
+  const toggle = (next: Exclude<DocumentPanel, null>) => {
     setPanel(panel === next ? null : next);
   };
+  const toggleMode = (next: DocumentMode): void => {
+    if (text.status !== 'ready') return;
+    text.undoManager.stopCapturing();
+    setMode((current) => (current === next ? 'live' : next));
+  };
+  const find = () => {
+    if (view !== null) openSearchPanel(view);
+  };
+  useEffect(() => {
+    if (view === null) return undefined;
+    const findInActiveDocument = (event: KeyboardEvent) => {
+      if (
+        event.defaultPrevented ||
+        isModalOpen() ||
+        !matchesCombo(event, findShortcut, isMacPlatform())
+      )
+        return;
+      event.preventDefault();
+      openSearchPanel(view);
+    };
+    window.addEventListener('keydown', findInActiveDocument);
+    return () => {
+      window.removeEventListener('keydown', findInActiveDocument);
+    };
+  }, [view]);
   const rename = (title: string): string | null => {
     const previous = record?.title ?? '';
     const error = actions.run({ kind: 'updateDocument', documentId, changes: { title } });
@@ -186,40 +117,92 @@ export function DocumentScreen(props: DocumentScreenProps) {
     return error;
   };
   return (
-    <div className={styles.screen}>
+    <div
+      className={styles.screen}
+      onKeyDownCapture={(event) => {
+        if (!matchesCombo(event, searchShortcut, isMacPlatform()) || isModalOpen()) return;
+        event.preventDefault();
+        event.stopPropagation();
+        onSearch();
+      }}
+    >
       <header className={styles.header}>
-        <Button variant="ghost" onClick={onBack}>
-          {t('documents.screen.back')}
-        </Button>
+        <DocumentHeaderAction
+          label={t('documents.screen.back')}
+          icon="arrowLeft"
+          onClick={onBack}
+        />
         {!missing && (
           <DocumentPath document={record} folders={library.folders} onLibrary={onLibrary} />
         )}
         <span className={styles.spacer} />
-        <Button
-          variant="ghost"
+        <DocumentHeaderAction
+          label={t('project.search')}
+          icon="search"
+          caption={null}
+          onClick={onSearch}
+        />
+        <DocumentHeaderAction
+          label={t('documents.find.title')}
+          icon="findDocument"
+          caption={null}
+          disabled={view === null}
+          onClick={find}
+        />
+        <DocumentHeaderAction
+          label={t('documents.screen.reading')}
+          icon="book"
+          caption={null}
+          pressed={reading}
+          disabled={!ready}
+          onClick={() => {
+            toggleMode('reading');
+          }}
+        />
+        <DocumentHeaderAction
+          label={t('documents.screen.source')}
+          caption={t('documents.screen.sourceLabel')}
+          icon="code"
+          pressed={mode === 'source'}
+          disabled={!ready}
+          onClick={() => {
+            toggleMode('source');
+          }}
+        />
+        <DocumentHeaderAction
+          label={t('documents.outline.show')}
+          icon="note"
           pressed={panel === 'outline'}
           onClick={() => {
             toggle('outline');
           }}
-        >
-          {t('documents.outline.show')}
-        </Button>
-        <Button
-          variant="ghost"
+        />
+        <DocumentHeaderAction
+          label={t('documents.backlinks.show')}
+          icon="link"
           pressed={panel === 'backlinks'}
           onClick={() => {
             toggle('backlinks');
           }}
-        >
-          {t('documents.backlinks.show')}
-        </Button>
-        {placeBlock !== null && spread !== null && (
+        />
+        {!reading && (
+          <BlockMenu
+            view={view}
+            session={session}
+            place={placeBlock}
+            undoManager={text.status === 'ready' ? text.undoManager : null}
+          />
+        )}
+        {!reading && placeBlock !== null && spread !== null && (
           <PlaceMenu view={view} session={session} placeBlock={placeBlock} spread={spread} />
         )}
-        <Button variant="ghost" onClick={onLibrary}>
-          {t('project.documentsButton')}
-        </Button>
+        <DocumentHeaderAction
+          label={t('project.documentsButton')}
+          icon="document"
+          onClick={onLibrary}
+        />
       </header>
+      <div className={styles.findHost} ref={findHost} />
       {missing ? (
         <Notice text={t('documents.screen.missing')} onBack={onBack} />
       ) : text.status === 'ready' ? (
@@ -234,6 +217,9 @@ export function DocumentScreen(props: DocumentScreenProps) {
           view={view}
           onView={setView}
           panel={panel}
+          onPanel={setPanel}
+          mode={mode}
+          findHost={findHost}
           onClosePanel={() => {
             setPanel(null);
           }}

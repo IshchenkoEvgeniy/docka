@@ -2,12 +2,21 @@ import type { Command, KeyBinding } from '@codemirror/view';
 import type { HotkeyDefinition } from '../../hotkeys';
 import { setHeading, toggleInline, toggleTask, type FormatCommand } from './formatCommands';
 
+export const DOCUMENT_FIND_COMBO = 'Mod+KeyF';
+
 /**
  * Все горячие клавиши документа — единственное место, где они назначаются (ТЗ, раздел 4).
  * Список показывается в настройках; клавиши с `native` обрабатывает сам редактор
  * (отмена — история документа, Tab — отступ), здесь они только для списка.
  */
 export const DOCUMENT_HOTKEYS: readonly HotkeyDefinition[] = [
+  {
+    id: 'find',
+    combos: [DOCUMENT_FIND_COMBO],
+    label: 'documents.find.title',
+    group: 'hotkeys.group.document',
+    native: true,
+  },
   {
     id: 'undo',
     combos: ['Mod+KeyZ'],
@@ -85,6 +94,7 @@ const COMMANDS: Readonly<Record<string, FormatCommand>> = {
 /** Правка разметки как команда редактора (одна правка — один шаг отмены). */
 export function asCommand(format: FormatCommand): Command {
   return (view) => {
+    if (view.state.readOnly) return false;
     const spec = format(view.state);
     if (spec === null) return false;
     view.dispatch(view.state.update(spec, { userEvent: 'input.format', scrollIntoView: true }));

@@ -11,10 +11,12 @@ import {
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
 import { tags } from '@lezer/highlight';
 import { Hashtag, WikiLink } from '../../../core';
+import { t } from '../../../i18n';
 import { linkStatus, linkSupport } from './linkSupport';
 import { mediaSupport, type MediaSupport } from './mediaSupport';
 import { EmbedWidget, ImageWidget } from './mediaWidgets';
 import { activeLines, collectPreview, type PreviewItem } from './previewItems';
+import { tablePreview } from './tablePreview';
 
 /**
  * Декорации живого просмотра (ADR 0014). Строятся только для видимой части текста, поэтому
@@ -38,16 +40,28 @@ class RuleWidget extends WidgetType {
   }
 }
 
+class NoteWidget extends WidgetType {
+  toDOM(): HTMLElement {
+    const label = document.createElement('span');
+    label.className = 'cm-md-callout-label';
+    label.textContent = t('documents.slash.note');
+    return label;
+  }
+}
+
 class CheckboxWidget extends WidgetType {
   constructor(
     private readonly checked: boolean,
     private readonly from: number,
+    private readonly readOnly: boolean,
   ) {
     super();
   }
 
   override eq(other: CheckboxWidget): boolean {
-    return other.checked === this.checked && other.from === this.from;
+    return (
+      other.checked === this.checked && other.from === this.from && other.readOnly === this.readOnly
+    );
   }
 
   toDOM(view: EditorView): HTMLElement {
@@ -55,11 +69,13 @@ class CheckboxWidget extends WidgetType {
     box.type = 'checkbox';
     box.className = 'cm-md-checkbox';
     box.checked = this.checked;
+    box.disabled = this.readOnly;
     box.addEventListener('mousedown', (event) => {
       // Иначе редактор поставит курсор в скобки и флажок сменится исходным текстом.
       event.preventDefault();
     });
     box.addEventListener('change', () => {
+      if (view.state.readOnly) return;
       view.dispatch({
         changes: { from: this.from + 1, to: this.from + 2, insert: this.checked ? ' ' : 'x' },
       });
@@ -75,6 +91,7 @@ class CheckboxWidget extends WidgetType {
 const hidden = Decoration.replace({});
 const bullet = Decoration.replace({ widget: new BulletWidget() });
 const rule = Decoration.replace({ widget: new RuleWidget() });
+const note = Decoration.replace({ widget: new NoteWidget() });
 const tag = Decoration.mark({ class: 'cm-md-tag' });
 
 /** Разбор и просмотр текста вставки: без вставок внутри (нет зацикливания). */
@@ -82,6 +99,7 @@ function embedExtensions(): Extension {
   return [
     markdown({ base: markdownLanguage, extensions: [WikiLink, Hashtag] }),
     previewPlugin,
+    tablePreview,
     syntaxHighlighting(markdownHighlight),
   ];
 }
@@ -106,7 +124,11 @@ function mediaDecoration(item: MediaItem, media: MediaSupport): Range<Decoration
   }
 }
 
-function toDecoration(item: PreviewItem, media: MediaSupport): Range<Decoration> {
+function toDecoration(
+  item: PreviewItem,
+  media: MediaSupport,
+  readOnly: boolean,
+): Range<Decoration> {
   switch (item.kind) {
     case 'image':
     case 'file':
@@ -120,6 +142,8 @@ function toDecoration(item: PreviewItem, media: MediaSupport): Range<Decoration>
       return bullet.range(item.from, item.to);
     case 'rule':
       return rule.range(item.from, item.to);
+    case 'note':
+      return note.range(item.from, item.to);
     case 'tag':
       return tag.range(item.from, item.to);
     case 'link':
@@ -128,21 +152,20 @@ function toDecoration(item: PreviewItem, media: MediaSupport): Range<Decoration>
         attributes: { 'data-link-target': item.target },
       }).range(item.from, item.to);
     case 'checkbox':
-      return Decoration.replace({ widget: new CheckboxWidget(item.checked, item.from) }).range(
-        item.from,
-        item.to,
-      );
+      return Decoration.replace({
+        widget: new CheckboxWidget(item.checked, item.from, readOnly),
+      }).range(item.from, item.to);
   }
 }
 
 function buildDecorations(view: EditorView): DecorationSet {
-  const active = activeLines(view.state, view.hasFocus);
+  const active = activeLines(view.state, view.hasFocus && !view.state.readOnly);
   const { candidates } = view.state.facet(linkSupport);
   const status = (target: string) => linkStatus(target, candidates);
   const items = collectPreview(view.state, view.visibleRanges, active, status);
   const media = view.state.facet(mediaSupport);
   return Decoration.set(
-    items.map((item) => toDecoration(item, media)),
+    items.map((item) => toDecoration(item, media, view.state.readOnly)),
     true,
   );
 }
@@ -164,6 +187,7 @@ const previewPlugin = ViewPlugin.fromClass(
         update.viewportChanged ||
         update.selectionSet ||
         update.focusChanged ||
+        update.startState.readOnly !== update.state.readOnly ||
         linksChanged
       )
         this.decorations = buildDecorations(update.view);

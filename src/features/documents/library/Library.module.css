@@ -25,6 +25,42 @@
   user-select: none;
 }
 
+.docked {
+  position: relative;
+  z-index: auto;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  box-shadow: none;
+}
+
+.docked .header {
+  gap: var(--space-1);
+  padding-inline: var(--space-2);
+}
+
+.docked .header button {
+  padding-inline: var(--space-2);
+}
+
+.filter {
+  min-height: var(--touch-target);
+  min-width: 0;
+  margin: 0 var(--space-2);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-canvas);
+  color: inherit;
+  font: inherit;
+}
+
+.rowMain[aria-current='page'] {
+  background: var(--color-overlay);
+  color: var(--color-accent);
+  box-shadow: inset 2px 0 var(--color-accent);
+}
+
 .header {
   position: sticky;
   top: 0;
@@ -342,4 +378,73 @@
   background: var(--color-surface);
   color: var(--color-text);
   font: inherit;
+}
+
+@media (hover: hover) and (pointer: fine) and (min-width: 641px) {
+  .docked {
+    --touch-target: 32px;
+
+    gap: var(--space-1);
+    background: var(--color-canvas);
+    font-size: var(--font-size-sm);
+  }
+
+  .docked .header {
+    padding-block: var(--space-1);
+    background: var(--color-canvas);
+  }
+
+  .docked .title {
+    padding-inline-start: var(--space-1);
+    font-size: inherit;
+  }
+
+  .docked .header button,
+  .docked .createAction {
+    min-height: var(--touch-target);
+  }
+
+  .docked .bar {
+    gap: var(--space-1);
+    padding: 0 var(--space-2);
+  }
+
+  .docked .bar [role='radiogroup'] button {
+    min-height: 26px;
+    padding-inline: var(--space-2);
+  }
+
+  .docked .createAction {
+    padding: 0;
+  }
+
+  .docked .createAction span {
+    display: none;
+  }
+
+  .docked .select {
+    max-width: 100%;
+    background: transparent;
+  }
+
+  .docked .rowMain {
+    font-size: var(--font-size-md);
+  }
+
+  .docked .rowMain:hover,
+  .docked .more:hover {
+    background: var(--color-overlay);
+  }
+
+  .docked .rowMain[aria-current='page'] {
+    box-shadow: none;
+  }
+
+  .docked .more {
+    opacity: 0;
+  }
+
+  .docked :is(.row, .rowDropTarget):is(:hover, :focus-within) .more {
+    opacity: 1;
+  }
 }

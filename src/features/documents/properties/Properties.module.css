@@ -145,3 +145,23 @@
   gap: var(--space-2);
   align-items: center;
 }
+
+@media (hover: hover) and (pointer: fine) and (min-width: 641px) {
+  .panel {
+    --touch-target: 32px;
+  }
+
+  .rows {
+    border: 0;
+  }
+
+  .key {
+    padding-inline-start: var(--space-2);
+    border-right: 0;
+    background: transparent;
+  }
+
+  .checkbox {
+    margin-block: 6px;
+  }
+}

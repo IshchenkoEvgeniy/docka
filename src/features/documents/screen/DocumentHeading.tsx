@@ -10,17 +10,28 @@ interface DocumentHeadingProps {
   /** Возвращает текст ошибки или null. */
   readonly onRename: (title: string) => string | null;
   readonly onIcon: () => void;
+  readonly reading?: boolean;
 }
 
 /**
  * Начало страницы, как в Notion и Craft: крупный значок, большое название и строка
  * «создан · слова · символы». Значок меняется нажатием.
  */
-export function DocumentHeading({ document, stats, onRename, onIcon }: DocumentHeadingProps) {
+export function DocumentHeading({
+  document,
+  stats,
+  onRename,
+  onIcon,
+  reading = false,
+}: DocumentHeadingProps) {
   const icon = document.icon ?? '';
   return (
     <div className={styles.heading}>
-      {icon === '' ? (
+      {reading ? (
+        icon === '' ? null : (
+          <span className={styles.pageIcon}>{icon}</span>
+        )
+      ) : icon === '' ? (
         <button type="button" className={styles.addIcon} onClick={onIcon}>
           {t('documents.screen.addIcon')}
         </button>
@@ -34,7 +45,11 @@ export function DocumentHeading({ document, stats, onRename, onIcon }: DocumentH
           {icon}
         </button>
       )}
-      <DocumentTitle title={document.title} onRename={onRename} />
+      {reading ? (
+        <h1 className={styles.title}>{document.title || t('documents.untitled')}</h1>
+      ) : (
+        <DocumentTitle title={document.title} onRename={onRename} />
+      )}
       <p className={styles.meta}>
         {[
           t('documents.screen.created', { date: formatDateTime(document.createdAt) }),

@@ -184,6 +184,7 @@ function ProjectBody(props: ProjectBodyProps) {
         />
       )}
       <div className={styles.body}>
+        {docs.sidebar}
         {docs.screen === null && board !== undefined && treeOpen && (
           <>
             <div

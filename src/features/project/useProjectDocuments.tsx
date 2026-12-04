@@ -1,8 +1,18 @@
-import { useMemo, useRef, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react';
 import { useStore } from 'zustand';
 import {
   BoardIdSchema,
   DocumentIdSchema,
+  folderLookup,
+  isDocumentInTrash,
   type Board,
   type BoardId,
   type DocumentId,
@@ -10,12 +20,15 @@ import {
 import type { AssetStore } from '../../data';
 import {
   DocumentOverlays,
+  DocumentPanelDivider,
   DocumentScreen,
+  DocumentTabs,
   EntityDocumentLinks,
   createDocumentBlock,
   createDocumentWithText,
   storeDocumentFile,
   type DocumentNavigation,
+  type DocumentPositions,
   type DocumentsSession,
 } from '../documents';
 import type { Workspace } from '../workspace';
@@ -23,6 +36,7 @@ import { t } from '../../i18n';
 import { collectBoard } from './collectBoard';
 import type { ProjectUi } from './projectUi';
 import type { DocumentsHost } from './useProjectHost';
+import styles from './Project.module.css';
 
 interface ProjectDocumentsInput {
   readonly documents: DocumentsSession;
@@ -48,6 +62,7 @@ export interface ProjectDocuments {
   readonly host: DocumentsHost;
   /** Библиотека и сообщения поверх доски. */
   readonly overlays: ReactNode;
+  readonly sidebar: ReactNode;
   /** Экран открытого документа вместо доски; null — документ не открыт. */
   readonly screen: ReactNode;
   /** Раздел «В документах» окна сущности. */
@@ -55,11 +70,12 @@ export interface ProjectDocuments {
 }
 
 /** Переходы читают свежие данные через ссылку, поэтому объект не меняется между отрисовками. */
-function useStableNavigation(input: ProjectDocumentsInput) {
+function useStableNavigation(input: ProjectDocumentsInput, openTab: (id: DocumentId) => void) {
   const latest = useRef(input);
   latest.current = input;
   return useMemo(() => {
     const openDocument = (id: DocumentId): void => {
+      openTab(id);
       latest.current.ui.setState({ documents: false });
       latest.current.workspace.openDocument(id);
     };
@@ -81,14 +97,52 @@ function useStableNavigation(input: ProjectDocumentsInput) {
       },
     };
     return { openDocument, navigate };
-  }, []);
+  }, [openTab]);
+}
+
+const WIDE_LIBRARY = '(min-width: 900px)';
+
+function subscribeWidth(listener: () => void) {
+  const query = window.matchMedia(WIDE_LIBRARY);
+  query.addEventListener('change', listener);
+  return () => {
+    query.removeEventListener('change', listener);
+  };
+}
+
+function hasSidebarRoom(): boolean {
+  return window.matchMedia(WIDE_LIBRARY).matches;
 }
 
 /** Документы на экране проекта (ADR 0014): библиотека поверх доски и экран документа. */
 export function useProjectDocuments(input: ProjectDocumentsInput): ProjectDocuments {
   const { documents, documentId, ui, workspace } = input;
   const libraryOpen = useStore(ui, (state) => state.documents);
-  const { openDocument, navigate } = useStableNavigation(input);
+  const libraryPinned = useStore(ui, (state) => state.documentsPinned);
+  const documentPanel = useStore(ui, (state) => state.documentPanel);
+  const libraryWidth = useStore(ui, (state) => state.documentLibraryWidth);
+  const panelWidth = useStore(ui, (state) => state.documentPanelWidth);
+  const wide = useSyncExternalStore(subscribeWidth, hasSidebarRoom);
+  const docked = wide && libraryPinned && (documentId !== null || libraryOpen);
+  const [tabIds, setTabIds] = useState<readonly DocumentId[]>([]);
+  const [positions] = useState<DocumentPositions>(() => new Map());
+  const openTab = useCallback((id: DocumentId) => {
+    setTabIds((tabs) => (tabs.includes(id) ? tabs : [...tabs, id]));
+  }, []);
+  useEffect(() => {
+    if (documentId !== null) openTab(documentId);
+  }, [documentId, openTab]);
+  const { openDocument, navigate } = useStableNavigation(input, openTab);
+  const tabs = useMemo(() => {
+    const ids =
+      documentId === null || tabIds.includes(documentId) ? tabIds : [...tabIds, documentId];
+    const byId = new Map(documents.library.documents.map((document) => [document.id, document]));
+    const folders = folderLookup(documents.library.folders);
+    return ids.flatMap((id) => {
+      const document = byId.get(id);
+      return document === undefined || isDocumentInTrash(document, folders) ? [] : [document];
+    });
+  }, [documentId, tabIds, documents.library]);
   const latestSession = useRef(documents);
   latestSession.current = documents;
   const host = useMemo<DocumentsHost>(
@@ -122,14 +176,31 @@ export function useProjectDocuments(input: ProjectDocumentsInput): ProjectDocume
   const openLibrary = (): void => {
     ui.setState({ documents: true });
   };
-  const overlays = (
+  const closeTab = (id: DocumentId): void => {
+    setTabIds((current) => current.filter((tab) => tab !== id));
+    if (id !== documentId) return;
+    const index = tabs.findIndex((document) => document.id === id);
+    const next = tabs[index + 1] ?? tabs[index - 1];
+    if (next === undefined) workspace.openDocument(null);
+    else openDocument(next.id);
+  };
+  const shelf = (
     <DocumentOverlays
       session={documents}
-      libraryOpen={libraryOpen}
+      libraryOpen={libraryOpen || docked}
+      docked={docked}
+      active={documentId}
+      toggleDock={
+        wide
+          ? () => {
+              ui.setState({ documentsPinned: !libraryPinned, documents: true });
+            }
+          : null
+      }
       onOpen={openDocument}
       onPlace={input.canPlace ? documents.placements.place : null}
       onCloseLibrary={() => {
-        ui.setState({ documents: false });
+        ui.setState({ documents: false, documentsPinned: docked ? false : libraryPinned });
       }}
       io={{
         assets: input.assets,
@@ -144,26 +215,49 @@ export function useProjectDocuments(input: ProjectDocumentsInput): ProjectDocume
   );
   const screen =
     documentId === null ? null : (
-      <DocumentScreen
-        documentId={documentId}
-        session={documents}
-        boards={input.boards}
-        navigate={navigate}
-        assets={input.assets}
-        openAsset={input.openAsset}
-        onBack={() => {
-          workspace.openDocument(null);
-        }}
-        onLibrary={openLibrary}
-        placeBlock={(blockId) => {
-          documents.placements.place(documentId, blockId);
-          navigate.openBoard(input.returnBoardId);
-        }}
-        spread={(blockIds) => {
-          documents.placements.placeGrid(documentId, blockIds);
-          navigate.openBoard(input.returnBoardId);
-        }}
-      />
+      <div className={styles.documentArea}>
+        <DocumentTabs
+          documents={tabs}
+          active={documentId}
+          onOpen={openDocument}
+          onClose={closeTab}
+        />
+        <div className={styles.documentPane}>
+          <DocumentScreen
+            key={documentId}
+            documentId={documentId}
+            session={documents}
+            boards={input.boards}
+            navigate={navigate}
+            assets={input.assets}
+            openAsset={input.openAsset}
+            positions={positions}
+            panel={documentPanel}
+            panelWidth={panelWidth}
+            onPanelResize={(documentPanelWidth) => {
+              ui.setState({ documentPanelWidth });
+            }}
+            setPanel={(panel) => {
+              ui.setState({ documentPanel: panel });
+            }}
+            onBack={() => {
+              workspace.openDocument(null);
+            }}
+            onLibrary={openLibrary}
+            onSearch={() => {
+              ui.setState({ search: true });
+            }}
+            placeBlock={(blockId) => {
+              documents.placements.place(documentId, blockId);
+              navigate.openBoard(input.returnBoardId);
+            }}
+            spread={(blockIds) => {
+              documents.placements.placeGrid(documentId, blockIds);
+              navigate.openBoard(input.returnBoardId);
+            }}
+          />
+        </div>
+      </div>
     );
   const entityLinks = (entityId: string) => (
     <EntityDocumentLinks
@@ -173,5 +267,26 @@ export function useProjectDocuments(input: ProjectDocumentsInput): ProjectDocume
       onOpen={openDocument}
     />
   );
-  return { openLibrary, navigate, host, overlays, screen, entityLinks };
+  return {
+    openLibrary,
+    navigate,
+    host,
+    overlays: docked ? null : shelf,
+    sidebar: docked ? (
+      <>
+        <div className={styles.documentLibrary} style={{ width: libraryWidth }}>
+          {shelf}
+        </div>
+        <DocumentPanelDivider
+          panel="left"
+          width={libraryWidth}
+          onResize={(documentLibraryWidth) => {
+            ui.setState({ documentLibraryWidth });
+          }}
+        />
+      </>
+    ) : null,
+    screen,
+    entityLinks,
+  };
 }

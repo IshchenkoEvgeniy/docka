@@ -1,11 +1,11 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 const library = (page: Page) => page.getByRole('complementary', { name: 'Документы' });
 const title = (page: Page) => page.getByLabel('Название документа');
 const editor = (page: Page) => page.locator('.cm-content').first();
 const card = (page: Page) => page.locator('[data-element-id]').filter({ hasText: 'Сюжет' }).first();
 
-async function blockOnBoard(page: Page, text: string, cursorText: string) {
+async function blockOnBoard(page: Page, text: string, cursor: string | ((page: Page) => Locator)) {
   await page.goto('/');
   await page.getByRole('button', { name: /^Пример/ }).click();
   await page.getByRole('button', { name: /Пример 48 карточек/ }).click();
@@ -15,7 +15,7 @@ async function blockOnBoard(page: Page, text: string, cursorText: string) {
   await title(page).press('Enter');
   await editor(page).click();
   await page.keyboard.insertText(text);
-  await editor(page).getByText(cursorText).click();
+  await (typeof cursor === 'string' ? editor(page).getByText(cursor) : cursor(page)).click();
   await page.getByRole('button', { name: 'На доску', exact: true }).click();
   await page.getByRole('menuitem', { name: 'Блок под курсором' }).click();
   await expect(card(page)).toBeVisible();
@@ -51,7 +51,7 @@ test('вид «таблица»: правка ячейки на карточке
   await blockOnBoard(
     page,
     '| Имя | Роль |\n| --- | --- |\n| Гаррет | трактирщик |\n\nХвост',
-    'Гаррет',
+    (page) => editor(page).getByLabel('Строка 1, столбец 1'),
   );
   await chooseView(page, /Вид: таблица/);
   const cell = card(page).getByRole('textbox', { name: 'Ячейка таблицы' }).nth(3);
@@ -59,7 +59,7 @@ test('вид «таблица»: правка ячейки на карточке
   await cell.fill('хозяин');
   await cell.press('Enter');
   await card(page).getByRole('button', { name: 'Открыть документ «Сюжет»' }).click();
-  await expect(editor(page)).toContainText('| Гаррет | хозяин |');
+  await expect(editor(page).getByLabel('Строка 1, столбец 2')).toHaveValue('хозяин');
   expect(errors).toEqual([]);
 });
 

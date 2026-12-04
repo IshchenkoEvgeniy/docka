@@ -1,7 +1,12 @@
 import { useMemo, useState } from 'react';
-import type { DocumentFolderId, DocumentId, MarkdownDocument } from '../../../core';
+import {
+  normalizeName,
+  type DocumentFolderId,
+  type DocumentId,
+  type MarkdownDocument,
+} from '../../../core';
 import { t } from '../../../i18n';
-import { Button, Menu, Segmented } from '../../../ui';
+import { Button, Icon, Menu, cx } from '../../../ui';
 import { useTags } from '../../../elements';
 import type { DocumentIndex } from '../links/documentIndex';
 import { documentHasTag } from '../links/tagFilter';
@@ -12,7 +17,8 @@ import { buildLibrary, libraryTrash, type LibrarySort } from './libraryModel';
 import { DragGhost, RootDropZone } from './LibraryDragLayer';
 import { DROP_ATTRIBUTE } from './libraryDrop';
 import { LibraryRows, type RowHandlers } from './LibraryRows';
-import { LibraryTagFilter } from './LibraryTagFilter';
+import { LibraryToolbar } from './LibraryToolbar';
+import { LibraryNameFilter } from './LibraryNameFilter';
 import { DeleteDocumentDialog } from './DeleteDocumentDialog';
 import { IconDialog } from './IconDialog';
 import { ImportButton } from './ImportButton';
@@ -37,6 +43,9 @@ interface DocumentLibraryProps {
   /** Импорт файлов .md (folder = false) или папки Obsidian. */
   readonly onImport: (folder: boolean) => void;
   readonly onClose: () => void;
+  readonly docked: boolean;
+  readonly active: DocumentId | null;
+  readonly toggleDock: (() => void) | null;
 }
 
 function LibraryDialogView({
@@ -133,18 +142,26 @@ export function DocumentLibrary(props: DocumentLibraryProps) {
     );
   };
   const [sort, setSort] = useState<LibrarySort>('title');
+  const [query, setQuery] = useState('');
+  const needle = normalizeName(query);
   const [tagName, setTagName] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set());
   const { facts } = useDocumentFacts(index, data, tagName !== null);
   const tags = useTags();
   const tree = useMemo(() => {
-    const matches =
-      tagName === null
-        ? null
-        : (document: Parameters<typeof documentHasTag>[0]) =>
-            documentHasTag(document, facts.get(document.id), tagName, tags);
-    return buildLibrary(data.folders, data.documents, sort, matches);
-  }, [data, sort, tagName, facts, tags]);
+    const matches = (document: MarkdownDocument) =>
+      [
+        documentLabel(document),
+        ...Object.keys(document.aliases).filter((name) => document.aliases[name]),
+      ].some((name) => normalizeName(name).includes(needle)) &&
+      (tagName === null || documentHasTag(document, facts.get(document.id), tagName, tags));
+    return buildLibrary(
+      data.folders,
+      data.documents,
+      sort,
+      needle === '' && tagName === null ? null : matches,
+    );
+  }, [data, sort, tagName, facts, tags, needle]);
   const trash = useMemo(() => libraryTrash(data.folders, data.documents), [data]);
   const expand = (folderId: DocumentFolderId) => {
     setExpanded((current) => new Set([...current, folderId]));
@@ -162,6 +179,8 @@ export function DocumentLibrary(props: DocumentLibraryProps) {
   });
   const handlers: RowHandlers = {
     expanded,
+    active: props.active,
+    filtering: needle !== '',
     onToggle: (folder) => {
       const next = new Set(expanded);
       if (!next.delete(folder.id)) next.add(folder.id);
@@ -181,41 +200,52 @@ export function DocumentLibrary(props: DocumentLibraryProps) {
   };
   return (
     <aside
-      className={drag === null ? styles.library : styles.libraryDragging}
+      className={cx(
+        drag === null ? styles.library : styles.libraryDragging,
+        props.docked && styles.docked,
+      )}
       aria-label={t('documents.library.title')}
       {...{ [DROP_ATTRIBUTE]: '' }}
     >
       <header className={styles.header}>
         <span className={styles.title}>{t('documents.library.title')}</span>
         <ImportButton onImport={props.onImport} />
-        <Button variant="ghost" onClick={onClose}>
-          {t('common.close')}
+        {props.toggleDock !== null && (
+          <Button
+            variant="ghost"
+            aria-label={t(props.docked ? 'documents.library.unpin' : 'documents.library.pin')}
+            title={t(props.docked ? 'documents.library.unpin' : 'documents.library.pin')}
+            pressed={props.docked}
+            onClick={props.toggleDock}
+          >
+            <Icon name="pin" size={18} />
+          </Button>
+        )}
+        <Button
+          variant="ghost"
+          aria-label={t('common.close')}
+          title={t('common.close')}
+          onClick={onClose}
+        >
+          {props.docked ? '×' : t('common.close')}
         </Button>
       </header>
-      <div className={styles.bar}>
-        <Button variant="primary" onClick={create}>
-          {t('documents.library.newDocument')}
-        </Button>
-        <Button
-          onClick={() => {
-            popups.setDialog({ kind: 'newFolder', parentId: null });
-          }}
-        >
-          {t('documents.library.newFolder')}
-        </Button>
-        <Segmented
-          label={t('documents.library.sortLabel')}
-          value={sort}
-          options={[
-            { value: 'title', label: t('documents.library.sortTitle') },
-            { value: 'updated', label: t('documents.library.sortUpdated') },
-          ]}
-          onChange={setSort}
-        />
-        <LibraryTagFilter value={tagName} onChange={setTagName} />
-      </div>
+      <LibraryNameFilter value={query} onChange={setQuery} />
+      <LibraryToolbar
+        docked={props.docked}
+        sort={sort}
+        onSort={setSort}
+        tag={tagName}
+        onTag={setTagName}
+        onCreate={create}
+        onNewFolder={() => {
+          popups.setDialog({ kind: 'newFolder', parentId: null });
+        }}
+      />
       {tree.length === 0 ? (
-        <p className={styles.empty}>{t('documents.library.empty')}</p>
+        <p className={styles.empty}>
+          {t(needle === '' ? 'documents.library.empty' : 'documents.find.empty')}
+        </p>
       ) : (
         <LibraryRows nodes={tree} depth={0} handlers={handlers} />
       )}

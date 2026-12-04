@@ -61,11 +61,13 @@ const DELIMITER = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
 /** Ячейки строки таблицы: разделители `|`, кроме экранированных `\|`. */
 function cells(line: string, offset: number): TableCell[] {
   const bounds: number[] = [];
-  for (let index = 0; index < line.length; index += 1)
-    if (line[index] === '|' && line[index - 1] !== '\\') bounds.push(index);
-  const trimmed = line.trim();
-  if (!trimmed.startsWith('|')) bounds.unshift(-1);
-  if (!trimmed.endsWith('|') || bounds.length < 2) bounds.push(line.length);
+  let escaped = false;
+  for (let index = 0; index < line.length; index += 1) {
+    if (line[index] === '|' && !escaped) bounds.push(index);
+    escaped = !escaped && line[index] === '\\';
+  }
+  if (bounds[0] !== line.length - line.trimStart().length) bounds.unshift(-1);
+  if (bounds.at(-1) !== line.trimEnd().length - 1 || bounds.length < 2) bounds.push(line.length);
   const result: TableCell[] = [];
   for (let index = 0; index + 1 < bounds.length; index += 1) {
     const start = (bounds[index] ?? 0) + 1;
@@ -74,7 +76,7 @@ function cells(line: string, offset: number): TableCell[] {
     const lead = raw.length - raw.trimStart().length;
     const content = raw.trim();
     const from = offset + start + (content === '' ? Math.min(1, raw.length) : lead);
-    result.push({ text: content.replace(/\\\|/g, '|'), from, to: from + content.length });
+    result.push({ text: content.replace(/\\([\\|])/g, '$1'), from, to: from + content.length });
   }
   return result;
 }
@@ -100,6 +102,12 @@ export function blockTable(text: string, block: BlockRange): BlockTable | null {
 
 /** Новое содержимое ячейки; `|` экранируется, переводы строк заменяются пробелом. */
 export function cellChange(cell: TableCell, value: string): TextChange {
-  const insert = value.replace(/\r?\n/g, ' ').replace(/\|/g, '\\|').trim();
-  return { from: cell.from, to: cell.to, insert };
+  return { from: cell.from, to: cell.to, insert: escapeTableCell(value) };
+}
+
+export function escapeTableCell(value: string): string {
+  return value
+    .replace(/\r\n?|\n/g, ' ')
+    .replace(/[\\|]/g, '\\$&')
+    .trim();
 }

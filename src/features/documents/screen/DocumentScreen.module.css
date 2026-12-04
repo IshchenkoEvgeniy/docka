@@ -2,6 +2,7 @@
 
 .screen {
   position: relative;
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -12,10 +13,56 @@
 
 .header {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2);
   align-items: center;
   padding: var(--space-2);
   border-bottom: 1px solid var(--color-border);
+}
+
+.findHost:empty {
+  display: none;
+}
+
+.findHost :global(.document-find) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.findHost :global(.document-find input) {
+  flex: 1 1 10rem;
+  min-width: 0;
+  padding: 0 var(--space-2);
+  min-height: var(--touch-target);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-canvas);
+  color: inherit;
+  font: inherit;
+}
+
+.findHost :global(.document-find button) {
+  min-width: var(--touch-target);
+  min-height: var(--touch-target);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--color-overlay);
+  color: inherit;
+  cursor: pointer;
+}
+
+.findHost :global(.document-find button:disabled) {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.findHost :global(.document-find span:empty) {
+  display: none;
 }
 
 /* Путь документа перед названием: значки и папки; длинные имена сжимаются. */
@@ -65,7 +112,7 @@
   min-height: 0;
   overflow: auto;
   padding: var(--space-6) var(--space-4);
-  background: var(--color-canvas);
+  background: var(--color-surface);
 }
 
 .page {
@@ -74,11 +121,66 @@
   max-width: 820px;
   min-height: 100%;
   margin: 0 auto;
-  padding: var(--space-6);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
+  padding: var(--space-6) var(--space-4);
   background: var(--color-surface);
-  box-shadow: var(--shadow-card);
+}
+
+.inspector {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: var(--document-panel-width);
+  min-width: 0;
+  max-width: 40cqi;
+  min-height: 0;
+  overflow: auto;
+  border-left: 1px solid var(--color-border);
+  background: var(--color-canvas);
+}
+
+.inspectorTabs {
+  position: sticky;
+  top: 0;
+  display: grid;
+  grid-template-columns: repeat(3, var(--touch-target)) 1fr;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+  z-index: 1;
+}
+
+.inspectorTabs button {
+  min-width: 0;
+  padding-inline: var(--space-1);
+  font-size: var(--font-size-sm);
+}
+
+.inspectorTabs button:last-child {
+  justify-self: end;
+}
+
+.inspector .outline {
+  position: static;
+  width: 100%;
+  border: 0;
+  overflow: visible;
+  background: transparent;
+}
+
+.inspector .outlineHeader button {
+  display: none;
+}
+
+@container (max-width: 700px) {
+  .inspector {
+    position: absolute;
+    inset: 0 0 0 auto;
+    z-index: 8;
+    width: min(340px, 100%);
+    max-width: none;
+    box-shadow: var(--shadow-menu);
+  }
 }
 
 /* Значок, название и строка сведений — с тем же отступом, что и строки текста. */
@@ -134,6 +236,7 @@
 }
 
 .title {
+  margin-block: 0;
   width: 100%;
   min-width: 0;
   padding: var(--space-1) var(--space-2);
@@ -176,16 +279,23 @@
   flex: 1;
 }
 
-@media (max-width: 640px) {
-  /* Шапка телефона: название и путь — на листе, кнопки не сжимаются, лишнее прокручивается. */
+@container (max-width: 1200px) {
+  /* Учитываем ширину редактора рядом с закреплённой библиотекой. */
   .header {
-    overflow-x: auto;
+    gap: var(--space-1);
   }
 
-  .header > * {
-    flex-shrink: 0;
+  .headerAction {
+    min-height: var(--touch-target);
+    padding-inline: var(--space-2);
   }
 
+  .headerAction > span {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
   .path {
     display: none;
   }
@@ -316,5 +426,86 @@
     z-index: 5;
     width: 100%;
     border: none;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (min-width: 641px) {
+  .header,
+  .inspector {
+    --touch-target: 32px;
+  }
+
+  .header {
+    gap: 2px;
+    padding: var(--space-1) var(--space-2);
+  }
+
+  .header .headerAction,
+  .inspectorTabs button {
+    min-width: var(--touch-target);
+    min-height: var(--touch-target);
+    padding-inline: var(--space-1);
+    color: var(--color-text-muted);
+  }
+
+  .header .headerAction[aria-pressed='true'],
+  .inspectorTabs button[aria-pressed='true'] {
+    border-color: transparent;
+    background: var(--color-overlay);
+    color: var(--color-accent);
+  }
+
+  .headerAction > span {
+    display: none;
+  }
+
+  .path {
+    flex: 0 1 auto;
+    font-size: var(--font-size-sm);
+  }
+
+  .body {
+    padding: 0 var(--space-4);
+  }
+
+  .page {
+    padding: calc(2 * var(--space-4)) var(--space-4);
+  }
+
+  .heading {
+    position: relative;
+  }
+
+  .addIcon {
+    position: absolute;
+    inset: auto auto 100% var(--space-4);
+    min-height: 24px;
+    font-size: var(--font-size-sm);
+  }
+
+  .divider {
+    border-top-color: transparent;
+    margin-top: var(--space-1);
+  }
+
+  .inspector {
+    font-size: var(--font-size-sm);
+  }
+
+  .inspectorTabs {
+    padding-inline: var(--space-2);
+    background: var(--color-canvas);
+  }
+
+  .outlineHeader {
+    padding-block: var(--space-3) var(--space-1);
+  }
+
+  .outlineItem:hover {
+    background: var(--color-overlay);
+  }
+
+  .outlineList {
+    font-size: var(--font-size-md);
   }
 }

@@ -1,7 +1,7 @@
 import { autocompletion } from '@codemirror/autocomplete';
 import { defaultKeymap, indentWithTab } from '@codemirror/commands';
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
-import type { Extension } from '@codemirror/state';
+import { Compartment, Prec, type Extension } from '@codemirror/state';
 import { EditorView, keymap } from '@codemirror/view';
 import { yCollab, yUndoManagerKeymap } from 'y-codemirror.next';
 import { Hashtag, WikiLink } from '../../../core';
@@ -16,19 +16,55 @@ import { linkSupportExtension, type LinkSupport } from './linkSupport';
 import { mediaInput } from './mediaInput';
 import { mediaSupportExtension, type MediaSupport } from './mediaSupport';
 import { livePreview } from './livePreview';
-import { slashCompletions } from './slashMenu';
+import { slashCompletions, slashOption } from './slashMenu';
+import { tablePreview } from './tablePreview';
+import { tableUndo } from './tableWidget';
 import { tagCompletions } from './tagCompletions';
 
 /** Базовая тема CodeMirror задаёт подсказкам моноширинный шрифт — её правило сильнее CSS-модуля. */
 const tooltipTheme = EditorView.theme({
-  '.cm-tooltip.cm-tooltip-autocomplete > ul': { fontFamily: 'var(--font-family)' },
+  '.cm-tooltip.cm-tooltip-autocomplete > ul': {
+    fontFamily: 'var(--font-family)',
+    maxHeight: 'min(352px, 55vh)',
+  },
   '.cm-tooltip.cm-tooltip-autocomplete > ul > li': {
     display: 'flex',
     alignItems: 'center',
-    minHeight: 'var(--touch-target)',
+    minHeight: 'var(--document-command-height, var(--touch-target))',
     padding: '0 var(--space-3)',
   },
 });
+
+const editableUndoKeys = yUndoManagerKeymap.map((binding) => ({
+  ...binding,
+  run: (view: EditorView) => view.state.readOnly || (binding.run?.(view) ?? false),
+}));
+
+// На Android системная отмена может прийти событием beforeinput, минуя раскладку клавиш.
+const protectReadOnlyHistory = Prec.highest(
+  EditorView.domEventHandlers({
+    beforeinput(event, view) {
+      if (
+        !view.state.readOnly ||
+        (event.inputType !== 'historyUndo' && event.inputType !== 'historyRedo')
+      )
+        return false;
+      event.preventDefault();
+      return true;
+    },
+  }),
+);
+
+export const previewCompartment = new Compartment();
+
+export function previewExtensions(hint?: string, showTables = true): Extension {
+  return [
+    livePreview(),
+    frontmatterHider(),
+    showTables ? tablePreview : [],
+    hint === undefined ? [] : emptyLineHint(hint),
+  ];
+}
 
 export interface DocumentEditorOptions {
   /** Текст документа Markdown — источник правды (ADR 0014). */
@@ -43,6 +79,8 @@ export interface DocumentEditorOptions {
   readonly media?: MediaSupport | undefined;
   /** Подсказка в пустой строке (экран документа); не задана — без подсказки (карточки). */
   readonly hint?: string | undefined;
+  /** Исходный Markdown, включая frontmatter. Доступен на экране документа. */
+  readonly source?: boolean | undefined;
 }
 
 /**
@@ -58,13 +96,22 @@ export function documentExtensions(options: DocumentEditorOptions): Extension[] 
     mediaInput,
     // Других участников в реальном времени нет — курсоры чужих устройств не показываются.
     yCollab(options.text, null, { undoManager: options.undoManager }),
-    keymap.of([...documentKeymap(), ...yUndoManagerKeymap, indentWithTab, ...defaultKeymap]),
-    autocompletion({ override: [slashCompletions, linkCompletions, tagCompletions], icons: false }),
+    protectReadOnlyHistory,
+    tableUndo.of(options.undoManager),
+    keymap.of([...documentKeymap(), ...editableUndoKeys, indentWithTab, ...defaultKeymap]),
+    autocompletion({
+      override: [slashCompletions, linkCompletions, tagCompletions],
+      icons: false,
+      addToOptions: [
+        { position: 15, render: (option) => slashOption(option, 'icon') },
+        { position: 90, render: (option) => slashOption(option, 'hint') },
+      ],
+    }),
     tooltipTheme,
     EditorView.lineWrapping,
-    livePreview(),
-    frontmatterHider(),
-    options.hint === undefined ? [] : emptyLineHint(options.hint),
+    previewCompartment.of(
+      options.source === true ? [] : previewExtensions(options.hint, options.scope === undefined),
+    ),
     options.scope === undefined ? [] : blockScope(options.scope).extension,
   ];
 }

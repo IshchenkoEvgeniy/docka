@@ -1,3 +1,5 @@
+export const PROJECT_SEARCH_COMBO = 'Mod+KeyK';
+
 /**
  * Сочетания клавиш записываются по физическим клавишам (KeyboardEvent.code): Ctrl+A работает
  * и в русской раскладке. Mod — Ctrl, а на macOS — Cmd.

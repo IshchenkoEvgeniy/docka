@@ -1,5 +1,6 @@
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { BoardId } from '../../core';
+import type { DocumentPanel } from '../documents';
 
 /** Окна экрана проекта (эфемерное состояние интерфейса): теги, теги доски, поиск, шаблоны. */
 export interface ProjectUiState {
@@ -11,6 +12,10 @@ export interface ProjectUiState {
   readonly templates: 'pick' | 'save' | null;
   /** Библиотека документов (ADR 0014). */
   readonly documents: boolean;
+  readonly documentsPinned: boolean;
+  readonly documentPanel: DocumentPanel;
+  readonly documentLibraryWidth: number;
+  readonly documentPanelWidth: number;
 }
 
 export type ProjectUi = StoreApi<ProjectUiState>;
@@ -22,5 +27,9 @@ export function createProjectUi(): ProjectUi {
     search: false,
     templates: null,
     documents: false,
+    documentsPinned: false,
+    documentPanel: null,
+    documentLibraryWidth: 248,
+    documentPanelWidth: 256,
   }));
 }

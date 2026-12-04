@@ -6,6 +6,7 @@ export type PreviewItem =
   | { readonly kind: 'line'; readonly from: number; readonly className: string }
   | { readonly kind: 'bullet'; readonly from: number; readonly to: number }
   | { readonly kind: 'rule'; readonly from: number; readonly to: number }
+  | { readonly kind: 'note'; readonly from: number; readonly to: number }
   | { readonly kind: 'tag'; readonly from: number; readonly to: number }
   | {
       readonly kind: 'image';

@@ -13,6 +13,7 @@ export { documentSections, sectionText } from './sections';
 export {
   bodyStart,
   frontmatterRange,
+  isFrontmatterOpening,
   maskFrontmatter,
   parseProperties,
   parseScalar,
@@ -29,8 +30,9 @@ export type {
 export type { DocumentSection } from './sections';
 export { documentExcerpt } from './excerpt';
 export { blockAt, blockIdFrom, blockIdIn, ensureBlockMarker, findBlock } from './blocks';
+export { documentBlockEdit, type DocumentBlockEdit } from './blockEdits';
 export type { BlockRange } from './blocks';
-export { blockTable, blockTasks, cellChange, toggleTaskChange } from './views';
+export { blockTable, blockTasks, cellChange, escapeTableCell, toggleTaskChange } from './views';
 export type { BlockTable, TableCell, TaskItem } from './views';
 export { outlineTree } from './outlineTree';
 export type { OutlineNode } from './outlineTree';

@@ -14,6 +14,10 @@ export function fileMarkdown(file: File, asset: string): string {
   return `${image ? '!' : ''}[${caption(file)}](assets/${asset})`;
 }
 
+function editable(view: EditorView): boolean {
+  return !view.state.readOnly;
+}
+
 /**
  * Сохраняет файлы в assets/ и вставляет их разметку в место курсора (или броска) —
  * одной правкой после сохранения всех файлов.
@@ -23,13 +27,14 @@ export async function insertFiles(
   files: readonly File[],
   at?: number,
 ): Promise<void> {
+  if (!editable(view)) return;
   const media = view.state.facet(mediaSupport);
   const parts: string[] = [];
   for (const file of files) {
     const asset = await media.storeFile(file);
     if (asset !== null) parts.push(fileMarkdown(file, asset));
   }
-  if (parts.length === 0) return;
+  if (parts.length === 0 || !editable(view)) return;
   const pos = Math.min(at ?? view.state.selection.main.head, view.state.doc.length);
   const insert = parts.join('\n');
   view.dispatch({
@@ -47,6 +52,7 @@ function filesOf(list: FileList | null | undefined): File[] {
 /** Вставка из буфера и перетаскивание файлов в текст. */
 export const mediaInput = EditorView.domEventHandlers({
   paste: (event, view) => {
+    if (!editable(view)) return false;
     const files = filesOf(event.clipboardData?.files);
     if (files.length === 0) return false;
     event.preventDefault();
@@ -54,6 +60,7 @@ export const mediaInput = EditorView.domEventHandlers({
     return true;
   },
   drop: (event, view) => {
+    if (!editable(view)) return false;
     const files = filesOf(event.dataTransfer?.files);
     if (files.length === 0) return false;
     event.preventDefault();

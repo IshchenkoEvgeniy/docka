@@ -1,4 +1,4 @@
-import type { HotkeyDefinition } from '../hotkeys';
+import { PROJECT_SEARCH_COMBO, type HotkeyDefinition } from '../hotkeys';
 
 /** Все горячие клавиши доски — единственное место, где они назначаются (ТЗ, раздел 4). */
 export const BOARD_HOTKEYS: readonly HotkeyDefinition[] = [
@@ -120,7 +120,7 @@ export const BOARD_HOTKEYS: readonly HotkeyDefinition[] = [
   },
   {
     id: 'search',
-    combos: ['Mod+KeyK'],
+    combos: [PROJECT_SEARCH_COMBO],
     label: 'hotkeys.search',
     group: 'hotkeys.group.selection',
   },

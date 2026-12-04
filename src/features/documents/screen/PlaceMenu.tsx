@@ -1,8 +1,9 @@
 import type { EditorView } from '@codemirror/view';
 import { useState } from 'react';
 import { t } from '../../../i18n';
-import { Button, Menu } from '../../../ui';
+import { Menu } from '../../../ui';
 import type { DocumentsSession } from '../useDocuments';
+import { DocumentHeaderAction } from './DocumentHeaderAction';
 import { placeBlockAtCursor, spreadSections } from './placeBlock';
 
 interface PlaceMenuProps {
@@ -17,17 +18,16 @@ export function PlaceMenu({ view, session, placeBlock, spread }: PlaceMenuProps)
   const [at, setAt] = useState<{ x: number; y: number } | null>(null);
   return (
     <>
-      <Button
-        variant="ghost"
+      <DocumentHeaderAction
+        label={t('documents.block.place')}
+        icon="board"
         disabled={view === null}
         title={t('documents.block.placeHint')}
         onClick={(event) => {
           const box = event.currentTarget.getBoundingClientRect();
           setAt({ x: box.left, y: box.bottom });
         }}
-      >
-        {t('documents.block.place')}
-      </Button>
+      />
       {at !== null && view !== null && (
         <Menu
           title={t('documents.block.place')}

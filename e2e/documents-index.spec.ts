@@ -49,8 +49,8 @@ test('индекс: «Ссылаются сюда», поиск по разде�
   await panel.getByRole('button', { name: /Сюжет/ }).click();
   await expect(title(page)).toHaveValue('Сюжет');
 
-  await page.getByRole('button', { name: '← Назад' }).click();
-  await page.getByRole('button', { name: 'Поиск', exact: true }).click();
+  await editor(page).click();
+  await editor(page).press('Control+k');
   await page.getByLabel('Искать доски, карточки, документы, сущности и команды…').fill('крысиный');
   const result = page.getByRole('option', { name: /Таверна › Подвал/ });
   await expect(result).toBeVisible();

@@ -29,6 +29,9 @@ interface DocumentOverlaysProps {
   /** «На доску» — карточка документа на открытую доску; null — доска не открыта. */
   readonly onPlace: ((documentId: DocumentId) => void) | null;
   readonly onCloseLibrary: () => void;
+  readonly docked: boolean;
+  readonly active: DocumentId | null;
+  readonly toggleDock: (() => void) | null;
   /** Платформа и файлы проекта для импорта и экспорта .md. */
   readonly io: DocumentIo;
 }
@@ -69,6 +72,9 @@ export function DocumentOverlays(props: DocumentOverlaysProps) {
             );
           }}
           onClose={onCloseLibrary}
+          docked={props.docked}
+          active={props.active}
+          toggleDock={props.toggleDock}
         />
       )}
       {session.notice !== null && (

@@ -56,6 +56,33 @@ test('страница документа: название, значок, св�
   expect(errors).toEqual([]);
 });
 
+test('исходный Markdown редактируется и сохраняет историю при переключении', async ({
+  page,
+}, info) => {
+  await newDocument(page);
+  const text = editor(page);
+  await text.click();
+  await page.keyboard.insertText('---\nстатус: черновик\n---\n\n# Завязка\n**Ключ** найден.');
+  const mode = page.getByRole('button', { name: 'Исходный Markdown' });
+  await mode.click();
+  await expect(text.getByText('---', { exact: true })).toHaveCount(2);
+  await expect(text.getByText('# Завязка', { exact: true })).toBeVisible();
+  await expect(properties(page)).toHaveCount(0);
+  await page.screenshot({ path: info.outputPath('document-source.png') });
+
+  const status = text.getByText('статус: черновик', { exact: true });
+  await status.click();
+  await page.keyboard.press('End');
+  await page.keyboard.insertText(' сюжета');
+  await mode.click();
+  await expect(properties(page).getByLabel('Значение «статус»')).toHaveValue('черновик сюжета');
+  await expect(text.getByText('---', { exact: true })).toHaveCount(0);
+  await expect(text.locator('.cm-md-h1')).toHaveText('Завязка');
+
+  await text.press('Control+z');
+  await expect(properties(page).getByLabel('Значение «статус»')).toHaveValue('черновик');
+});
+
 test.describe('телефон', () => {
   test.use({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true });
 
@@ -65,7 +92,15 @@ test.describe('телефон', () => {
     if (sheet === null) throw new Error('Нет листа');
     expect(sheet.width).toBeGreaterThanOrEqual(380);
     await expect(page.getByRole('button', { name: '☺ Добавить значок' })).toBeVisible();
+    const search = page.getByRole('button', { name: 'Поиск (Ctrl+K)', exact: true });
+    await expect(search).toBeInViewport();
+    await expect(page.getByRole('button', { name: 'Исходный Markdown' })).toBeInViewport();
+    await expect(page.getByRole('button', { name: 'Документы', exact: true })).toBeInViewport();
     await page.screenshot({ path: info.outputPath('document-page-phone.png') });
+    await search.tap();
+    await expect(
+      page.getByLabel('Искать доски, карточки, документы, сущности и команды…'),
+    ).toBeFocused();
     expect(errors).toEqual([]);
   });
 });

@@ -6,7 +6,7 @@ import {
   type Text,
 } from '@codemirror/state';
 import { Decoration, EditorView, type DecorationSet } from '@codemirror/view';
-import { frontmatterRange, type FrontmatterRange } from '../../../core';
+import { frontmatterRange, isFrontmatterOpening, type FrontmatterRange } from '../../../core';
 
 /**
  * Блок свойств в начале документа скрыт: его правят в панели свойств, как в Obsidian
@@ -17,8 +17,10 @@ import { frontmatterRange, type FrontmatterRange } from '../../../core';
 const HEAD = 20_000;
 
 function rangeOf(doc: Text): FrontmatterRange | null {
-  const head = doc.sliceString(0, Math.min(doc.length, HEAD));
-  return frontmatterRange(head) ?? (doc.length > HEAD ? frontmatterRange(doc.toString()) : null);
+  if (doc.lines === 1 || !isFrontmatterOpening(doc.line(1).text)) return null;
+  const headEnd = doc.length > HEAD ? Math.min(doc.lineAt(HEAD).to + 1, doc.length) : doc.length;
+  const head = doc.sliceString(0, headEnd);
+  return frontmatterRange(head) ?? (headEnd < doc.length ? frontmatterRange(doc.toString()) : null);
 }
 
 const hide = Decoration.replace({ block: true });
@@ -27,7 +29,7 @@ function decorations(range: FrontmatterRange | null): DecorationSet {
   return Decoration.set(range === null ? [] : [hide.range(0, range.to)]);
 }
 
-const frontmatterField = StateField.define<FrontmatterRange | null>({
+export const frontmatterField = StateField.define<FrontmatterRange | null>({
   create: (state) => rangeOf(state.doc),
   update: (value, transaction) => (transaction.docChanged ? rangeOf(transaction.newDoc) : value),
 });

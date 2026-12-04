@@ -1,0 +1,74 @@
+.tabs {
+  display: flex;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2) 0;
+  overflow-x: auto;
+  background: var(--color-canvas);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.item {
+  display: flex;
+  flex: 0 0 auto;
+  min-width: 0;
+  max-width: min(220px, 78vw);
+  border: 1px solid transparent;
+  border-bottom: 0;
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+}
+
+.item[data-selected='true'] {
+  background: var(--color-surface);
+  border-color: var(--color-border);
+}
+
+.tab,
+.close {
+  min-height: var(--touch-target);
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.tab {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: 0 var(--space-2);
+}
+
+.tab span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tab svg {
+  flex: none;
+}
+
+.close {
+  flex: none;
+  width: var(--touch-target);
+  color: var(--color-text-muted);
+}
+
+.close:hover,
+.tab:hover {
+  background: var(--color-overlay);
+}
+
+@media (hover: hover) and (pointer: fine) and (min-width: 641px) {
+  .tabs {
+    --touch-target: 32px;
+
+    font-size: var(--font-size-sm);
+  }
+
+  .tab {
+    padding-inline: var(--space-3) var(--space-1);
+  }
+}

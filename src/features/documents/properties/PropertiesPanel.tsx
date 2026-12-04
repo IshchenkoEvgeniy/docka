@@ -11,13 +11,14 @@ interface PropertiesPanelProps {
   readonly text: Y.Text;
   readonly view: EditorView | null;
   readonly onFollow: (target: string, at: { x: number; y: number }) => void;
+  readonly reading?: boolean;
 }
 
 /**
  * Свойства документа над текстом, как в Obsidian (ТЗ, раздел 6А): правка в панели меняет
  * блок frontmatter в начале текста; сам блок в редакторе скрыт.
  */
-export function PropertiesPanel({ text, view, onFollow }: PropertiesPanelProps) {
+export function PropertiesPanel({ text, view, onFollow, reading = false }: PropertiesPanelProps) {
   const { properties, set } = useProperties(text, view);
   const [adding, setAdding] = useState(false);
   return (
@@ -31,30 +32,40 @@ export function PropertiesPanel({ text, view, onFollow }: PropertiesPanelProps) 
             <div key={property.key} className={styles.row}>
               <dt className={styles.key}>{property.key}</dt>
               <dd className={styles.value}>
-                <PropertyValueEditor
-                  name={property.key}
-                  value={property.value}
-                  onChange={(value) => {
-                    set(property.key, value);
-                  }}
-                  onFollow={onFollow}
-                />
-                <button
-                  type="button"
-                  className={styles.remove}
-                  aria-label={t('documents.properties.remove', { name: property.key })}
-                  onClick={() => {
-                    set(property.key, null);
-                  }}
-                >
-                  ×
-                </button>
+                {reading ? (
+                  property.value.kind === 'list' ? (
+                    property.value.value.join(', ')
+                  ) : (
+                    String(property.value.value)
+                  )
+                ) : (
+                  <>
+                    <PropertyValueEditor
+                      name={property.key}
+                      value={property.value}
+                      onChange={(value) => {
+                        set(property.key, value);
+                      }}
+                      onFollow={onFollow}
+                    />
+                    <button
+                      type="button"
+                      className={styles.remove}
+                      aria-label={t('documents.properties.remove', { name: property.key })}
+                      onClick={() => {
+                        set(property.key, null);
+                      }}
+                    >
+                      ×
+                    </button>
+                  </>
+                )}
               </dd>
             </div>
           ))}
         </dl>
       )}
-      {adding ? (
+      {reading ? null : adding ? (
         <AddPropertyForm
           taken={new Set(properties.map((property) => property.key))}
           onAdd={(key, value) => {
