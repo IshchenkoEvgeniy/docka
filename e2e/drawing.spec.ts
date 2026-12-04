@@ -25,8 +25,8 @@ test('рисование: карандаш, второй штрих в тот ж
   page,
 }, info) => {
   const errors = await openExample(page);
-  const cards = page.locator('[data-element-id]');
-  const before = await cards.count();
+  const drawing = page.getByRole('img', { name: 'Рисунок' });
+  await expect(drawing).toHaveCount(0);
   await page.getByRole('button', { name: 'Рисовать', exact: true }).click();
   const toolbar = page.getByRole('toolbar', { name: 'Рисование' });
   await expect(toolbar).toBeVisible();
@@ -37,9 +37,7 @@ test('рисование: карандаш, второй штрих в тот ж
   await stroke(page, [500, 300], [700, 320]);
   await expect(page.locator('[data-drawing-preview]')).toHaveCount(0);
   await stroke(page, [710, 330], [710, 450]);
-  const drawing = page.getByRole('img', { name: 'Рисунок' });
   await expect(drawing).toHaveCount(1);
-  await expect(cards).toHaveCount(before + 1);
   await expect(drawing.locator('path')).toHaveCount(2);
   await page.screenshot({ path: info.outputPath('drawing.png') });
 
