@@ -1,6 +1,6 @@
 ﻿param(
     [Parameter(Position = 0)]
-    [ValidateSet('menu', 'dev', 'desktop', 'check', 'unit', 'e2e', 'documents', 'rust', 'web', 'windows', 'android', 'release-status', 'release-plan', 'release', 'help')]
+    [ValidateSet('menu', 'dev', 'desktop', 'check', 'unit', 'e2e', 'documents', 'rust', 'web', 'mcp', 'windows', 'android', 'release-status', 'release-plan', 'release', 'help')]
     [string]$Action = 'menu',
     [string]$Bump = 'patch',
     [switch]$Build,
@@ -23,6 +23,10 @@ $commands = [ordered]@{
     documents      = @{ Label = 'Браузерные тесты документов'; Run = { pnpm test:e2e 'documents[-.]' } }
     rust           = @{ Label = 'Юнит-тесты Tauri (Rust)'; Run = { cargo test --manifest-path src-tauri/Cargo.toml --lib } }
     web            = @{ Label = 'Собрать веб-версию в dist'; Run = { pnpm build } }
+    mcp            = @{
+        Label = 'Собрать MCP-сервер для ИИ и показать строки подключения'
+        Run = { powershell -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\build-mcp.ps1" }
+    }
     windows        = @{
         Label = 'Собрать установщик Windows из текущих файлов'
         Run = { powershell -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\build-windows.ps1" -NoPause }

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { boardTreeText } from './boards';
 import { registerBoardTools } from './boardTools';
 import { registerEditTools } from './editTools';
+import { registerPrompts } from './prompts';
 import { registerSyncTools } from './syncTools';
 import { ProjectArg, answer } from './toolKit';
 import { projectTitle, type Workspace } from './workspace';
@@ -52,5 +53,6 @@ export function createDoskaServer(workspace: Workspace): McpServer {
   registerBoardTools(server, workspace);
   registerSyncTools(server, workspace);
   registerEditTools(server, workspace);
+  registerPrompts(server);
   return server;
 }
