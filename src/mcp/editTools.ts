@@ -1,6 +1,12 @@
 import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
-import { NewTextElementSchema, addTextElements, createChildBoard } from '../features/assistant';
+import {
+  ElementMoveSchema,
+  NewTextElementSchema,
+  addTextElements,
+  createChildBoard,
+  moveBoardElements,
+} from '../features/assistant';
 import { pickBoard } from './boards';
 import { ToolError } from './toolError';
 import { BoardArg, ProjectArg, answer, snapshotOf } from './toolKit';
@@ -70,8 +76,42 @@ function registerAddElements(server: McpServer, workspace: Workspace): void {
   );
 }
 
-/** Создание доски и элементов с текстом (ADR 0019). */
+function registerMoveElements(server: McpServer, workspace: Workspace): void {
+  server.registerTool(
+    'move_elements',
+    {
+      title: 'Переставить элементы',
+      description:
+        'Переставляет элементы по ключам или id в мировые координаты x, y (левый верхний угол), ' +
+        'по желанию — новый размер (рамки). Только по прямой просьбе человека: ручную раскладку ' +
+        'доски без просьбы не трогать. Одним действием; неизвестный или закреплённый элемент — ' +
+        'ошибка без правок.',
+      inputSchema: z.object({
+        project: ProjectArg,
+        board: BoardArg,
+        moves: z.array(ElementMoveSchema).min(1).max(500),
+      }),
+      annotations: { destructiveHint: false, idempotentHint: true },
+    },
+    ({ project, board, moves }) =>
+      answer(() =>
+        workspace.withProject(
+          project,
+          async (opened) => {
+            const snapshot = await snapshotOf(opened, board);
+            const moved = moveBoardElements(snapshot, moves, workspace.environment);
+            if (!moved.ok) throw new ToolError(moved.error);
+            return `Переставлено: ${String(moved.value)}`;
+          },
+          'write',
+        ),
+      ),
+  );
+}
+
+/** Создание доски, элементов с текстом и перестановка (ADR 0019). */
 export function registerEditTools(server: McpServer, workspace: Workspace): void {
   registerCreateBoard(server, workspace);
   registerAddElements(server, workspace);
+  registerMoveElements(server, workspace);
 }

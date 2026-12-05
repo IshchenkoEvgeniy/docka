@@ -9,3 +9,5 @@ export * from './sync';
 export { NewTextElementSchema, addTextElements, createChildBoard } from './boardEdits';
 export type { NewTextElement } from './boardEdits';
 export { updateSection } from './sectionUpdate';
+export { ElementMoveSchema, moveBoardElements } from './moveElements';
+export type { ElementMove } from './moveElements';
