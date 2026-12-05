@@ -69,6 +69,8 @@ export type BoardDialog =
 /** Поверх доски: картинка на весь экран или окно настройки. */
 export interface BoardOverlay {
   readonly viewingId: string | null;
+  /** Окно элемента сбоку от карты (ADR 0018). */
+  readonly panelId: string | null;
   readonly dialog: BoardDialog | null;
 }
 
@@ -218,7 +220,7 @@ export function createBoardModel(
     doc,
     boardId,
     host,
-    overlay: createStore<BoardOverlay>(() => ({ viewingId: null, dialog: null })),
+    overlay: createStore<BoardOverlay>(() => ({ viewingId: null, panelId: null, dialog: null })),
     elements,
     mindMaps: maps,
     connections,

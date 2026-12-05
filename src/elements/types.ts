@@ -4,7 +4,8 @@ import type { ResizeMode, Size } from '../canvas';
 import type { BoardElement, Network, RichNode } from '../core';
 import type { AssetStore } from '../data';
 
-export type ElementActivation = 'edit' | 'view' | 'open' | null;
+/** 'panel' — окно элемента сбоку от карты (ADR 0018), содержимое задаёт тип. */
+export type ElementActivation = 'edit' | 'view' | 'open' | 'panel' | null;
 
 /** Данные типа элемента: то, что лежит в `element.data`. */
 export type ElementData = Record<string, unknown>;
@@ -132,6 +133,8 @@ export interface ElementDefinition<D extends ElementData> {
   readonly comment?: ElementComment<D>;
   /** Просмотр на весь экран (activate = 'view'): картинка, PDF. */
   readonly Viewer?: ComponentType<ElementViewProps<D>>;
+  /** Окно элемента (activate = 'panel'): секция — задачи и заметки. */
+  readonly Panel?: ComponentType<ElementViewProps<D>>;
   /** Распознать вставленный текст (таблица из Excel); null — не этот тип. */
   readonly fromPastedText?: (text: string) => ElementDraft | null;
   /** Дополнить данные из сети (превью ссылки); null — нечего добавить. */
@@ -189,6 +192,8 @@ export interface RegisteredElement {
   readonly comment: RegisteredComment | null;
   /** Просмотр на весь экран; null — у типа его нет или данные битые. */
   readonly Viewer: ComponentType<{ readonly element: BoardElement }> | null;
+  /** Окно элемента; null — у типа его нет или данные битые. */
+  readonly Panel: ComponentType<{ readonly element: BoardElement }> | null;
   readonly fromPastedText: ((text: string) => ElementDraft | null) | null;
   readonly fromFile: NonNullable<ElementDefinition<ElementData>['fromFile']> | null;
   readonly enrich:

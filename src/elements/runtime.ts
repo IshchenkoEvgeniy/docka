@@ -11,6 +11,8 @@ export interface ElementRuntime {
   /** Проект подставляет миниатюру; внутри самих миниатюр её нет, чтобы избежать рекурсии. */
   readonly BoardPreview?: ComponentType<LinkedBoardPreviewProps>;
   readonly openBoard?: (boardId: BoardId) => void;
+  /** Открыть окно элемента (activate = 'panel'), например кнопкой на плашке секции. */
+  readonly openPanel?: (elementId: string) => void;
   /** Статичное представление для экспорта; медиа показывают подписанную карточку без плеера. */
   readonly exporting?: boolean;
   /** Текст элемента или null (старая заметка, где был только data.text). */

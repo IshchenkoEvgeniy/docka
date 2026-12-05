@@ -16,6 +16,7 @@ import {
   sectionTasks,
   type SectionData,
 } from './schema';
+import { SectionPanel } from './SectionPanel';
 import { SectionView } from './SectionView';
 
 const notesText = (rich: readonly RichNode[] | null) =>
@@ -76,10 +77,11 @@ export const section = defineElement<SectionData>({
   minSize: { width: 120, height: 32 },
   resize: 'width',
   richText: true,
-  activate: null,
+  activate: 'panel',
   editOnCreate: false,
   createData: () => ({ title: t('elements.section.newTitle') }),
   View: SectionView,
+  Panel: SectionPanel,
   openTasks: (data) => {
     const count = countTasks(sectionTasks(data));
     return count.total - count.done;

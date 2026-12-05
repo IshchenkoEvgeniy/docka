@@ -20,6 +20,16 @@ function commentEntries(model: BoardModel, element: BoardElement): MenuEntry[] {
   ];
 }
 
+/** «Открыть» для типов с окном (секция): то же, что двойной щелчок. */
+function panelEntry(model: BoardModel, element: BoardElement): MenuEntry[] {
+  if (definitionFor(element.type).activate !== 'panel') return [];
+  return [
+    action('openPanel', 'board.menu.openPanel', () => {
+      model.overlay.setState({ panelId: element.id });
+    }),
+  ];
+}
+
 const OPEN_LABELS = {
   board: 'board.menu.openBoard',
   entity: 'entities.open',
@@ -32,7 +42,7 @@ export function elementTypeEntries(model: BoardModel, element: BoardElement): Me
   const target = definition.target(element);
   const open: MenuEntry[] =
     target === null
-      ? []
+      ? panelEntry(model, element)
       : [
           {
             kind: 'action',

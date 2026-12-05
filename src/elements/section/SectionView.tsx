@@ -1,5 +1,7 @@
+import { CONTROL_ATTRIBUTE } from '../../canvas';
 import { t } from '../../i18n';
-import { cardColor } from '../../ui';
+import { Icon, cardColor, cx } from '../../ui';
+import { useElementRuntime } from '../runtime';
 import { countTasks, type TaskCount } from '../taskItems';
 import { useMeasuredHeight } from '../text';
 import type { ElementViewProps } from '../types';
@@ -31,6 +33,7 @@ function Progress({ count, compact }: { readonly count: TaskCount; readonly comp
 /** Секция на карте: цвет — статус легенды, без статуса — цвет карточки. */
 export function SectionView({ element, data }: ElementViewProps<SectionData>) {
   const ref = useMeasuredHeight(element.id);
+  const runtime = useElementRuntime();
   const count = countTasks(sectionTasks(data));
   const view = data.view ?? 'pill';
   const status = data.status ?? null;
@@ -38,7 +41,7 @@ export function SectionView({ element, data }: ElementViewProps<SectionData>) {
   return (
     <div
       ref={ref}
-      className={styles.section}
+      className={cx(styles.section, styles.legend)}
       data-view={view}
       data-status={status ?? undefined}
       data-foundation={data.foundation === true || undefined}
@@ -48,6 +51,23 @@ export function SectionView({ element, data }: ElementViewProps<SectionData>) {
         <div className={title === '' ? styles.untitled : styles.title} title={title}>
           {title === '' ? t('elements.section.untitled') : title}
         </div>
+        {view === 'pill' && runtime.openPanel !== undefined && (
+          <button
+            {...{ [CONTROL_ATTRIBUTE]: '' }}
+            type="button"
+            className={styles.open}
+            aria-label={t('elements.section.open', {
+              title: title || t('elements.section.untitled'),
+            })}
+            title={t('elements.section.open', { title: title || t('elements.section.untitled') })}
+            onClick={(event) => {
+              event.stopPropagation();
+              runtime.openPanel?.(element.id);
+            }}
+          >
+            <Icon name="line" size={18} />
+          </button>
+        )}
       </div>
       {count.total > 0 && <Progress count={count} compact={view === 'mini'} />}
     </div>

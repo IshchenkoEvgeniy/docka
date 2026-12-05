@@ -1,20 +1,14 @@
-import { useState, type KeyboardEvent } from 'react';
+import { useState } from 'react';
 import { z } from 'zod';
 import { CONTROL_ATTRIBUTE } from '../../canvas';
 import { escapeMarkdown, richTextToPlain } from '../../core';
 import { t } from '../../i18n';
-import { cardColor, cx } from '../../ui';
+import { cardColor } from '../../ui';
 import { defineElement } from '../defineElement';
 import { singleLine } from '../markdown';
 import { newLocalId } from '../localId';
-import {
-  TaskItemsSchema,
-  countTasks,
-  liveTaskItems,
-  orderAfter,
-  type TaskItem,
-  type TaskItemData,
-} from '../taskItems';
+import { TaskItemsSchema, countTasks, liveTaskItems, type TaskItem } from '../taskItems';
+import { TaskRow } from '../TaskRow';
 import { useElementRuntime } from '../runtime';
 import { TextBlock, useMeasuredHeight } from '../text';
 import type { ElementViewProps } from '../types';
@@ -27,73 +21,12 @@ const control = { [CONTROL_ATTRIBUTE]: '' };
 
 const liveItems = (data: ChecklistData): TaskItem[] => liveTaskItems(data.items);
 
-function ItemRow({
-  elementId,
-  item,
-  next,
-  focus,
-  onFocused,
-}: {
-  readonly elementId: string;
-  readonly item: TaskItem;
-  readonly next: TaskItem | undefined;
-  readonly focus: boolean;
-  readonly onFocused: (id: string | null) => void;
-}) {
-  const runtime = useElementRuntime();
-  const [text, setText] = useState(item.text);
-  const update = (changes: Partial<TaskItemData>) => {
-    runtime.updateData(elementId, { items: { [item.id]: changes } });
-  };
-  const commit = (): void => {
-    if (text !== item.text) update({ text });
-  };
-  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
-    if (event.key === 'Enter') {
-      event.preventDefault();
-      commit();
-      const id = newLocalId();
-      const order = orderAfter(item, next);
-      runtime.updateData(elementId, { items: { [id]: { text: '', done: false, order } } });
-      onFocused(id);
-    } else if (event.key === 'Backspace' && text === '') {
-      event.preventDefault();
-      update({ removed: true });
-    } else if (event.key === 'Escape') {
-      (event.target as HTMLInputElement).blur();
-    }
-  };
-  return (
-    <li className={styles.item}>
-      <input
-        {...control}
-        type="checkbox"
-        className={styles.check}
-        checked={item.done}
-        aria-label={t('elements.checklist.done')}
-        onChange={(event) => {
-          update({ done: event.target.checked });
-        }}
-      />
-      <input
-        {...control}
-        className={cx(styles.text, item.done && styles.doneText)}
-        value={text}
-        autoFocus={focus}
-        placeholder={t('elements.checklist.itemPlaceholder')}
-        aria-label={t('elements.checklist.item')}
-        onFocus={() => {
-          onFocused(null);
-        }}
-        onChange={(event) => {
-          setText(event.target.value);
-        }}
-        onBlur={commit}
-        onKeyDown={onKeyDown}
-      />
-    </li>
-  );
-}
+const ROW_CLASSES = {
+  item: styles.item,
+  check: styles.check,
+  text: styles.text,
+  doneText: styles.doneText,
+};
 
 function ChecklistView({ element, data, editing }: ElementViewProps<ChecklistData>) {
   const runtime = useElementRuntime();
@@ -122,9 +55,16 @@ function ChecklistView({ element, data, editing }: ElementViewProps<ChecklistDat
       </div>
       <ul className={styles.items}>
         {items.map((item, index) => (
-          <ItemRow
+          <TaskRow
             key={`${item.id}:${item.text}`}
             elementId={element.id}
+            field="items"
+            classes={ROW_CLASSES}
+            labels={{
+              done: t('elements.checklist.done'),
+              item: t('elements.checklist.item'),
+              placeholder: t('elements.checklist.itemPlaceholder'),
+            }}
             item={item}
             next={items[index + 1]}
             focus={item.id === focusId}

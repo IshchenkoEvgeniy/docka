@@ -86,29 +86,53 @@
   flex-shrink: 0;
   font-variant-numeric: tabular-nums;
 }
-/* Цвета легенды (ADR 0017). */
-.section[data-status='idea'] {
+/* Цвета легенды (ADR 0017): плашка и шапка окна секции. */
+.legend[data-status='idea'] {
   color: var(--color-on-status-idea);
   background: var(--color-status-idea);
   border-color: var(--color-status-idea-edge);
 }
-.section[data-status='planned'] {
+.legend[data-status='planned'] {
   color: var(--color-on-status-planned);
   background: var(--color-status-planned);
   border-color: var(--color-status-planned-edge);
 }
-.section[data-status='ready'] {
+.legend[data-status='ready'] {
   color: var(--color-on-status-ready);
   background: var(--color-status-ready);
   border-color: var(--color-status-ready-edge);
 }
-.section[data-status='inProgress'] {
+.legend[data-status='inProgress'] {
   color: var(--color-on-status-inProgress);
   background: var(--color-status-inProgress);
   border-color: var(--color-status-inProgress-edge);
 }
-.section[data-status='done'] {
+.legend[data-status='done'] {
   color: var(--color-on-status-done);
   background: var(--color-status-done);
   border-color: var(--color-status-done-edge);
+}
+/* «Открыть» на плашке: зона нажатия 44 px, цвет — как у текста плашки. */
+.open {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: var(--touch-target);
+  height: var(--touch-target);
+  margin: calc(var(--space-2) * -1) calc(var(--space-2) * -1) calc(var(--space-2) * -1) 0;
+  padding: 0;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  opacity: 0.75;
+}
+.open:hover {
+  opacity: 1;
+}
+.open:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -4px;
 }

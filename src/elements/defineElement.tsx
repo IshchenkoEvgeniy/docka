@@ -1,7 +1,14 @@
-import { memo, useMemo } from 'react';
+import { memo, useMemo, type ComponentType } from 'react';
+import type { z } from 'zod';
 import { escapeMarkdown, richTextToMarkdown, type BoardElement } from '../core';
 import { ElementPlaceholder } from './ElementPlaceholder';
-import type { ElementData, ElementDefinition, RegisteredComment, RegisteredElement } from './types';
+import type {
+  ElementData,
+  ElementDefinition,
+  ElementViewProps,
+  RegisteredComment,
+  RegisteredElement,
+} from './types';
 
 function registerComment<D extends ElementData>(
   definition: ElementDefinition<D>,
@@ -16,6 +23,19 @@ function registerComment<D extends ElementData>(
     },
     changes: (text) => comment.write(text),
   };
+}
+
+/** Просмотр или окно элемента вне холста: те же проверка данных и заглушка, что у карточки. */
+function wrapWhole<D extends ElementData>(
+  Component: ComponentType<ElementViewProps<D>> | undefined,
+  dataSchema: z.ZodType<D>,
+): ComponentType<{ readonly element: BoardElement }> | null {
+  if (Component === undefined) return null;
+  return memo(function RenderWhole({ element }: { readonly element: BoardElement }) {
+    const parsed = useMemo(() => dataSchema.safeParse(element.data), [element.data]);
+    if (!parsed.success) return <ElementPlaceholder reason="broken" />;
+    return <Component element={element} data={parsed.data} editing={false} />;
+  });
 }
 
 /** Регистрирует тип: битые данные из файла показываются заглушкой, а не роняют доску. */
@@ -38,15 +58,6 @@ export function defineElement<D extends ElementData>(
     if (!parsed.success) return <ElementPlaceholder reason="broken" />;
     return <View element={element} data={parsed.data} editing={editing} />;
   });
-  const { Viewer } = definition;
-  const RenderViewer =
-    Viewer === undefined
-      ? null
-      : memo(function RenderViewer({ element }: { readonly element: BoardElement }) {
-          const parsed = useMemo(() => dataSchema.safeParse(element.data), [element.data]);
-          if (!parsed.success) return <ElementPlaceholder reason="broken" />;
-          return <Viewer element={element} data={parsed.data} editing={false} />;
-        });
   return {
     type: definition.type,
     label: definition.label,
@@ -105,7 +116,8 @@ export function defineElement<D extends ElementData>(
         : definition.menuActions(data);
     },
     comment: registerComment(definition, parse),
-    Viewer: RenderViewer,
+    Viewer: wrapWhole(definition.Viewer, dataSchema),
+    Panel: wrapWhole(definition.Panel, dataSchema),
     fromPastedText: definition.fromPastedText ?? null,
     fromFile: definition.fromFile ?? null,
     enrich:

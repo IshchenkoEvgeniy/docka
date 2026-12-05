@@ -26,6 +26,7 @@ import { ElementPalette } from './ElementPalette';
 import { createGestureHandlers } from './gestureHandlers';
 import type { BoardHost } from './host';
 import { useInlineEditing } from './useInlineEditing';
+import { ElementPanel } from './ElementPanel';
 import { ElementViewer } from './ElementViewer';
 import { HighlightSync } from './HighlightSync';
 import { FindBar } from './FindBar';
@@ -200,6 +201,7 @@ function BoardSurface({
         </div>
         <HighlightSync model={model} />
         <ElementViewer model={model} />
+        <ElementPanel model={model} />
         <BoardDialogs model={model} background={background} />
       </ElementRuntimeContext.Provider>
       <ElementPalette

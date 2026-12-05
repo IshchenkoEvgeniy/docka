@@ -79,6 +79,7 @@ export function activateElement(model: BoardModel, elementId: string): void {
   const activation = definitionFor(element.type).activate;
   if (activation === 'edit') startEditing(model, elementId);
   else if (activation === 'view') model.overlay.setState({ viewingId: elementId });
+  else if (activation === 'panel') model.overlay.setState({ panelId: elementId });
   else if (activation === 'open') openTarget(model, element);
 }
 

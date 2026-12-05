@@ -24,6 +24,9 @@ export function createElementRuntime(model: BoardModel): ElementRuntime {
   return {
     ...(model.host.BoardPreview === undefined ? {} : { BoardPreview: model.host.BoardPreview }),
     openBoard: model.host.openBoard,
+    openPanel: (elementId) => {
+      model.overlay.setState({ panelId: elementId });
+    },
     textOf: (elementId) => textOf(model.doc, elementId),
     assets: model.host.assets,
     boards: model.host.boards,
