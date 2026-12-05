@@ -335,8 +335,9 @@ Android, просмотр PDF в WebView2.
   Vite SSR, один файл ~1,3 МБ); папка проектов — из настроек приложения; проверено через stdio.
 - [x] 6Д.2 Ключи элементов и задач в формате; `board_outline`, `read_elements`, `assign_keys`.
   Сводка элемента для ИИ — необязательная `summary` в реестре; чтение — `features/assistant`.
-- [ ] 6Д.3 `sync_sections` (только добавляет, отметки переносит, `dryRun`, маркер),
-  `create_board`, `add_elements`, `update_section`, замок устройства.
+- [x] 6Д.3 `sync_sections` (только добавляет, отметки переносит, `dryRun`, маркер),
+  `create_board`, `add_elements`, `update_section`, замок устройства. Новая секция в
+  существующей рамке растягивает рамку; команда `appendText` для заметок от ИИ.
 - [ ] 6Д.4 Скилы (папка `skills/` и MCP prompts), `docs/mcp.md`, пункт лаунчера.
 - [ ] 6Д.5 Приёмка: карта развития фермы построена и обновлена через MCP.
 

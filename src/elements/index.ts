@@ -48,3 +48,5 @@ export {
 export * from './entity';
 export * from './document';
 export * from './drawing';
+export * from './section';
+export { frame } from './frame';

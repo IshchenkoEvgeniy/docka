@@ -79,6 +79,11 @@ export function fillFragment(fragment: Y.XmlFragment, nodes: readonly RichNode[]
   fragment.insert(0, richToChildren(nodes));
 }
 
+/** Дописывает узлы в конец текста. */
+export function appendToFragment(fragment: Y.XmlFragment, nodes: readonly RichNode[]): void {
+  fragment.insert(fragment.length, richToChildren(nodes));
+}
+
 function recordOf(doc: Y.Doc, elementId: string): Y.Map<unknown> | null {
   const record = doc.getMap<unknown>('elements').get(elementId);
   return record instanceof Y.Map ? (record as Y.Map<unknown>) : null; // записи — Y.Map

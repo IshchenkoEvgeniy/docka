@@ -17,6 +17,16 @@ async function readText(path: string): Promise<string | null> {
   }
 }
 
+/** Жив ли процесс: сигнал 0 только проверяет; EPERM — процесс есть, но чужой. */
+function isAlive(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error: unknown) {
+    return error instanceof Error && 'code' in error && error.code === 'EPERM';
+  }
+}
+
 async function main(): Promise<void> {
   const config = await resolveConfig({
     argv: process.argv.slice(2),
@@ -30,6 +40,7 @@ async function main(): Promise<void> {
     join,
     clock: systemClock,
     ids: createRandomIdGenerator(),
+    lock: { pid: process.pid, isAlive, now: () => systemClock.now() },
   });
   const server = createDoskaServer(workspace);
   const shutdown = (): void => {

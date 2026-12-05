@@ -28,6 +28,8 @@ export interface Harness {
 }
 
 export const fixedClock: Clock = { now: () => 1_765_000_000_000 };
+/** pid «другого живого сервера» для теста замка. */
+export const OTHER_LIVE_PID = 4242;
 
 async function callTool(client: Client, name: string, args: Record<string, unknown>) {
   const result = await client.callTool({ name, arguments: args });
@@ -49,6 +51,7 @@ export async function startHarness(overrides: Partial<McpConfig> = {}): Promise<
     join,
     clock: fixedClock,
     ids: createSequentialIdGenerator('srv'),
+    lock: { pid: 1, isAlive: (pid) => pid === OTHER_LIVE_PID, now: () => fixedClock.now() },
   });
   const server = createDoskaServer(workspace);
   const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();

@@ -5,3 +5,7 @@ export type { OutlineOptions } from './outline';
 export { elementDetails } from './elementDetails';
 export { assignKeys } from './assignKeys';
 export type { KeyAssignment } from './assignKeys';
+export * from './sync';
+export { NewTextElementSchema, addTextElements, createChildBoard } from './boardEdits';
+export type { NewTextElement } from './boardEdits';
+export { updateSection } from './sectionUpdate';

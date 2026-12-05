@@ -1,6 +1,6 @@
 import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
-import { assignKeys, boardOutline, elementDetails } from '../features/assistant';
+import { assignKeys, boardOutline, elementDetails, readSyncMarker } from '../features/assistant';
 import { ToolError } from './toolError';
 import { BoardArg, ProjectArg, answer, snapshotOf } from './toolKit';
 import type { Workspace } from './workspace';
@@ -28,9 +28,18 @@ function registerOutline(server: McpServer, workspace: Workspace): void {
     },
     ({ project, board, types }) =>
       answer(() =>
-        workspace.withProject(project, async (opened) =>
-          boardOutline(await snapshotOf(opened, board), types === undefined ? {} : { types }),
-        ),
+        workspace.withProject(project, async (opened) => {
+          const snapshot = await snapshotOf(opened, board);
+          const marker = await readSyncMarker(
+            opened.fs,
+            workspace.config.deviceId,
+            snapshot.board.id,
+          );
+          return boardOutline(snapshot, {
+            ...(types === undefined ? {} : { types }),
+            marker: marker?.marker ?? null,
+          });
+        }),
       ),
   );
 }
@@ -80,13 +89,17 @@ function registerAssignKeys(server: McpServer, workspace: Workspace): void {
     },
     ({ project, board, keys }) =>
       answer(() =>
-        workspace.withProject(project, async (opened) => {
-          const snapshot = await snapshotOf(opened, board);
-          const assignments = keys.map(({ id, key }) => ({ elementId: id, key }));
-          const result = assignKeys(snapshot, assignments, workspace.environment);
-          if (!result.ok) throw new ToolError(result.error);
-          return `Ключи присвоены: ${String(result.value)} из ${String(keys.length)}`;
-        }),
+        workspace.withProject(
+          project,
+          async (opened) => {
+            const snapshot = await snapshotOf(opened, board);
+            const assignments = keys.map(({ id, key }) => ({ elementId: id, key }));
+            const result = assignKeys(snapshot, assignments, workspace.environment);
+            if (!result.ok) throw new ToolError(result.error);
+            return `Ключи присвоены: ${String(result.value)} из ${String(keys.length)}`;
+          },
+          'write',
+        ),
       ),
   );
 }

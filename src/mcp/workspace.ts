@@ -8,6 +8,7 @@ import {
   type OpenProject,
 } from '../data';
 import type { McpConfig } from './config';
+import { acquireLock, releaseLock, type LockDeps } from './deviceLock';
 import { ToolError } from './toolError';
 
 export interface WorkspaceDeps {
@@ -16,6 +17,7 @@ export interface WorkspaceDeps {
   readonly join: (...parts: string[]) => string;
   readonly clock: Clock;
   readonly ids: IdGenerator;
+  readonly lock: LockDeps;
 }
 
 export interface ProjectRef {
@@ -38,6 +40,8 @@ export interface Workspace {
   readonly withProject: <T>(
     query: string,
     action: (project: OpenProject) => Promise<T>,
+    /** write — правка: нужен замок устройства (иначе понятная ошибка). */
+    mode?: 'read' | 'write',
   ) => Promise<T>;
   readonly close: () => Promise<void>;
 }
@@ -83,8 +87,16 @@ export function pickProject(projects: readonly ProjectRef[], query: string): Pro
   throw new ToolError(`Несколько проектов «${query}»: укажите папку. Есть: ${known}`);
 }
 
+const lockedError = (ref: ProjectRef, config: McpConfig) =>
+  new ToolError(
+    `Проект «${ref.name}» уже правит другой сервер Доски с устройством ${config.deviceId}. ` +
+      'Закройте его или запустите этот сервер с другим --device.',
+  );
+
 export function createWorkspace(config: McpConfig, deps: WorkspaceDeps): Workspace {
   const opened = new Map<string, Promise<OpenProject>>();
+  /** Проекты, где замок устройства у этого процесса. */
+  const locked = new Map<string, OpenProject>();
 
   const open = (ref: ProjectRef): Promise<OpenProject> => {
     const cached = opened.get(ref.path);
@@ -94,6 +106,7 @@ export function createWorkspace(config: McpConfig, deps: WorkspaceDeps): Workspa
       .then(async (result) => {
         if (!result.ok) throw new ToolError(`Проект «${ref.name}» не открылся: ${result.error}`);
         await recordDeviceName(fs, config.deviceId, config.deviceName);
+        if (await acquireLock(fs, config.deviceId, deps.lock)) locked.set(ref.path, result.value);
         return result.value;
       })
       .catch((error: unknown) => {
@@ -108,9 +121,10 @@ export function createWorkspace(config: McpConfig, deps: WorkspaceDeps): Workspa
     config,
     environment: { clock: deps.clock, ids: deps.ids },
     listProjects: () => collectProjects(config, deps),
-    withProject: async (query, action) => {
+    withProject: async (query, action, mode = 'read') => {
       const ref = pickProject(await collectProjects(config, deps), query);
       const project = await open(ref);
+      if (mode === 'write' && !locked.has(ref.path)) throw lockedError(ref, config);
       await project.refreshAll();
       try {
         return await action(project);
@@ -121,6 +135,9 @@ export function createWorkspace(config: McpConfig, deps: WorkspaceDeps): Workspa
     close: async () => {
       const projects = await Promise.allSettled(opened.values());
       opened.clear();
+      for (const project of locked.values())
+        await releaseLock(project.fs, config.deviceId, deps.lock.pid);
+      locked.clear();
       for (const project of projects)
         if (project.status === 'fulfilled') await project.value.close();
     },

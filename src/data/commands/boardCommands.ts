@@ -18,6 +18,7 @@ import {
   type Result,
 } from '../../core';
 import { createRecord } from '../yjsRecords';
+import { appendText } from './textCommands';
 import { LOCAL_ORIGIN, commit, prepareRecordPatch } from './recordPatch';
 import { executeBoardTrashCommand } from './trashCommands';
 import { executeMindMapCommand } from './mindMapCommands';
@@ -285,6 +286,8 @@ export function executeBoardCommand(
       return withMindMapLayout(doc, command.elementIds, () =>
         executeBoardTrashCommand(doc, command, now),
       );
+    case 'appendText':
+      return appendText(doc, command, now);
     case 'deleteConnections':
     case 'restoreConnections':
       return executeBoardTrashCommand(doc, command, now);

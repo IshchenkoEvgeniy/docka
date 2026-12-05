@@ -1,4 +1,12 @@
-import type { BoardId, ColorName, ConnectionId, ElementId, Endpoint, TagId } from '../model';
+import type {
+  BoardId,
+  ColorName,
+  ConnectionId,
+  ElementId,
+  Endpoint,
+  RichNode,
+  TagId,
+} from '../model';
 import type { BOARD_BACKGROUNDS, LegendStatus } from '../model/board';
 import type { LINE_STYLES, MARKERS } from '../model/connection';
 import type { DocumentCommand } from './documentCommands';
@@ -142,6 +150,12 @@ export type BoardCommand =
   | { readonly kind: 'deleteElements'; readonly elementIds: readonly ElementId[] }
   /** Из корзины вместе с тем, что было удалено вместе с ними. */
   | { readonly kind: 'restoreElements'; readonly elementIds: readonly ElementId[] }
+  /** Абзацы в конец текста элемента (заметки секции от ИИ, ADR 0019); текста нет — создаётся. */
+  | {
+      readonly kind: 'appendText';
+      readonly elementId: ElementId;
+      readonly richText: readonly RichNode[];
+    }
   | { readonly kind: 'deleteConnections'; readonly connectionIds: readonly ConnectionId[] }
   | { readonly kind: 'restoreConnections'; readonly connectionIds: readonly ConnectionId[] }
   | {
