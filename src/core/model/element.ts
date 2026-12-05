@@ -13,6 +13,12 @@ const size = z.number().positive().max(100_000);
 export const ElementTypeSchema = z.string().regex(/^[a-z][a-z0-9-]{0,31}$/);
 
 /**
+ * Внешний постоянный ключ элемента (`stage-42`): по нему ИИ узнаёт элемент при повторной
+ * синхронизации (ADR 0019). Уникален в пределах доски; у элементов без ключа поля нет.
+ */
+export const ElementKeySchema = z.string().regex(/^[A-Za-z0-9._-]{1,64}$/);
+
+/**
  * Общая часть любого элемента доски. Специфичные поля типа лежат в `data`
  * и проверяются схемой из определения элемента (шаг 2.2).
  */
@@ -45,6 +51,8 @@ export const ElementSchema = z.object({
    * карточка остаётся на доске без места в карте.
    */
   tree: MindMapLinkSchema.nullable().optional().catch(undefined),
+  /** Внешний ключ (ADR 0019); битое значение из файла не делает элемент битым. */
+  key: ElementKeySchema.optional().catch(undefined),
 });
 export type BoardElement = z.infer<typeof ElementSchema>;
 

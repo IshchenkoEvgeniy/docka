@@ -120,6 +120,11 @@ export interface ElementDefinition<D extends ElementData> {
   readonly label: () => string;
   /** Сколько в элементе невыполненных задач (чек-лист); для фильтра поиска. */
   readonly openTasks?: (data: D) => number;
+  /**
+   * Короткая сводка для обзора доски ИИ (ADR 0019): машинные коды, без перевода —
+   * например `status=inProgress tasks=4/7`. Нет — в обзоре только текст элемента.
+   */
+  readonly summary?: (data: D) => string;
   readonly dataSchema: z.ZodType<D>;
   readonly defaultSize: Size;
   readonly minSize: Size;
@@ -174,6 +179,8 @@ export interface RegisteredElement {
   readonly type: string;
   readonly label: () => string;
   readonly openTasks: (element: BoardElement) => number;
+  /** Сводка для обзора доски ИИ; пустая строка — сводки нет или данные битые. */
+  readonly summary: (element: BoardElement) => string;
   readonly defaultSize: Size;
   readonly minSize: Size;
   readonly resize: ResizeMode;

@@ -157,3 +157,30 @@ describe('порядок наложения', () => {
     expect([...items].sort(compareStacking).map((item) => item.id)).toEqual(['z', 'a', 'b']);
   });
 });
+
+describe('внешний ключ элемента (ADR 0019)', () => {
+  const base = {
+    id: 'element-0001',
+    boardId: 'board-00001',
+    type: 'section',
+    x: 0,
+    y: 0,
+    width: 10,
+    height: 10,
+    z: 1,
+    parentId: null,
+    color: 'default',
+    locked: false,
+    tags: {},
+    createdAt: 1,
+    updatedAt: 1,
+    deletedAt: null,
+    data: {},
+  };
+  it('необязателен; допустимый сохраняется, битый из файла отбрасывается без ошибки', () => {
+    expect(ElementSchema.parse(base).key).toBeUndefined();
+    expect(ElementSchema.parse({ ...base, key: 'stage-42' }).key).toBe('stage-42');
+    expect(ElementSchema.parse({ ...base, key: 'с пробелом' }).key).toBeUndefined();
+    expect(ElementSchema.parse({ ...base, key: 'x'.repeat(65) }).key).toBeUndefined();
+  });
+});

@@ -89,6 +89,7 @@ export function planElement(
     updatedAt: now,
     deletedAt: null,
     data: command.data,
+    ...(command.key === undefined ? {} : { key: command.key }),
   });
 }
 

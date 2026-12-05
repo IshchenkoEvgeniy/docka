@@ -9,6 +9,11 @@ export const TaskItemSchema = z.object({
   done: z.boolean(),
   order: z.number(),
   removed: z.boolean().optional(),
+  /** Внешний ключ задачи для синхронизации ИИ (ADR 0019). */
+  key: z
+    .string()
+    .regex(/^[A-Za-z0-9._-]{1,64}$/)
+    .optional(),
 });
 export const TaskItemsSchema = z.record(z.string(), TaskItemSchema);
 export type TaskItemData = z.infer<typeof TaskItemSchema>;

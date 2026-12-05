@@ -90,6 +90,15 @@ export const section = defineElement<SectionData>({
     const count = countTasks(sectionTasks(data));
     return count.total - count.done;
   },
+  summary: (data) => {
+    const count = countTasks(sectionTasks(data));
+    return [
+      `status=${data.status ?? 'none'}`,
+      `tasks=${String(count.done)}/${String(count.total)}`,
+      ...(data.foundation === true ? ['foundation'] : []),
+      ...(data.view === 'mini' ? ['view=mini'] : []),
+    ].join(' ');
+  },
   toPlainText: (data, rich) =>
     [
       data.title,

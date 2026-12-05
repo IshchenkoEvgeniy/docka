@@ -105,7 +105,7 @@ Syncthing копирует файлы целиком и создаёт `.sync-co
 | Проект | `formatVersion`, `id`, `name`, `rootBoardId`, `createdAt` | `project.json` |
 | Доска | `id`, `title`, `parentId` (null у корня), `icon`, `color`, `background` (`plain`/`dots`/`grid`), `tags`, `status?`, `foundation?` (ADR 0017), `createdAt`, `updatedAt`, `deletedAt` | документ проекта |
 | Тег | `id`, `name` (вложенность через «/»), `color`, `mergedInto` (слит с тегом) | документ проекта |
-| Элемент | `id`, `boardId`, `type`, `x`, `y`, `width`, `height`, `z`, `parentId` (колонка), `color`, `locked`, `tags`, `createdAt`, `updatedAt`, `deletedAt`, `data`, `tree?` (майнд-карта) | документ доски |
+| Элемент | `id`, `boardId`, `type`, `x`, `y`, `width`, `height`, `z`, `parentId` (колонка), `color`, `locked`, `tags`, `createdAt`, `updatedAt`, `deletedAt`, `data`, `tree?` (майнд-карта), `key?` (внешний ключ, ADR 0019) | документ доски |
 | Связь (стрелка) | `id`, `boardId`, `from`, `to` (элемент + сторона или точка), `label`, `color`, `lineStyle`, `startMarker`, `endMarker`, `deletedAt` | документ доски |
 | Тип сущностей | `id`, `name`, `builtin`, `icon`, `color`, `fields` (по id поля), `createdAt`, `updatedAt`, `deletedAt` | документ проекта |
 | Сущность | `id`, `typeId`, `name`, `values` (по id поля), `texts` (длинный текст), `tags`, `createdAt`, `updatedAt`, `deletedAt` | документ проекта |
@@ -325,6 +325,11 @@ y-prosemirror: узлы `paragraph`, `heading` (атрибут `level`), `bullet
   (`idea`, `planned`, `ready`, `inProgress`, `done` или `null`) и `foundation` (пунктирная
   рамка). Нет поля — `null` и `false`. Старое приложение их не показывает, но и не стирает:
   правка доски сливается с сырой записью.
+- **Внешние ключи** (ADR 0019, без смены версии): необязательное поле элемента `key` и поле
+  `key` у пунктов задач (`tasks` секции, `items` чек-листа) — латиница, цифры, `.`, `_`, `-`,
+  до 64 символов. По ключу ИИ узнаёт элемент и задачу при повторной синхронизации; ключ
+  уникален в пределах доски (у повторов берётся первый по времени создания). Битый ключ из файла
+  отбрасывается, элемент остаётся целым. Старое приложение ключ не показывает и не стирает.
 - **Формат 6** (ADR 0014): карты `documents` и `documentFolders` в документе проекта и новый
   вид Yjs-документа — текст документа Markdown (раздел «Документы Markdown»). Данные не
   переносятся, миграция только ставит отметку версии: старое приложение не открывает проект,

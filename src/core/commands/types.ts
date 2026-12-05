@@ -72,6 +72,8 @@ export type BoardCommand =
         /** Отметки тегов: `{ id тега: true/false }` (ADR 0006). */
         readonly tags?: Readonly<Record<string, boolean>>;
         readonly parentId?: ElementId | null;
+        /** Внешний ключ (ADR 0019): ИИ присваивает его элементам, созданным без ключа. */
+        readonly key?: string;
         /** Меняются только перечисленные поля data, остальные сохраняются. */
         readonly data?: Readonly<Record<string, unknown>>;
       };

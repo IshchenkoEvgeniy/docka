@@ -95,6 +95,10 @@ export const checklist = defineElement<ChecklistData>({
     const count = countTasks(liveItems(data));
     return count.total - count.done;
   },
+  summary: (data) => {
+    const count = countTasks(liveItems(data));
+    return `tasks=${String(count.done)}/${String(count.total)}`;
+  },
   toPlainText: (data, rich) => {
     const title = rich === null ? '' : richTextToPlain(rich);
     const lines = liveItems(data).map((item) => `${item.done ? '[x]' : '[ ]'} ${item.text}`);

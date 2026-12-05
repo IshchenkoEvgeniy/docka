@@ -86,6 +86,10 @@ export function defineElement<D extends ElementData>(
       const data = parse(element.data);
       return data === null || definition.openTasks === undefined ? 0 : definition.openTasks(data);
     },
+    summary: (element) => {
+      const data = parse(element.data);
+      return data === null || definition.summary === undefined ? '' : definition.summary(data);
+    },
     defaultSize: definition.defaultSize,
     minSize: definition.minSize,
     resize: definition.resize,

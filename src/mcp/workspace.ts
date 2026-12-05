@@ -1,4 +1,4 @@
-import type { Clock, FileSystem, IdGenerator, ProjectMeta } from '../core';
+import type { Clock, CommandEnvironment, FileSystem, IdGenerator, ProjectMeta } from '../core';
 import {
   listProjects,
   openProject,
@@ -28,6 +28,8 @@ export interface ProjectRef {
 
 export interface Workspace {
   readonly config: McpConfig;
+  /** Часы и id для команд, которыми сервер меняет документы. */
+  readonly environment: CommandEnvironment;
   readonly listProjects: () => Promise<ProjectRef[]>;
   /**
    * Открывает проект (с кэшем), перечитывает правки других устройств, выполняет действие
@@ -104,6 +106,7 @@ export function createWorkspace(config: McpConfig, deps: WorkspaceDeps): Workspa
 
   return {
     config,
+    environment: { clock: deps.clock, ids: deps.ids },
     listProjects: () => collectProjects(config, deps),
     withProject: async (query, action) => {
       const ref = pickProject(await collectProjects(config, deps), query);

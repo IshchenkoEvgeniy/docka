@@ -333,7 +333,8 @@ Android, просмотр PDF в WebView2.
 - [x] 6Д.1 ADR 0019, адаптер файловой системы Node, сборка `pnpm build:mcp`, сервер stdio
   с инструментами `list_projects` и `list_boards`. Реестр элементов загружается в Node (сборка
   Vite SSR, один файл ~1,3 МБ); папка проектов — из настроек приложения; проверено через stdio.
-- [ ] 6Д.2 Ключи элементов и задач в формате; `board_outline`, `read_sections`, `assign_keys`.
+- [x] 6Д.2 Ключи элементов и задач в формате; `board_outline`, `read_elements`, `assign_keys`.
+  Сводка элемента для ИИ — необязательная `summary` в реестре; чтение — `features/assistant`.
 - [ ] 6Д.3 `sync_sections` (только добавляет, отметки переносит, `dryRun`, маркер),
   `create_board`, `add_elements`, `update_section`, замок устройства.
 - [ ] 6Д.4 Скилы (папка `skills/` и MCP prompts), `docs/mcp.md`, пункт лаунчера.

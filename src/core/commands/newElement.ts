@@ -20,6 +20,8 @@ export interface NewElement {
   readonly data: Readonly<Record<string, unknown>>;
   /** Узел майнд-карты; parentIndex — номер в этой же пачке (в любом месте списка). */
   readonly mindMap?: MindMapPlacement;
+  /** Внешний ключ элемента (ADR 0019). */
+  readonly key?: string;
   /** Форматированный текст (заметка, заголовок): ляжет в Yjs отдельным полем `text`. */
   readonly richText?: readonly RichNode[];
 }
