@@ -22,6 +22,7 @@ export type {
 export { ElementRuntimeContext } from './runtime';
 export type {
   BoardDirectory,
+  BoardEntry,
   DocumentBlockProps,
   DocumentDirectory,
   DocumentEntry,

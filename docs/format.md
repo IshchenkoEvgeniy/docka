@@ -103,7 +103,7 @@ Syncthing копирует файлы целиком и создаёт `.sync-co
 | Сущность | Поля | Где живёт |
 | --- | --- | --- |
 | Проект | `formatVersion`, `id`, `name`, `rootBoardId`, `createdAt` | `project.json` |
-| Доска | `id`, `title`, `parentId` (null у корня), `icon`, `color`, `background` (`plain`/`dots`/`grid`), `tags`, `createdAt`, `updatedAt`, `deletedAt` | документ проекта |
+| Доска | `id`, `title`, `parentId` (null у корня), `icon`, `color`, `background` (`plain`/`dots`/`grid`), `tags`, `status?`, `foundation?` (ADR 0017), `createdAt`, `updatedAt`, `deletedAt` | документ проекта |
 | Тег | `id`, `name` (вложенность через «/»), `color`, `mergedInto` (слит с тегом) | документ проекта |
 | Элемент | `id`, `boardId`, `type`, `x`, `y`, `width`, `height`, `z`, `parentId` (колонка), `color`, `locked`, `tags`, `createdAt`, `updatedAt`, `deletedAt`, `data`, `tree?` (майнд-карта) | документ доски |
 | Связь (стрелка) | `id`, `boardId`, `from`, `to` (элемент + сторона или точка), `label`, `color`, `lineStyle`, `startMarker`, `endMarker`, `deletedAt` | документ доски |
@@ -320,6 +320,10 @@ y-prosemirror: узлы `paragraph`, `heading` (атрибут `level`), `bullet
   Yjs сольёт результаты. Транзакция миграции записывается в журнал и не отменяется «Отменить».
 - Документ или `project.json` новее приложения не открывается и не изменяется. Это касается и
   случая, когда Syncthing привёз обновлённую доску раньше обновлённого `project.json`.
+- **Статус доски** (ADR 0017, без смены версии): необязательные поля доски `status`
+  (`idea`, `planned`, `ready`, `inProgress`, `done` или `null`) и `foundation` (пунктирная
+  рамка). Нет поля — `null` и `false`. Старое приложение их не показывает, но и не стирает:
+  правка доски сливается с сырой записью.
 - **Формат 6** (ADR 0014): карты `documents` и `documentFolders` в документе проекта и новый
   вид Yjs-документа — текст документа Markdown (раздел «Документы Markdown»). Данные не
   переносятся, миграция только ставит отметку версии: старое приложение не открывает проект,

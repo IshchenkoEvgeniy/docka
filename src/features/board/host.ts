@@ -2,6 +2,7 @@ import type { ComponentType } from 'react';
 import type {
   BoardBackground,
   BoardId,
+  BoardStatus,
   ClipboardReader,
   FileSaver,
   FolderSaver,
@@ -18,6 +19,12 @@ import type { ProjectTags } from '../tags';
 import type { SharedItem } from '../workspace';
 import type { ClipboardPayload } from './clipboard';
 import type { BoardReader, MarkdownFolder } from '../export';
+
+/** Статус секции карты развития и отметка «основа» у доски (ADR 0017). */
+export interface SectionChanges {
+  readonly status?: BoardStatus | null;
+  readonly foundation?: boolean;
+}
 
 /** Поступающее на доску извне (общий вид для «Поделиться» и «На доску» из библиотеки). */
 export interface BoardFeed<T> {
@@ -62,6 +69,8 @@ export interface BoardHost {
   /** Предложить название только что созданной доски. */
   readonly renameBoard: (boardId: BoardId) => void;
   readonly setBackground: (background: BoardBackground) => void;
+  /** Статус секции у доски карточки; null — доска без проекта. */
+  readonly markSection: ((boardId: BoardId, changes: SectionChanges) => void) | null;
   /** Сеть для превью ссылок; null — недоступна. */
   readonly network: Network | null;
   /** Файл проекта — системной программой; null — нельзя. */
@@ -107,6 +116,7 @@ export const NO_HOST: BoardHost = {
   createBoard: () => null,
   renameBoard: () => undefined,
   setBackground: () => undefined,
+  markSection: null,
   network: null,
   openAsset: null,
   openUrl: () => Promise.resolve(),

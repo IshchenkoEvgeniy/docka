@@ -1,6 +1,6 @@
 import { createContext, useContext, type ComponentType } from 'react';
 import type * as Y from 'yjs';
-import type { BoardElement, BoardId, RichNode } from '../core';
+import type { BoardElement, BoardId, BoardStatus, RichNode } from '../core';
 import type { AssetStore, BoardElementsStore } from '../data';
 
 /**
@@ -60,10 +60,18 @@ export interface LinkedBoardPreviewProps {
   readonly eager?: boolean;
 }
 
-/** Доски проекта для карточек досок: название и удалена ли. */
+/** Доска для карточки доски: название, удалена ли, статус секции карты развития (ADR 0017). */
+export interface BoardEntry {
+  readonly title: string;
+  readonly deleted: boolean;
+  readonly status: BoardStatus | null;
+  readonly foundation: boolean;
+}
+
+/** Доски проекта для карточек досок. */
 export interface BoardDirectory {
   readonly subscribe: (listener: () => void) => () => void;
-  readonly get: (boardId: string) => { readonly title: string; readonly deleted: boolean } | null;
+  readonly get: (boardId: string) => BoardEntry | null;
 }
 
 /** Что карточке блока нужно от редактора документа (его даёт проект, ADR 0014). */

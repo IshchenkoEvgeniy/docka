@@ -347,7 +347,15 @@
       "cards_one": "{{count}} карточка",
       "cards_few": "{{count}} карточки",
       "cards_many": "{{count}} карточек",
-      "cards_other": "{{count}} карточки"
+      "cards_other": "{{count}} карточки",
+      "status": {
+        "idea": "В идеях",
+        "planned": "В планах",
+        "ready": "Готово к реализации",
+        "inProgress": "В процессе реализации",
+        "done": "Сделано"
+      },
+      "foundation": "Основа"
     },
     "column": {
       "title": "Колонка",
@@ -479,7 +487,10 @@
       "saveTemplate": "Сохранить доску как шаблон…",
       "collectToDocument": "Собрать доску в документ",
       "addComment": "Добавить комментарий…",
-      "editComment": "Изменить комментарий…"
+      "editComment": "Изменить комментарий…",
+      "status": "Статус секции",
+      "noStatus": "Без статуса",
+      "foundation": "Основа (пунктирная рамка)"
     },
     "notice": {
       "nothingToPaste": "В буфере обмена нет того, что можно вставить",

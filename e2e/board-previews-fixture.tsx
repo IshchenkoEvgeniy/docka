@@ -13,6 +13,7 @@ import {
   environment,
   addCard,
   renameBoard,
+  markSection,
 } from './previewData';
 import '../src/ui/global.css';
 import '../src/ui/tokens.css';
@@ -39,6 +40,7 @@ function Fixture() {
       boards: directory,
       BoardPreview: Preview,
       openBoard: setBoardId,
+      markSection,
     }),
     [],
   );

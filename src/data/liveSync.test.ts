@@ -145,6 +145,8 @@ describe('живое слияние с проектом', () => {
       color: 'default',
       background: 'plain',
       tags: {},
+      status: null,
+      foundation: false,
       createdAt: 0,
       updatedAt: 0,
       deletedAt: null,

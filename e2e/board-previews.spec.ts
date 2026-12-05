@@ -77,3 +77,42 @@ test('PNG включает миниатюры досок, даже когда и
   await file.saveAs(testInfo.outputPath('linked-boards-export.png'));
   await expect(page.getByText('PNG сохранён.', { exact: true })).toBeVisible();
 });
+
+for (const theme of ['light', 'dark']) {
+  test(`статус секции: меню карточки доски, метка цвета и пунктир основы (${theme})`, async ({
+    page,
+  }, testInfo) => {
+    await page.goto(`/e2e/board-previews-fixture.html?theme=${theme}`);
+    const cards = page.locator('[data-linked-board]');
+    await expect(cards.locator('[data-preview-state="ready"]')).toHaveCount(6);
+    const statuses = [
+      ['НПС', 'Сделано'],
+      ['Локации', 'В процессе реализации'],
+      ['Предметы', 'Готово к реализации'],
+      ['Квесты', 'В планах'],
+      ['ГДД', 'В идеях'],
+    ];
+    for (const [title, status] of statuses) {
+      const card = cards.filter({ has: page.getByTitle(title, { exact: true }) });
+      const box = await card.boundingBox();
+      if (box === null) throw new Error(`нет карточки ${title}`);
+      await page.mouse.click(box.x + box.width / 2, box.y + 30, { button: 'right' });
+      await expect(page.getByText('Статус секции', { exact: true })).toBeVisible();
+      await page.getByRole('menuitem', { name: status, exact: true }).click();
+      await expect(card.getByText(status, { exact: true })).toBeVisible();
+    }
+    const npcs = cards.filter({ has: page.getByTitle('НПС', { exact: true }) });
+    const box = await npcs.boundingBox();
+    if (box === null) throw new Error('нет карточки НПС');
+    await page.mouse.click(box.x + box.width / 2, box.y + 30, { button: 'right' });
+    await expect(page.getByRole('menuitem', { name: '✓ Сделано', exact: true })).toBeVisible();
+    await page.getByRole('menuitem', { name: 'Основа (пунктирная рамка)', exact: true }).click();
+    await expect(npcs).toHaveAttribute('data-foundation', 'true');
+    await expect(npcs).toHaveCSS('border-top-style', 'dashed');
+    await page.getByTitle('Масштаб 100 %', { exact: true }).click();
+    await page.screenshot({ path: testInfo.outputPath(`board-status-${theme}.png`) });
+    await page.mouse.click(box.x + box.width / 2, box.y + 30, { button: 'right' });
+    await page.getByRole('menuitem', { name: 'Без статуса', exact: true }).click();
+    await expect(npcs.getByText('Сделано', { exact: true })).toBeHidden();
+  });
+}

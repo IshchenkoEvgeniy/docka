@@ -124,3 +124,57 @@
     display: none;
   }
 }
+/* Статус секции карты развития (ADR 0017): цвет по легенде. */
+.status {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  max-width: calc(100% - var(--space-4));
+  padding: 2px var(--space-2);
+  overflow: hidden;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border: 1px solid;
+  border-radius: var(--radius-md);
+}
+.status[data-status='idea'],
+.symbol[data-status='idea'] {
+  color: var(--color-on-status-idea);
+  background: var(--color-status-idea);
+  border-color: var(--color-status-idea-edge);
+}
+.status[data-status='planned'],
+.symbol[data-status='planned'] {
+  color: var(--color-on-status-planned);
+  background: var(--color-status-planned);
+  border-color: var(--color-status-planned-edge);
+}
+.status[data-status='ready'],
+.symbol[data-status='ready'] {
+  color: var(--color-on-status-ready);
+  background: var(--color-status-ready);
+  border-color: var(--color-status-ready-edge);
+}
+.status[data-status='inProgress'],
+.symbol[data-status='inProgress'] {
+  color: var(--color-on-status-inProgress);
+  background: var(--color-status-inProgress);
+  border-color: var(--color-status-inProgress-edge);
+}
+.status[data-status='done'],
+.symbol[data-status='done'] {
+  color: var(--color-on-status-done);
+  background: var(--color-status-done);
+  border-color: var(--color-status-done-edge);
+}
+/* Основа: пунктирная рамка, как у узлов движка на образце. */
+.card[data-foundation],
+.symbol[data-foundation] {
+  border-width: 2px;
+  border-style: dashed;
+}
+.card[data-foundation] {
+  border-color: var(--color-text-muted);
+}

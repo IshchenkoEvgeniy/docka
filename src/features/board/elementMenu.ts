@@ -6,6 +6,7 @@ import { openTarget } from './boardActions';
 import { mark } from './connectionMenu';
 import { action } from './menuAction';
 import type { BoardModel } from './model';
+import { sectionEntries } from './sectionMenu';
 
 /** «Комментарий…» у типов, которые его поддерживают (картинка). */
 function commentEntries(model: BoardModel, element: BoardElement): MenuEntry[] {
@@ -25,7 +26,7 @@ const OPEN_LABELS = {
   document: 'elements.document.openMenu',
 } as const;
 
-/** Пункты меню одного элемента от его типа: «Открыть» и смена вида (карточка сущности). */
+/** Пункты меню одного элемента от его типа и цели: «Открыть», смена вида, статус секции. */
 export function elementTypeEntries(model: BoardModel, element: BoardElement): MenuEntry[] {
   const definition = definitionFor(element.type);
   const target = definition.target(element);
@@ -56,5 +57,6 @@ export function elementTypeEntries(model: BoardModel, element: BoardElement): Me
     },
   }));
   const entries = [...open, ...actions, ...commentEntries(model, element)];
-  return entries.length === 0 ? [] : [...entries, { kind: 'separator', id: 'type-end' }];
+  const end: MenuEntry = { kind: 'separator', id: 'type-end' };
+  return [...(entries.length === 0 ? [] : [...entries, end]), ...sectionEntries(model, element)];
 }

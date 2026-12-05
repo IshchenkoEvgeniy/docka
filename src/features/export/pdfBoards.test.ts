@@ -31,7 +31,10 @@ const boardCard = (id: string, boardId: string, x: number, y: number) =>
 function directory(deleted: string[] = []): BoardDirectory {
   return {
     subscribe: () => () => undefined,
-    get: (id) => (id === 'missing-1' ? null : { title: id, deleted: deleted.includes(id) }),
+    get: (id) =>
+      id === 'missing-1'
+        ? null
+        : { title: id, deleted: deleted.includes(id), status: null, foundation: false },
   };
 }
 

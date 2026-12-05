@@ -1,5 +1,5 @@
 import type { BoardId, ColorName, ConnectionId, ElementId, Endpoint, TagId } from '../model';
-import type { BOARD_BACKGROUNDS } from '../model/board';
+import type { BOARD_BACKGROUNDS, BoardStatus } from '../model/board';
 import type { LINE_STYLES, MARKERS } from '../model/connection';
 import type { DocumentCommand } from './documentCommands';
 import type { EntityCommand } from './entityCommands';
@@ -31,6 +31,9 @@ export type ProjectCommand =
         readonly background?: Background;
         /** Отметки тегов: `{ id тега: true/false }` (ADR 0006). */
         readonly tags?: Readonly<Record<string, boolean>>;
+        /** Статус секции карты развития (ADR 0017); null — снять статус. */
+        readonly status?: BoardStatus | null;
+        readonly foundation?: boolean;
       };
     }
   | { readonly kind: 'moveBoard'; readonly boardId: BoardId; readonly newParentId: BoardId }

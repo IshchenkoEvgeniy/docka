@@ -37,6 +37,8 @@ function projectDoc() {
     color: 'default',
     background: 'dots',
     tags: {},
+    status: null,
+    foundation: false,
     createdAt: 0,
     updatedAt: 0,
     deletedAt: null,

@@ -16,6 +16,8 @@ function board(
     color: 'default',
     background: 'dots',
     tags: {},
+    status: null,
+    foundation: false,
     createdAt,
     updatedAt: createdAt,
     deletedAt,

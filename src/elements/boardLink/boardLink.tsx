@@ -16,6 +16,7 @@ type BoardLinkData = z.infer<typeof BoardLinkDataSchema>;
 
 function BoardLinkView({ element, data }: ElementViewProps<BoardLinkData>) {
   const board = useLinkedBoard(data.boardId);
+  const section = board.status === 'ready' ? board.sectionStatus : null;
   const runtime = useElementRuntime();
   const [count, setCount] = useState<number | null>(null);
   const gone = board.status !== 'ready';
@@ -29,7 +30,9 @@ function BoardLinkView({ element, data }: ElementViewProps<BoardLinkData>) {
       <div className={styles.compact}>
         <div
           className={styles.symbol}
-          style={{ background: cardColor(color), color: inkColor(color) }}
+          data-status={section ?? undefined}
+          data-foundation={board.foundation || undefined}
+          style={section === null ? { background: cardColor(color), color: inkColor(color) } : {}}
           aria-hidden="true"
         >
           <Icon name="board" size={48} />
@@ -38,7 +41,11 @@ function BoardLinkView({ element, data }: ElementViewProps<BoardLinkData>) {
       </div>
     );
   return (
-    <div className={styles.card} data-linked-board={data.boardId}>
+    <div
+      className={styles.card}
+      data-linked-board={data.boardId}
+      data-foundation={board.foundation || undefined}
+    >
       <div className={styles.preview}>
         {!gone && (
           <Preview boardId={data.boardId} onCount={setCount} eager={runtime.exporting === true} />
@@ -52,6 +59,11 @@ function BoardLinkView({ element, data }: ElementViewProps<BoardLinkData>) {
         <span className={styles.badge} style={{ color: inkColor(color) }}>
           <Icon name="board" size={20} />
         </span>
+        {section !== null && (
+          <span className={styles.status} data-status={section}>
+            {t(`elements.board.status.${section}`)}
+          </span>
+        )}
       </div>
       <div className={styles.details}>
         <div className={styles.caption}>

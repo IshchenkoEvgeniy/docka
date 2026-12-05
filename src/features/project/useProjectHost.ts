@@ -82,6 +82,21 @@ function projectWindows(ui: ProjectUi, currentId: BoardId, workspace: Workspace)
   };
 }
 
+/** Правки досок с холста: фон текущей доски, статус секции у доски карточки (ADR 0017). */
+function boardChanges(
+  actions: ProjectActions,
+  currentId: BoardId,
+): Pick<BoardHost, 'setBackground' | 'markSection'> {
+  return {
+    setBackground: (background) => {
+      actions.run({ kind: 'updateBoard', boardId: currentId, changes: { background } });
+    },
+    markSection: (boardId, changes) => {
+      actions.run({ kind: 'updateBoard', boardId, changes });
+    },
+  };
+}
+
 /** Другие доски проекта: превью на карточках, вложенные доски в PDF, весь проект в Markdown. */
 function useOtherBoards(source: PreviewSource) {
   return useMemo(
@@ -114,9 +129,7 @@ export function useProjectHost(parts: HostParts): BoardHost {
       placements: mergeFeeds([session.ui.placements, documents.placements]),
       createBoard: () => actions.createChildBoard(currentId),
       renameBoard,
-      setBackground: (background) => {
-        actions.run({ kind: 'updateBoard', boardId: currentId, changes: { background } });
-      },
+      ...boardChanges(actions, currentId),
       tags,
       ...projectWindows(ui, currentId, workspace),
       focus,

@@ -139,7 +139,10 @@ const runtime: ElementRuntime = {
   openUrl: ignore,
   refresh: ignore,
   reportHeight: ignore,
-  boards: { subscribe: () => ignore, get: () => ({ title: 'Вложенная доска', deleted: false }) },
+  boards: {
+    subscribe: () => ignore,
+    get: () => ({ title: 'Вложенная доска', deleted: false, status: null, foundation: false }),
+  },
 };
 const entity = EntitySchema.parse({
   id: 'entity-fixture',

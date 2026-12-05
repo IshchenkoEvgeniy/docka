@@ -69,6 +69,22 @@
   --color-ink-teal: #11847c;
   --color-ink-green: #3b8a3e;
   --color-ink-gray: #8a8984;
+  /* Статусы секций карты развития (ADR 0017): заливка, текст на ней, край. */
+  --color-status-idea: #2b2b2d;
+  --color-on-status-idea: #ffffff;
+  --color-status-idea-edge: #111112;
+  --color-status-planned: #d4401f;
+  --color-on-status-planned: #ffffff;
+  --color-status-planned-edge: #a93117;
+  --color-status-ready: #ffa24c;
+  --color-on-status-ready: #1d1d1b;
+  --color-status-ready-edge: #d9802c;
+  --color-status-inProgress: #ffc943;
+  --color-on-status-inProgress: #1d1d1b;
+  --color-status-inProgress-edge: #d9a51f;
+  --color-status-done: #66d575;
+  --color-on-status-done: #1d1d1b;
+  --color-status-done-edge: #3a9c48;
 }
 
 :root[data-theme='dark'] {
@@ -106,6 +122,21 @@
   --color-ink-teal: #4fc4b9;
   --color-ink-green: #78c47a;
   --color-ink-gray: #8f8e8a;
+  --color-status-idea: #0e0e0f;
+  --color-on-status-idea: #ececea;
+  --color-status-idea-edge: #66666d;
+  --color-status-planned: #c43c22;
+  --color-on-status-planned: #ffffff;
+  --color-status-planned-edge: #f0765c;
+  --color-status-ready: #e08a3c;
+  --color-on-status-ready: #1b1b1d;
+  --color-status-ready-edge: #ffb878;
+  --color-status-inProgress: #e0b03a;
+  --color-on-status-inProgress: #1b1b1d;
+  --color-status-inProgress-edge: #ffd873;
+  --color-status-done: #4fb75e;
+  --color-on-status-done: #1b1b1d;
+  --color-status-done-edge: #8ae296;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -144,5 +175,20 @@
     --color-ink-teal: #4fc4b9;
     --color-ink-green: #78c47a;
     --color-ink-gray: #8f8e8a;
+    --color-status-idea: #0e0e0f;
+    --color-on-status-idea: #ececea;
+    --color-status-idea-edge: #66666d;
+    --color-status-planned: #c43c22;
+    --color-on-status-planned: #ffffff;
+    --color-status-planned-edge: #f0765c;
+    --color-status-ready: #e08a3c;
+    --color-on-status-ready: #1b1b1d;
+    --color-status-ready-edge: #ffb878;
+    --color-status-inProgress: #e0b03a;
+    --color-on-status-inProgress: #1b1b1d;
+    --color-status-inProgress-edge: #ffd873;
+    --color-status-done: #4fb75e;
+    --color-on-status-done: #1b1b1d;
+    --color-status-done-edge: #8ae296;
   }
 }

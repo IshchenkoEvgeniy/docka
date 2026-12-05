@@ -36,6 +36,8 @@ export function planBoard(
     color: 'default',
     background: 'dots',
     tags: {},
+    status: null,
+    foundation: false,
     createdAt: now,
     updatedAt: now,
     deletedAt: null,

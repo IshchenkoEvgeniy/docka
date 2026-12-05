@@ -2,13 +2,18 @@ import type * as Y from 'yjs';
 import { readBoards } from '../../data';
 import type { BoardDirectory } from '../../elements';
 
-/** Названия досок проекта для карточек досок; обновляется при правках документа проекта. */
+/** Названия и статусы досок проекта для карточек досок; обновляется при правках документа проекта. */
 export function createBoardDirectory(projectDoc: Y.Doc): BoardDirectory & { destroy: () => void } {
   const read = () =>
     new Map(
       readBoards(projectDoc).items.map((board) => [
         board.id as string,
-        { title: board.title, deleted: board.deletedAt !== null },
+        {
+          title: board.title,
+          deleted: board.deletedAt !== null,
+          status: board.status,
+          foundation: board.foundation,
+        },
       ]),
     );
   let boards = read();

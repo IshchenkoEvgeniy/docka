@@ -45,6 +45,8 @@ function addChildBoard(project: OpenProject, id: string, title: string): BoardId
     color: 'default',
     background: 'plain',
     tags: {},
+    status: null,
+    foundation: false,
     createdAt: 1,
     updatedAt: 1,
     deletedAt: null,

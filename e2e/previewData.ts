@@ -12,6 +12,7 @@ import {
   executeBoardCommand,
   executeProjectCommand,
 } from '../src/data';
+import type { SectionChanges } from '../src/features/board/host';
 import { createBoardDirectory } from '../src/features/project/boardDirectory';
 
 export const environment = {
@@ -136,6 +137,15 @@ export function renameBoard() {
   executeProjectCommand(
     project.projectDoc.doc,
     { kind: 'updateBoard', boardId: id, changes: { title: 'Персонажи' } },
+    environment,
+  );
+}
+
+/** Статус секции (ADR 0017) — как в проекте, через команду документа проекта. */
+export function markSection(boardId: BoardId, changes: SectionChanges) {
+  executeProjectCommand(
+    project.projectDoc.doc,
+    { kind: 'updateBoard', boardId, changes },
     environment,
   );
 }

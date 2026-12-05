@@ -35,6 +35,8 @@ const board = (id: string, title: string): Board => ({
   color: 'default',
   background: 'dots',
   tags: {},
+  status: null,
+  foundation: false,
   createdAt: 1,
   updatedAt: 1,
   deletedAt: null,
