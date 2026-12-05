@@ -79,6 +79,9 @@ function ProjectBody(props: ProjectBodyProps) {
   const tree = useMemo(() => buildBoardTree(boards, rootId), [boards, rootId]);
   // Доски выбирают на экране досок; дерево — по кнопке ☰, когда нужно прыгнуть вглубь.
   const [treeOpen, setTreeOpen] = useState(false);
+  const pickTemplate = (): void => {
+    ui.setState({ templates: 'pick' });
+  };
   const [renaming, setRenaming] = useState<BoardId | null>(null);
   const directory = useBoardDirectory(project);
   const actions = useMemo(() => createProjectActions(project, environment), [project, environment]);
@@ -198,9 +201,7 @@ function ProjectBody(props: ProjectBodyProps) {
               currentId={board.id}
               onOpen={open}
               onCreate={createFromTree}
-              onCreateFromTemplate={() => {
-                ui.setState({ templates: 'pick' });
-              }}
+              onCreateFromTemplate={pickTemplate}
             />
           </>
         )}
@@ -215,6 +216,7 @@ function ProjectBody(props: ProjectBodyProps) {
                 source={source}
                 actions={gallery}
                 onRename={setRenaming}
+                onCreateFromTemplate={pickTemplate}
               />
             ) : (
               <BoardArea key={board.id} project={project} board={board} host={host} />

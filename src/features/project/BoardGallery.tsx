@@ -17,6 +17,7 @@ interface BoardGalleryProps {
   readonly source: PreviewSource;
   readonly actions: GalleryActions;
   readonly onRename: (boardId: BoardId) => void;
+  readonly onCreateFromTemplate: () => void;
 }
 
 function useGalleryCommands(props: BoardGalleryProps, report: (error: string | null) => void) {
@@ -124,6 +125,13 @@ export function BoardGallery(props: BoardGalleryProps) {
           </span>
           <span className={styles.tileTitle}>{t('project.gallery.new')}</span>
           <span className={styles.tileMeta}>{t('project.gallery.newHint')}</span>
+        </button>
+        <button type="button" className={styles.newTile} onClick={props.onCreateFromTemplate}>
+          <span className={styles.newIcon}>
+            <Icon name="board" size={40} />
+          </span>
+          <span className={styles.tileTitle}>{t('project.gallery.fromTemplate')}</span>
+          <span className={styles.tileMeta}>{t('project.gallery.fromTemplateHint')}</span>
         </button>
         {visible.map((board) => (
           <BoardTile
