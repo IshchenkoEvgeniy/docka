@@ -1056,6 +1056,345 @@
         ]
       },
       "entityTypes": []
+    },
+    {
+      "id": "builtin-dev-map",
+      "name": "Карта развития",
+      "description": "Дерево систем игры или программы снизу вверх: цвет — статус, пунктир — основа, в секциях — задачи, схема и заметки.",
+      "board": {
+        "title": "Карта развития",
+        "elements": [
+          {
+            "type": "title",
+            "x": -320,
+            "y": 0,
+            "width": 240,
+            "height": 48,
+            "text": "Легенда"
+          },
+          {
+            "type": "section",
+            "x": -320,
+            "y": 60,
+            "width": 240,
+            "height": 32,
+            "data": {
+              "title": "В идеях",
+              "view": "mini",
+              "status": "idea"
+            }
+          },
+          {
+            "type": "section",
+            "x": -320,
+            "y": 104,
+            "width": 240,
+            "height": 32,
+            "data": {
+              "title": "В планах",
+              "view": "mini",
+              "status": "planned"
+            }
+          },
+          {
+            "type": "section",
+            "x": -320,
+            "y": 148,
+            "width": 240,
+            "height": 32,
+            "data": {
+              "title": "Готово к реализации",
+              "view": "mini",
+              "status": "ready"
+            }
+          },
+          {
+            "type": "section",
+            "x": -320,
+            "y": 192,
+            "width": 240,
+            "height": 32,
+            "data": {
+              "title": "В процессе реализации",
+              "view": "mini",
+              "status": "inProgress"
+            }
+          },
+          {
+            "type": "section",
+            "x": -320,
+            "y": 236,
+            "width": 240,
+            "height": 32,
+            "data": {
+              "title": "Сделано",
+              "view": "mini",
+              "status": "done"
+            }
+          },
+          {
+            "type": "section",
+            "x": -320,
+            "y": 280,
+            "width": 240,
+            "height": 32,
+            "data": {
+              "title": "Основа — общие системы",
+              "view": "mini",
+              "foundation": true
+            }
+          },
+          {
+            "type": "note",
+            "x": -320,
+            "y": 332,
+            "width": 240,
+            "height": 150,
+            "color": "yellow",
+            "text": "Стрелка ведёт от основы к тому, что на ней строится. Двойной щелчок или ↗ на секции — задачи, схема, заметки и связи. Цвет и вид секции меняются правым щелчком."
+          },
+          {
+            "type": "title",
+            "x": 200,
+            "y": 620,
+            "width": 340,
+            "height": 56,
+            "text": "Начало разработки"
+          },
+          {
+            "type": "section",
+            "x": 260,
+            "y": 500,
+            "width": 220,
+            "height": 56,
+            "data": {
+              "title": "Основа игры",
+              "status": "done",
+              "foundation": true,
+              "tasks": {
+                "t0": {
+                  "text": "Данные предметов",
+                  "done": true,
+                  "order": 1
+                },
+                "t1": {
+                  "text": "Сохранения",
+                  "done": true,
+                  "order": 2
+                },
+                "t2": {
+                  "text": "Игровое время",
+                  "done": true,
+                  "order": 3
+                }
+              }
+            },
+            "text": "Общие системы, на которых стоит всё остальное."
+          },
+          {
+            "type": "section",
+            "x": 0,
+            "y": 360,
+            "width": 220,
+            "height": 56,
+            "data": {
+              "title": "Ядро геймплея",
+              "status": "inProgress",
+              "tasks": {
+                "t0": {
+                  "text": "Управление",
+                  "done": true,
+                  "order": 1
+                },
+                "t1": {
+                  "text": "Камера",
+                  "done": true,
+                  "order": 2
+                },
+                "t2": {
+                  "text": "Взаимодействие",
+                  "done": false,
+                  "order": 3
+                },
+                "t3": {
+                  "text": "Звук",
+                  "done": false,
+                  "order": 4
+                }
+              },
+              "scheme": {
+                "s1": {
+                  "text": "Игровой цикл",
+                  "parentId": null,
+                  "order": 1
+                },
+                "s2": {
+                  "text": "Действие",
+                  "parentId": "s1",
+                  "order": 1
+                },
+                "s3": {
+                  "text": "Награда",
+                  "parentId": "s1",
+                  "order": 2
+                },
+                "s4": {
+                  "text": "Риск",
+                  "parentId": null,
+                  "order": 2
+                }
+              }
+            }
+          },
+          {
+            "type": "section",
+            "x": 260,
+            "y": 360,
+            "width": 220,
+            "height": 56,
+            "data": {
+              "title": "Мир",
+              "status": "ready",
+              "tasks": {
+                "t0": {
+                  "text": "Карта",
+                  "done": false,
+                  "order": 1
+                },
+                "t1": {
+                  "text": "Смена дня и ночи",
+                  "done": false,
+                  "order": 2
+                }
+              }
+            }
+          },
+          {
+            "type": "section",
+            "x": 520,
+            "y": 360,
+            "width": 220,
+            "height": 56,
+            "data": {
+              "title": "Интерфейс",
+              "status": "planned",
+              "tasks": {
+                "t0": {
+                  "text": "Меню",
+                  "done": false,
+                  "order": 1
+                },
+                "t1": {
+                  "text": "Инвентарь",
+                  "done": false,
+                  "order": 2
+                },
+                "t2": {
+                  "text": "Настройки",
+                  "done": false,
+                  "order": 3
+                }
+              }
+            }
+          },
+          {
+            "type": "section",
+            "x": 0,
+            "y": 220,
+            "width": 220,
+            "height": 56,
+            "data": {
+              "title": "Контент",
+              "status": "planned"
+            }
+          },
+          {
+            "type": "section",
+            "x": 260,
+            "y": 220,
+            "width": 220,
+            "height": 56,
+            "data": {
+              "title": "Персонажи",
+              "status": "idea"
+            }
+          },
+          {
+            "type": "section",
+            "x": 520,
+            "y": 220,
+            "width": 180,
+            "height": 32,
+            "data": {
+              "title": "Эффекты",
+              "status": "idea",
+              "view": "mini"
+            }
+          },
+          {
+            "type": "section",
+            "x": 130,
+            "y": 80,
+            "width": 360,
+            "height": 56,
+            "data": {
+              "title": "Релиз",
+              "status": "planned",
+              "tasks": {
+                "t0": {
+                  "text": "Сборка",
+                  "done": false,
+                  "order": 1
+                },
+                "t1": {
+                  "text": "Страница игры",
+                  "done": false,
+                  "order": 2
+                }
+              }
+            }
+          }
+        ],
+        "connections": [
+          {
+            "from": 8,
+            "to": 9
+          },
+          {
+            "from": 9,
+            "to": 10
+          },
+          {
+            "from": 9,
+            "to": 11
+          },
+          {
+            "from": 9,
+            "to": 12
+          },
+          {
+            "from": 10,
+            "to": 13
+          },
+          {
+            "from": 11,
+            "to": 14
+          },
+          {
+            "from": 12,
+            "to": 15
+          },
+          {
+            "from": 13,
+            "to": 16
+          },
+          {
+            "from": 14,
+            "to": 16
+          }
+        ]
+      },
+      "entityTypes": []
     }
   ],
   "projects": [

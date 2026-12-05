@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { builtinTemplates } from './builtin';
 
 describe('встроенные шаблоны', () => {
-  it('10 шаблонов досок из ТЗ и проекты «Игра» и «Сайт» проходят схему', () => {
+  it('шаблоны досок из ТЗ, «Карта развития» и проекты «Игра» и «Сайт» проходят схему', () => {
     const { boards, projects } = builtinTemplates();
     expect(boards.map((template) => template.name)).toEqual([
       'ТЗ программы',
@@ -15,6 +15,7 @@ describe('встроенные шаблоны', () => {
       'Мудборд',
       'Канбан задач',
       'Роадмап',
+      'Карта развития',
     ]);
     expect(projects.map((template) => template.name)).toEqual(['Игра', 'Сайт']);
     const game = projects[0];

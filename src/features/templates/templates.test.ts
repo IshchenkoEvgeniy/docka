@@ -18,6 +18,7 @@ import {
   readEntityTypes,
   saveTemplate,
 } from '../../data';
+import { definitionFor } from '../../elements';
 import { applyTemplate } from './apply';
 import { builtinTemplates } from './builtin';
 import { captureTemplate } from './capture';
@@ -137,5 +138,27 @@ describe('шаблоны', () => {
     const branch = forest.nodes.get(copiedRoot?.children[0] ?? '');
     expect(branch?.link.collapsed).toBe(true);
     expect(branch?.children).toHaveLength(1);
+  });
+
+  it('«Карта развития»: секции со статусами, задачами и схемой, стрелки дерева (6Г.5)', async () => {
+    const { environment, project } = await newProject();
+    const template = builtinTemplates().boards.find((item) => item.id === 'builtin-dev-map');
+    if (template === undefined) throw new Error('нет шаблона');
+    const root = project.meta.rootBoardId;
+    const applied = await applyTemplate(project, environment, template, { parentId: root });
+    if (!applied.ok) throw new Error(applied.error);
+    const board = await project.openBoard(applied.value);
+    const elements = readElements(board.doc).items;
+    const sections = elements.filter((item) => item.type === 'section');
+    expect(sections).toHaveLength(14); // 6 в легенде и 8 в дереве
+    // Данные каждой секции проходят её схему: битая секция дала бы пустой Markdown.
+    const context = {} as never; // секции контекст экспорта не нужен
+    for (const item of sections)
+      expect(definitionFor('section').toMarkdown(item, null, context)).not.toBe('');
+    const core = sections.find((item) => item.data.title === 'Ядро геймплея');
+    expect(core === undefined ? -1 : definitionFor('section').openTasks(core)).toBe(2);
+    expect(readConnections(board.doc).items).toHaveLength(9);
+    const titles = readBoards(project.projectDoc.doc).items.map((item) => item.title);
+    expect(titles).toContain('Карта развития');
   });
 });
