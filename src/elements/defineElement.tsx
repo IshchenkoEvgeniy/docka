@@ -5,7 +5,9 @@ import { ElementPlaceholder } from './ElementPlaceholder';
 import type {
   ElementData,
   ElementDefinition,
+  ElementPanelProps,
   ElementViewProps,
+  PanelContext,
   RegisteredComment,
   RegisteredElement,
 } from './types';
@@ -35,6 +37,25 @@ function wrapWhole<D extends ElementData>(
     const parsed = useMemo(() => dataSchema.safeParse(element.data), [element.data]);
     if (!parsed.success) return <ElementPlaceholder reason="broken" />;
     return <Component element={element} data={parsed.data} editing={false} />;
+  });
+}
+
+/** Окно элемента: как просмотр, плюс связи и переход, которые даёт доска. */
+function wrapPanel<D extends ElementData>(
+  Component: ComponentType<ElementPanelProps<D>> | undefined,
+  dataSchema: z.ZodType<D>,
+): ComponentType<PanelContext & { readonly element: BoardElement }> | null {
+  if (Component === undefined) return null;
+  return memo(function RenderPanel({
+    element,
+    links,
+    goTo,
+  }: PanelContext & { readonly element: BoardElement }) {
+    const parsed = useMemo(() => dataSchema.safeParse(element.data), [element.data]);
+    if (!parsed.success) return <ElementPlaceholder reason="broken" />;
+    return (
+      <Component element={element} data={parsed.data} editing={false} links={links} goTo={goTo} />
+    );
   });
 }
 
@@ -117,7 +138,7 @@ export function defineElement<D extends ElementData>(
     },
     comment: registerComment(definition, parse),
     Viewer: wrapWhole(definition.Viewer, dataSchema),
-    Panel: wrapWhole(definition.Panel, dataSchema),
+    Panel: wrapPanel(definition.Panel, dataSchema),
     fromPastedText: definition.fromPastedText ?? null,
     fromFile: definition.fromFile ?? null,
     enrich:

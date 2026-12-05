@@ -201,7 +201,7 @@ function BoardSurface({
         </div>
         <HighlightSync model={model} />
         <ElementViewer model={model} />
-        <ElementPanel model={model} />
+        <ElementPanel model={model} controls={controls} />
         <BoardDialogs model={model} background={background} />
       </ElementRuntimeContext.Provider>
       <ElementPalette

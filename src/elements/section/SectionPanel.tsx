@@ -6,14 +6,22 @@ import { cardColor, cx } from '../../ui';
 import { useElementRuntime } from '../runtime';
 import { countTasks } from '../taskItems';
 import { TextEditor } from '../text';
-import type { ElementViewProps } from '../types';
+import type { ElementPanelProps } from '../types';
 import { sectionTasks, type SectionData } from './schema';
+import { SectionLinks } from './SectionLinks';
+import { SectionScheme } from './SectionScheme';
 import { SectionTasks } from './SectionTasks';
 import legend from './Section.module.css';
 import styles from './SectionPanel.module.css';
 
-type Tab = 'tasks' | 'notes';
-const TABS: readonly Tab[] = ['tasks', 'notes'];
+type Tab = 'tasks' | 'scheme' | 'notes' | 'links';
+const TABS = {
+  tasks: 'elements.section.tasks',
+  scheme: 'elements.section.schemeTab',
+  notes: 'elements.section.notes',
+  links: 'elements.section.linksTab',
+} as const; // ключи перевода подписей вкладок, по порядку
+const TAB_ORDER: readonly Tab[] = ['tasks', 'scheme', 'notes', 'links'];
 const NO_STATUS = 'none';
 
 function TitleField({ elementId, title }: { readonly elementId: string; readonly title: string }) {
@@ -55,13 +63,20 @@ function Notes({ elementId }: { readonly elementId: string }) {
   );
 }
 
-/** Окно секции (ADR 0018): название, статус, «основа», вкладки «Задачи» и «Заметки». */
-export function SectionPanel({ element, data }: ElementViewProps<SectionData>) {
+/** Окно секции (ADR 0018): название, статус, «основа», вкладки задач, схемы, заметок и связей. */
+export function SectionPanel({ element, data, links, goTo }: ElementPanelProps<SectionData>) {
   const runtime = useElementRuntime();
   const [tab, setTab] = useState<Tab>('tasks');
   const tasks = sectionTasks(data);
   const count = countTasks(tasks);
   const status = data.status ?? null;
+  const linkCount = links.incoming.length + links.outgoing.length;
+  const badges: Record<Tab, string> = {
+    tasks: count.total > 0 ? `${String(count.done)}/${String(count.total)}` : '',
+    scheme: '',
+    notes: '',
+    links: linkCount > 0 ? String(linkCount) : '',
+  };
   return (
     <div className={styles.panel}>
       <header
@@ -101,7 +116,7 @@ export function SectionPanel({ element, data }: ElementViewProps<SectionData>) {
         </div>
       </header>
       <div className={styles.tabs} role="tablist" aria-label={t('elements.section.tabs')}>
-        {TABS.map((value) => (
+        {TAB_ORDER.map((value) => (
           <button
             key={value}
             type="button"
@@ -114,12 +129,8 @@ export function SectionPanel({ element, data }: ElementViewProps<SectionData>) {
               setTab(value);
             }}
           >
-            {t(`elements.section.${value}`)}
-            {value === 'tasks' && count.total > 0 && (
-              <span
-                className={styles.tabCount}
-              >{`${String(count.done)}/${String(count.total)}`}</span>
-            )}
+            {t(TABS[value])}
+            {badges[value] !== '' && <span className={styles.tabCount}>{badges[value]}</span>}
           </button>
         ))}
       </div>
@@ -129,11 +140,12 @@ export function SectionPanel({ element, data }: ElementViewProps<SectionData>) {
         id={`section-pane-${tab}`}
         aria-labelledby={`section-tab-${tab}`}
       >
-        {tab === 'tasks' ? (
-          <SectionTasks elementId={element.id} tasks={tasks} />
-        ) : (
-          <Notes elementId={element.id} />
+        {tab === 'tasks' && <SectionTasks elementId={element.id} tasks={tasks} />}
+        {tab === 'scheme' && (
+          <SectionScheme elementId={element.id} title={data.title} scheme={data.scheme ?? {}} />
         )}
+        {tab === 'notes' && <Notes elementId={element.id} />}
+        {tab === 'links' && <SectionLinks links={links} goTo={goTo} />}
       </div>
     </div>
   );

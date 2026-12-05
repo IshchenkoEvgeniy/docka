@@ -1,4 +1,15 @@
 import { expect, test, type Page } from '@playwright/test';
+import { z } from 'zod';
+
+/** Только то, что тестам нужно из выгрузки элементов фикстуры. */
+const SavedSchema = z.array(
+  z.object({
+    data: z.object({
+      title: z.string().optional(),
+      scheme: z.record(z.string(), z.object({ removed: z.boolean().optional() })).optional(),
+    }),
+  }),
+);
 
 const sections = (page: Page) => page.locator('[data-view]');
 const sectionNamed = (page: Page, title: string) =>
@@ -94,6 +105,20 @@ test('окно секции: задачи, заметки, статус и за�
   await panel(page).getByRole('checkbox', { name: 'Основа (пунктирная рамка)' }).check();
   await expect(sectionNamed(page, 'Интерьеры и мебель')).toHaveCSS('border-top-style', 'dashed');
 
+  const saved = await page.getByTestId('elements').textContent();
+  expect(saved).toContain('Камин');
+  // Удалённый пункт остаётся с меткой removed: так удаление сливается с другим устройством.
+  expect(saved).toMatch(/"text":"Ковры","done":false,"order":\d+,"removed":true/);
+  expect(errors).toEqual([]);
+});
+
+test('окно секции: заметки сохраняются; Escape выходит из текста, затем закрывает окно', async ({
+  page,
+}) => {
+  await page.goto('/e2e/sections-fixture.html');
+  await sectionNamed(page, 'Интерьеры зданий')
+    .getByRole('button', { name: 'Открыть секцию «Интерьеры зданий»' })
+    .click();
   await panel(page).getByRole('tab', { name: 'Заметки' }).click();
   const notes = panel(page).locator('[contenteditable="true"]');
   await notes.click();
@@ -104,18 +129,13 @@ test('окно секции: задачи, заметки, статус и за�
     .click();
   await panel(page).getByRole('tab', { name: 'Заметки' }).click();
   await expect(notes).toContainText('Свет из окон зависит от времени суток.');
-  const saved = await page.getByTestId('elements').textContent();
-  expect(saved).toContain('Камин');
-  // Удалённый пункт остаётся с меткой removed: так удаление сливается с другим устройством.
-  expect(saved).toMatch(/"text":"Ковры","done":false,"order":\d+,"removed":true/);
-
   // Вкладка заметок ставит курсор в текст: первый Escape выходит из текста, второй закрывает окно.
+  await expect(notes).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(panel(page)).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(panel(page)).toHaveCount(0);
   await expect(sections(page)).toHaveCount(8);
-  expect(errors).toEqual([]);
 });
 
 test('окно секции: двойной щелчок по мини-виду и пункт меню «Открыть»', async ({ page }) => {
@@ -150,3 +170,92 @@ for (const theme of ['light', 'dark']) {
     await page.screenshot({ path: testInfo.outputPath(`section-panel-${theme}.png`) });
   });
 }
+
+async function openSection(page: Page, title: string) {
+  await sectionNamed(page, title)
+    .getByRole('button', { name: `Открыть секцию «${title}»` })
+    .click();
+  await expect(panel(page)).toBeVisible();
+}
+
+const savedData = async (page: Page) => (await page.getByTestId('elements').textContent()) ?? '';
+
+test('схема секции: ветки клавиатурой и кнопками, удаление ветки', async ({ page }, testInfo) => {
+  await page.goto('/e2e/sections-fixture.html');
+  await openSection(page, 'Грядки и урожай');
+  await panel(page).getByRole('tab', { name: 'Схема' }).click();
+  const node = (text: string) => panel(page).getByRole('button', { name: text, exact: true });
+  await node('Грядки и урожай').focus();
+  await page.keyboard.press('Tab');
+  await page.keyboard.type('Полив');
+  await page.keyboard.press('Enter');
+  await expect(node('Полив')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Удобрения');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Tab');
+  await page.keyboard.type('Компост');
+  await page.keyboard.press('Enter');
+  await expect(node('Компост')).toBeVisible();
+  const compost = await node('Компост').boundingBox();
+  const fertilizer = await node('Удобрения').boundingBox();
+  expect(compost && fertilizer && compost.x > fertilizer.x + fertilizer.width).toBe(true);
+  await page.screenshot({ path: testInfo.outputPath('section-scheme.png') });
+
+  await node('Удобрения').click();
+  await panel(page).getByRole('button', { name: '+ Ветка' }).click();
+  await page.keyboard.press('Escape');
+  await expect(panel(page)).toBeVisible();
+  const scheme = () =>
+    savedData(page).then((text) => {
+      const all = SavedSchema.parse(JSON.parse(text));
+      const fields = all.find((item) => item.data.title === 'Грядки и урожай')?.data.scheme ?? {};
+      return Object.values(fields).filter((node) => node.removed !== true).length;
+    });
+  // Пустая новая мысль после Escape не остаётся в схеме.
+  expect(await scheme()).toBe(3);
+
+  await node('Удобрения').click();
+  await page.keyboard.press('Delete');
+  await expect(node('Компост')).toHaveCount(0);
+  await expect(node('Полив')).toBeVisible();
+  await expect(sections(page)).toHaveCount(8);
+  const saved = await savedData(page);
+  expect(saved).toMatch(/"text":"Компост","parentId":"[^"]+","order":[\d.]+,"removed":true/);
+
+  await node('Грядки и урожай').dblclick();
+  const rename = panel(page).getByRole('textbox', { name: 'Мысль' });
+  await rename.fill('Грядки и поливка');
+  await rename.press('Enter');
+  await expect(sectionNamed(page, 'Грядки и поливка')).toBeVisible();
+});
+
+test('связи секции: от чего зависит и что открывает, переход к соседу', async ({ page }) => {
+  await page.goto('/e2e/sections-fixture.html');
+  await openSection(page, 'Грядки и урожай');
+  await expect(panel(page).getByRole('tab', { name: /Связи/ })).toContainText('2');
+  await panel(page).getByRole('tab', { name: /Связи/ }).click();
+  const incoming = panel(page).getByRole('region', { name: 'Зависит от' });
+  const outgoing = panel(page).getByRole('region', { name: 'Открывает' });
+  await expect(incoming.getByRole('button')).toHaveText(['Основа: данные предметовСекция']);
+  await expect(outgoing.getByRole('button')).toHaveText(['РазломСекция']);
+  await outgoing.getByRole('button', { name: /Разлом/ }).click();
+  await expect(panel(page).getByRole('textbox', { name: 'Название секции' })).toHaveValue('Разлом');
+  await panel(page).getByRole('tab', { name: /Связи/ }).click();
+  await expect(panel(page).getByText('Стрелок от секции нет')).toBeVisible();
+});
+
+test('Delete в окне не удаляет секцию с доски, отмена работает', async ({ page }) => {
+  await page.goto('/e2e/sections-fixture.html');
+  await sectionNamed(page, 'Интерьеры зданий').dblclick();
+  await expect(panel(page)).toBeVisible();
+  const first = panel(page).getByRole('checkbox', { name: 'Выполнено' }).first();
+  await first.focus();
+  await page.keyboard.press('Delete');
+  await page.keyboard.press('Backspace');
+  await expect(sections(page)).toHaveCount(8);
+  await first.uncheck();
+  await expect(sectionNamed(page, 'Интерьеры зданий')).toContainText('3/7');
+  await page.keyboard.press('Control+z');
+  await expect(sectionNamed(page, 'Интерьеры зданий')).toContainText('4/7');
+});

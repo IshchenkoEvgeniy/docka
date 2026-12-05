@@ -434,7 +434,25 @@
       "taskDone": "Выполнено",
       "removeTask": "Удалить задачу",
       "taskPlaceholder": "Что сделать",
-      "noTasks": "Задач пока нет"
+      "noTasks": "Задач пока нет",
+      "scheme": {
+        "addBranch": "+ Ветка",
+        "addSibling": "+ Рядом",
+        "rename": "Переименовать",
+        "removeNode": "Удалить",
+        "hint": "Tab — ветка от выбранной мысли, Enter — мысль рядом, F2 — переименовать, Delete — удалить ветку."
+      },
+      "schemeTab": "Схема",
+      "schemeNode": "Мысль",
+      "schemePlaceholder": "Мысль",
+      "linksTab": "Связи",
+      "links": {
+        "incoming": "Зависит от",
+        "outgoing": "Открывает",
+        "noIncoming": "Стрелок к секции нет",
+        "noOutgoing": "Стрелок от секции нет",
+        "hint": "Связи — это стрелки на карте: проведите стрелку от основы к тому, что на ней строится."
+      }
     }
   },
   "common": {

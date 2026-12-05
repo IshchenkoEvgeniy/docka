@@ -16,6 +16,7 @@ import {
   sectionTasks,
   type SectionData,
 } from './schema';
+import { liveSchemeTexts, schemeMarkdownLines } from './scheme';
 import { SectionPanel } from './SectionPanel';
 import { SectionView } from './SectionView';
 
@@ -33,8 +34,11 @@ function sectionMarkdown(data: SectionData, rich: readonly RichNode[] | null): s
   const tasks = filledTasks(data).map(
     (item) => `- [${item.done ? 'x' : ' '}] ${escapeMarkdown(item.text)}`,
   );
+  const scheme = schemeMarkdownLines(data.scheme, escapeMarkdown);
   const notes = rich === null ? '' : richTextToMarkdown(rich);
-  return [head, tasks.join('\n'), notes].filter((part) => part.trim() !== '').join('\n\n');
+  return [head, tasks.join('\n'), scheme.join('\n'), notes]
+    .filter((part) => part.trim() !== '')
+    .join('\n\n');
 }
 
 /** Вид, статус и «основа» меняются в меню элемента: это поля data секции. */
@@ -68,7 +72,7 @@ function sectionMenu(data: SectionData): ElementMenuAction[] {
   ];
 }
 
-/** Узел карты развития (ADR 0018): плашка или мини, задачи и заметки — в окне секции. */
+/** Узел карты развития (ADR 0018): плашка или мини; задачи, схема, заметки — в окне секции. */
 export const section = defineElement<SectionData>({
   type: SECTION_TYPE,
   label: () => t('elementTypes.section'),
@@ -90,6 +94,7 @@ export const section = defineElement<SectionData>({
     [
       data.title,
       ...filledTasks(data).map((item) => `${item.done ? '[x]' : '[ ]'} ${item.text}`),
+      ...liveSchemeTexts(data.scheme),
       notesText(rich),
     ]
       .filter((line) => line.trim() !== '')

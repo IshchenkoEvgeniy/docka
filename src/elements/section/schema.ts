@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { LegendStatusSchema } from '../../core';
 import { TaskItemsSchema, liveTaskItems, type TaskItem } from '../taskItems';
+import { SchemeSchema } from './scheme';
 
 export const SECTION_TYPE = 'section';
 
@@ -15,6 +16,8 @@ export const SectionDataSchema = z.object({
   foundation: z.boolean().optional(),
   view: z.enum(SECTION_VIEWS).optional(),
   tasks: TaskItemsSchema.optional(),
+  /** Мини-карта мыслей вкладки «Схема». */
+  scheme: SchemeSchema.optional(),
 });
 export type SectionData = z.infer<typeof SectionDataSchema>;
 

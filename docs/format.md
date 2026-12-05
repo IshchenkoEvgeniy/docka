@@ -172,7 +172,7 @@ y-prosemirror: узлы `paragraph`, `heading` (атрибут `level`), `bullet
 | `file` | `asset`, `name`, `mime`, `size` |
 | `video`, `audio` | `asset`, `name`, `mime` |
 | `swatch` | `hex` (`#RRGGBB`), `name?` |
-| `section` | `title`, `status?` (статус легенды или `null`), `foundation?`, `view?` (`pill`/`mini`), `tasks?` (пункты по id, как у чек-листа); заметки — `Y.XmlFragment` в поле `text` (ADR 0018) |
+| `section` | `title`, `status?` (статус легенды или `null`), `foundation?`, `view?` (`pill`/`mini`), `tasks?` (пункты по id, как у чек-листа), `scheme?` (узлы схемы по id: `text`, `parentId` или `null` — от корня, `order`, `removed?`); заметки — `Y.XmlFragment` в поле `text` (ADR 0018) |
 
 - Картинка (`image`): `asset`, `naturalWidth`, `naturalHeight`, `name?`, `comment?` — комментарий
   (до 2000 символов, пустая строка — комментария нет). Поле необязательное и добавлено без

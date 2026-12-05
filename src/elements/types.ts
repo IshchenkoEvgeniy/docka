@@ -79,6 +79,29 @@ export interface MarkdownContext {
   readonly children: () => string;
 }
 
+/** Соседний по стрелке элемент: для вкладки «Связи» окна. */
+export interface LinkedElement {
+  readonly id: string;
+  /** Первая строка текста элемента; пустая — показывается название типа. */
+  readonly title: string;
+  readonly typeLabel: string;
+}
+
+/** Стрелки доски у элемента: входящие (от чего зависит) и исходящие (что открывает). */
+export interface ElementLinks {
+  readonly incoming: readonly LinkedElement[];
+  readonly outgoing: readonly LinkedElement[];
+}
+
+/** Что доска даёт окну элемента сверх данных: связи и переход к соседу. */
+export interface PanelContext {
+  readonly links: ElementLinks;
+  /** Показать элемент на доске; если у него есть окно — открыть его. */
+  readonly goTo: (elementId: string) => void;
+}
+
+export type ElementPanelProps<D extends ElementData> = ElementViewProps<D> & PanelContext;
+
 export interface ElementViewProps<D extends ElementData> {
   readonly element: BoardElement;
   /** `element.data`, уже проверенные схемой типа. */
@@ -133,8 +156,8 @@ export interface ElementDefinition<D extends ElementData> {
   readonly comment?: ElementComment<D>;
   /** Просмотр на весь экран (activate = 'view'): картинка, PDF. */
   readonly Viewer?: ComponentType<ElementViewProps<D>>;
-  /** Окно элемента (activate = 'panel'): секция — задачи и заметки. */
-  readonly Panel?: ComponentType<ElementViewProps<D>>;
+  /** Окно элемента (activate = 'panel'): секция — задачи, схема, заметки, связи. */
+  readonly Panel?: ComponentType<ElementPanelProps<D>>;
   /** Распознать вставленный текст (таблица из Excel); null — не этот тип. */
   readonly fromPastedText?: (text: string) => ElementDraft | null;
   /** Дополнить данные из сети (превью ссылки); null — нечего добавить. */
@@ -193,7 +216,7 @@ export interface RegisteredElement {
   /** Просмотр на весь экран; null — у типа его нет или данные битые. */
   readonly Viewer: ComponentType<{ readonly element: BoardElement }> | null;
   /** Окно элемента; null — у типа его нет или данные битые. */
-  readonly Panel: ComponentType<{ readonly element: BoardElement }> | null;
+  readonly Panel: ComponentType<PanelContext & { readonly element: BoardElement }> | null;
   readonly fromPastedText: ((text: string) => ElementDraft | null) | null;
   readonly fromFile: NonNullable<ElementDefinition<ElementData>['fromFile']> | null;
   readonly enrich:
