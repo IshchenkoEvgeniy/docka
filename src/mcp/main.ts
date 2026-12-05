@@ -1,0 +1,50 @@
+import { readFile } from 'node:fs/promises';
+import { hostname } from 'node:os';
+import { join } from 'node:path';
+import { StdioServerTransport } from '@modelcontextprotocol/server/stdio';
+import { createRandomIdGenerator, systemClock } from '../core';
+import { createNodeFileSystem } from '../platform/node';
+import { resolveConfig } from './config';
+import { createDoskaServer } from './server';
+import { createWorkspace } from './workspace';
+
+/** Точка входа сервера MCP (ADR 0019): stdout занят протоколом, журнал — только в stderr. */
+async function readText(path: string): Promise<string | null> {
+  try {
+    return await readFile(path, 'utf8');
+  } catch {
+    return null;
+  }
+}
+
+async function main(): Promise<void> {
+  const config = await resolveConfig({
+    argv: process.argv.slice(2),
+    appData: process.env.APPDATA,
+    hostname: hostname(),
+    join,
+    readText,
+  });
+  const workspace = createWorkspace(config, {
+    fsAt: createNodeFileSystem,
+    join,
+    clock: systemClock,
+    ids: createRandomIdGenerator(),
+  });
+  const server = createDoskaServer(workspace);
+  const shutdown = (): void => {
+    void workspace.close().finally(() => process.exit(0));
+  };
+  process.on('SIGINT', shutdown);
+  process.on('SIGTERM', shutdown);
+  process.stdin.on('close', shutdown);
+  await server.connect(new StdioServerTransport());
+  console.error(
+    `Доска MCP: папка проектов ${config.projectsFolder}, устройство ${config.deviceId}`,
+  );
+}
+
+main().catch((error: unknown) => {
+  console.error(error);
+  process.exit(1);
+});

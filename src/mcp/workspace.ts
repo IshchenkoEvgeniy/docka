@@ -1,0 +1,129 @@
+import type { Clock, FileSystem, IdGenerator, ProjectMeta } from '../core';
+import {
+  listProjects,
+  openProject,
+  readProjectEntry,
+  readProjectName,
+  recordDeviceName,
+  type OpenProject,
+} from '../data';
+import type { McpConfig } from './config';
+import { ToolError } from './toolError';
+
+export interface WorkspaceDeps {
+  /** Файловая система с корнем в папке (Node — `createNodeFileSystem`). */
+  readonly fsAt: (path: string) => FileSystem;
+  readonly join: (...parts: string[]) => string;
+  readonly clock: Clock;
+  readonly ids: IdGenerator;
+}
+
+export interface ProjectRef {
+  readonly name: string;
+  /** Имя подпапки в папке проектов или полный путь проекта вне её. */
+  readonly folder: string;
+  readonly path: string;
+  readonly meta: ProjectMeta;
+}
+
+export interface Workspace {
+  readonly config: McpConfig;
+  readonly listProjects: () => Promise<ProjectRef[]>;
+  /**
+   * Открывает проект (с кэшем), перечитывает правки других устройств, выполняет действие
+   * и записывает свои правки на диск.
+   */
+  readonly withProject: <T>(
+    query: string,
+    action: (project: OpenProject) => Promise<T>,
+  ) => Promise<T>;
+  readonly close: () => Promise<void>;
+}
+
+const strip = (folder: string) => folder.replace(/\.doska$/i, '');
+const same = (a: string, b: string) =>
+  a.trim().toLocaleLowerCase() === b.trim().toLocaleLowerCase();
+
+async function collectProjects(config: McpConfig, deps: WorkspaceDeps): Promise<ProjectRef[]> {
+  const inFolder = (await listProjects(deps.fsAt(config.projectsFolder))).map((entry) => ({
+    entry,
+    path: deps.join(config.projectsFolder, entry.folder),
+  }));
+  const outside = await Promise.all(
+    config.projectPaths.map(async (path) => ({
+      entry: await readProjectEntry(deps.fsAt(path), path),
+      path,
+    })),
+  );
+  return [...inFolder, ...outside].flatMap(({ entry, path }) =>
+    entry?.status === 'ok'
+      ? [{ name: entry.meta.name, folder: entry.folder, path, meta: entry.meta }]
+      : [],
+  );
+}
+
+/** Проект по названию, имени папки (с «.doska» или без) или пути; неоднозначность — ошибка. */
+export function pickProject(projects: readonly ProjectRef[], query: string): ProjectRef {
+  const found = projects.filter(
+    (project) =>
+      same(project.name, query) ||
+      same(project.folder, query) ||
+      same(strip(project.folder), query) ||
+      same(project.path, query),
+  );
+  const [first] = found;
+  if (found.length === 1 && first !== undefined) return first;
+  const known = projects.map((project) => `«${project.name}» (${project.folder})`).join(', ');
+  if (found.length === 0)
+    throw new ToolError(
+      `Проект «${query}» не найден. Есть: ${known === '' ? 'нет проектов' : known}`,
+    );
+  throw new ToolError(`Несколько проектов «${query}»: укажите папку. Есть: ${known}`);
+}
+
+export function createWorkspace(config: McpConfig, deps: WorkspaceDeps): Workspace {
+  const opened = new Map<string, Promise<OpenProject>>();
+
+  const open = (ref: ProjectRef): Promise<OpenProject> => {
+    const cached = opened.get(ref.path);
+    if (cached !== undefined) return cached;
+    const fs = deps.fsAt(ref.path);
+    const opening = openProject({ fs, clock: deps.clock, ids: deps.ids, deviceId: config.deviceId })
+      .then(async (result) => {
+        if (!result.ok) throw new ToolError(`Проект «${ref.name}» не открылся: ${result.error}`);
+        await recordDeviceName(fs, config.deviceId, config.deviceName);
+        return result.value;
+      })
+      .catch((error: unknown) => {
+        opened.delete(ref.path);
+        throw error;
+      });
+    opened.set(ref.path, opening);
+    return opening;
+  };
+
+  return {
+    config,
+    listProjects: () => collectProjects(config, deps),
+    withProject: async (query, action) => {
+      const ref = pickProject(await collectProjects(config, deps), query);
+      const project = await open(ref);
+      await project.refreshAll();
+      try {
+        return await action(project);
+      } finally {
+        await project.flushAll();
+      }
+    },
+    close: async () => {
+      const projects = await Promise.allSettled(opened.values());
+      opened.clear();
+      for (const project of projects)
+        if (project.status === 'fulfilled') await project.value.close();
+    },
+  };
+}
+
+/** Название проекта с учётом переименования внутри документа. */
+export const projectTitle = (project: OpenProject): string =>
+  readProjectName(project.projectDoc.doc, project.meta.name);

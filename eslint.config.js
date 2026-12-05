@@ -10,6 +10,7 @@ export default tseslint.config(
   {
     ignores: [
       'dist',
+      'dist-mcp',
       'coverage',
       'node_modules',
       'src-tauri',
@@ -70,6 +71,12 @@ export default tseslint.config(
   {
     files: ['**/*.test.{ts,tsx}'],
     rules: { 'max-lines-per-function': 'off' },
+  },
+
+  // Сервер MCP и адаптеры Node работают в Node (ADR 0019).
+  {
+    files: ['src/mcp/**/*.ts', 'src/platform/node/**/*.ts'],
+    languageOptions: { globals: globals.node },
   },
 
   // Конфиги в корне проекта работают в Node и не входят в tsconfig приложения.

@@ -2,6 +2,7 @@
  * Правила слоёв из CLAUDE.md.
  * Направление: app → features → elements → canvas → data → core.
  * ui → core, platform → core, i18n ни от кого не зависит.
+ * mcp — точка сборки сервера MCP для Node (ADR 0019): как app, но без окна.
  */
 
 const layerRule = (name, from, forbiddenTargets, comment) => ({
@@ -51,51 +52,64 @@ module.exports = {
     layerRule(
       'core-is-independent',
       'core',
-      ['app', 'features', 'elements', 'canvas', 'data', 'platform', 'ui', 'i18n'],
+      ['app', 'features', 'elements', 'canvas', 'data', 'platform', 'ui', 'i18n', 'mcp'],
       'core не зависит ни от чего в проекте',
     ),
     layerRule(
       'data-only-core',
       'data',
-      ['app', 'features', 'elements', 'canvas', 'platform', 'ui', 'i18n'],
+      ['app', 'features', 'elements', 'canvas', 'platform', 'ui', 'i18n', 'mcp'],
       'data зависит только от core',
     ),
     layerRule(
       'canvas-down-only',
       'canvas',
-      ['app', 'features', 'elements', 'platform'],
+      ['app', 'features', 'elements', 'platform', 'mcp'],
       'canvas не знает про элементы, сценарии и платформу',
     ),
     layerRule(
       'elements-down-only',
       'elements',
-      ['app', 'features', 'platform'],
+      ['app', 'features', 'platform', 'mcp'],
       'elements не зависят от сценариев и платформы',
     ),
     layerRule(
       'features-down-only',
       'features',
-      ['app', 'platform'],
+      ['app', 'platform', 'mcp'],
       'features не зависят от app и platform',
     ),
     layerRule(
       'ui-only-core',
       'ui',
-      ['app', 'features', 'elements', 'canvas', 'data', 'platform'],
+      ['app', 'features', 'elements', 'canvas', 'data', 'platform', 'mcp'],
       'ui — дизайн-система без бизнес-логики',
     ),
     layerRule(
       'platform-only-core',
       'platform',
-      ['app', 'features', 'elements', 'canvas', 'data', 'ui', 'i18n'],
+      ['app', 'features', 'elements', 'canvas', 'data', 'ui', 'i18n', 'mcp'],
       'platform реализует порты core и больше ничего не знает',
     ),
     layerRule(
       'i18n-is-independent',
       'i18n',
-      ['app', 'features', 'elements', 'canvas', 'data', 'core', 'platform', 'ui'],
+      ['app', 'features', 'elements', 'canvas', 'data', 'core', 'platform', 'ui', 'mcp'],
       'i18n не зависит от других слоёв',
     ),
+    layerRule(
+      'mcp-not-window',
+      'mcp',
+      ['app', 'ui'],
+      'сервер MCP — точка сборки для Node, окно приложения ему не нужно (ADR 0019)',
+    ),
+    {
+      name: 'app-not-mcp',
+      comment: 'приложение не знает о сервере MCP (ADR 0019)',
+      severity: 'error',
+      from: { path: '^src/app/' },
+      to: { path: '^src/mcp/' },
+    },
     ...publicApiRules('features'),
     ...publicApiRules('elements'),
   ],

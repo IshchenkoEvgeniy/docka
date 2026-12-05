@@ -12,7 +12,7 @@
     "build": "pnpm typecheck && vite build",
     "preview": "vite preview",
     "tauri": "tauri",
-    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p e2e/tsconfig.json && tsc --noEmit -p scripts/tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p src/mcp/tsconfig.json && tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p e2e/tsconfig.json && tsc --noEmit -p scripts/tsconfig.json",
     "test:e2e": "playwright test",
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write \"src/**/*.{ts,tsx,css,json}\" \"*.{ts,js,cjs,json}\"",
@@ -25,7 +25,8 @@
     "push": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/push.ps1",
     "save": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/save.ps1",
     "release": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/release.ps1",
-    "app-version": "node scripts/version.mjs"
+    "app-version": "node scripts/version.mjs",
+    "build:mcp": "vite build -c vite.mcp.config.ts"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.4",
@@ -38,6 +39,7 @@
     "@lezer/common": "^1.5.7",
     "@lezer/highlight": "^1.2.5",
     "@lezer/markdown": "^1.8.3",
+    "@modelcontextprotocol/server": "2.4.0",
     "@tauri-apps/api": "^2.12.4",
     "@tauri-apps/plugin-dialog": "^2.8.4",
     "@tiptap/core": "^3.32.2",
@@ -60,6 +62,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@modelcontextprotocol/client": "2.4.0",
     "@playwright/test": "^1.64.1",
     "@tauri-apps/cli": "^2.12.4",
     "@types/node": "^22.20.5",
