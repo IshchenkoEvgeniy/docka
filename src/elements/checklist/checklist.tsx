@@ -7,33 +7,25 @@ import { cardColor, cx } from '../../ui';
 import { defineElement } from '../defineElement';
 import { singleLine } from '../markdown';
 import { newLocalId } from '../localId';
+import {
+  TaskItemsSchema,
+  countTasks,
+  liveTaskItems,
+  orderAfter,
+  type TaskItem,
+  type TaskItemData,
+} from '../taskItems';
 import { useElementRuntime } from '../runtime';
 import { TextBlock, useMeasuredHeight } from '../text';
 import type { ElementViewProps } from '../types';
 import styles from './Checklist.module.css';
 
-/**
- * Пункты — объект по id (в Yjs это вложенные карты): отметки и правки разных пунктов
- * с разных устройств не затирают друг друга. Удалённый пункт помечается removed.
- */
-const ItemSchema = z.object({
-  text: z.string().max(2000),
-  done: z.boolean(),
-  order: z.number(),
-  removed: z.boolean().optional(),
-});
-const ChecklistDataSchema = z.object({ items: z.record(z.string(), ItemSchema).optional() });
+const ChecklistDataSchema = z.object({ items: TaskItemsSchema.optional() });
 type ChecklistData = z.infer<typeof ChecklistDataSchema>;
-type Item = z.infer<typeof ItemSchema> & { readonly id: string };
 
 const control = { [CONTROL_ATTRIBUTE]: '' };
 
-function liveItems(data: ChecklistData): Item[] {
-  return Object.entries(data.items ?? {})
-    .filter(([, item]) => item.removed !== true)
-    .map(([id, item]) => ({ ...item, id }))
-    .sort((a, b) => a.order - b.order || (a.id < b.id ? -1 : 1));
-}
+const liveItems = (data: ChecklistData): TaskItem[] => liveTaskItems(data.items);
 
 function ItemRow({
   elementId,
@@ -43,14 +35,14 @@ function ItemRow({
   onFocused,
 }: {
   readonly elementId: string;
-  readonly item: Item;
-  readonly next: Item | undefined;
+  readonly item: TaskItem;
+  readonly next: TaskItem | undefined;
   readonly focus: boolean;
   readonly onFocused: (id: string | null) => void;
 }) {
   const runtime = useElementRuntime();
   const [text, setText] = useState(item.text);
-  const update = (changes: Partial<z.infer<typeof ItemSchema>>) => {
+  const update = (changes: Partial<TaskItemData>) => {
     runtime.updateData(elementId, { items: { [item.id]: changes } });
   };
   const commit = (): void => {
@@ -61,7 +53,7 @@ function ItemRow({
       event.preventDefault();
       commit();
       const id = newLocalId();
-      const order = next === undefined ? item.order + 1 : (item.order + next.order) / 2;
+      const order = orderAfter(item, next);
       runtime.updateData(elementId, { items: { [id]: { text: '', done: false, order } } });
       onFocused(id);
     } else if (event.key === 'Backspace' && text === '') {
@@ -159,8 +151,10 @@ export const checklist = defineElement<ChecklistData>({
   editOnCreate: false,
   createData: () => ({ items: { [newLocalId()]: { text: '', done: false, order: 1 } } }),
   View: ChecklistView,
-  openTasks: (data) =>
-    liveItems(data).filter((item) => !item.done && item.text.trim() !== '').length,
+  openTasks: (data) => {
+    const count = countTasks(liveItems(data));
+    return count.total - count.done;
+  },
   toPlainText: (data, rich) => {
     const title = rich === null ? '' : richTextToPlain(rich);
     const lines = liveItems(data).map((item) => `${item.done ? '[x]' : '[ ]'} ${item.text}`);

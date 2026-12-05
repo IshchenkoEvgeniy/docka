@@ -2,7 +2,7 @@ import type { ComponentType } from 'react';
 import type {
   BoardBackground,
   BoardId,
-  BoardStatus,
+  LegendStatus,
   ClipboardReader,
   FileSaver,
   FolderSaver,
@@ -22,7 +22,7 @@ import type { BoardReader, MarkdownFolder } from '../export';
 
 /** Статус секции карты развития и отметка «основа» у доски (ADR 0017). */
 export interface SectionChanges {
-  readonly status?: BoardStatus | null;
+  readonly status?: LegendStatus | null;
   readonly foundation?: boolean;
 }
 

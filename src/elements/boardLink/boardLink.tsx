@@ -61,7 +61,7 @@ function BoardLinkView({ element, data }: ElementViewProps<BoardLinkData>) {
         </span>
         {section !== null && (
           <span className={styles.status} data-status={section}>
-            {t(`elements.board.status.${section}`)}
+            {t(`legend.status.${section}`)}
           </span>
         )}
       </div>

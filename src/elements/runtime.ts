@@ -1,6 +1,6 @@
 import { createContext, useContext, type ComponentType } from 'react';
 import type * as Y from 'yjs';
-import type { BoardElement, BoardId, BoardStatus, RichNode } from '../core';
+import type { BoardElement, BoardId, LegendStatus, RichNode } from '../core';
 import type { AssetStore, BoardElementsStore } from '../data';
 
 /**
@@ -64,7 +64,7 @@ export interface LinkedBoardPreviewProps {
 export interface BoardEntry {
   readonly title: string;
   readonly deleted: boolean;
-  readonly status: BoardStatus | null;
+  readonly status: LegendStatus | null;
   readonly foundation: boolean;
 }
 

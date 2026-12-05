@@ -1,0 +1,114 @@
+.section {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-1);
+  width: 100%;
+  min-height: 56px;
+  padding: var(--space-2) var(--space-3);
+  color: var(--color-text);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+.section[data-view='mini'] {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 32px;
+  padding: var(--space-1) var(--space-3) 6px;
+}
+.section[data-foundation] {
+  border-style: dashed;
+}
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex: 1;
+  min-width: 0;
+}
+.title,
+.untitled {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.section[data-view='pill'] .title,
+.section[data-view='pill'] .untitled {
+  text-align: center;
+}
+.untitled {
+  opacity: 0.7;
+  font-style: italic;
+}
+.progress,
+.progressMini {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+.progress .track {
+  flex: 1;
+}
+/* В мини полоса — тонкая линия по низу плашки, рядом с названием остаётся только счёт. */
+.progressMini .track {
+  position: absolute;
+  right: var(--space-3);
+  bottom: 3px;
+  left: var(--space-3);
+}
+.track {
+  position: relative;
+  height: 4px;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+}
+.track::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: currentColor;
+  opacity: 0.25;
+}
+.fill {
+  position: relative;
+  height: 100%;
+  background: currentColor;
+}
+.count {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+/* Цвета легенды (ADR 0017). */
+.section[data-status='idea'] {
+  color: var(--color-on-status-idea);
+  background: var(--color-status-idea);
+  border-color: var(--color-status-idea-edge);
+}
+.section[data-status='planned'] {
+  color: var(--color-on-status-planned);
+  background: var(--color-status-planned);
+  border-color: var(--color-status-planned-edge);
+}
+.section[data-status='ready'] {
+  color: var(--color-on-status-ready);
+  background: var(--color-status-ready);
+  border-color: var(--color-status-ready-edge);
+}
+.section[data-status='inProgress'] {
+  color: var(--color-on-status-inProgress);
+  background: var(--color-status-inProgress);
+  border-color: var(--color-status-inProgress-edge);
+}
+.section[data-status='done'] {
+  color: var(--color-on-status-done);
+  background: var(--color-status-done);
+  border-color: var(--color-status-done-edge);
+}

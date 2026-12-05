@@ -1,0 +1,42 @@
+import { z } from 'zod';
+
+/**
+ * Пункты задач чек-листа и секции: объект по id (в Yjs — вложенные карты), поэтому отметки
+ * и правки разных пунктов с разных устройств не затирают друг друга. Удалённый — removed.
+ */
+export const TaskItemSchema = z.object({
+  text: z.string().max(2000),
+  done: z.boolean(),
+  order: z.number(),
+  removed: z.boolean().optional(),
+});
+export const TaskItemsSchema = z.record(z.string(), TaskItemSchema);
+export type TaskItemData = z.infer<typeof TaskItemSchema>;
+export type TaskItem = TaskItemData & { readonly id: string };
+
+/** Живые пункты по порядку; при равном order — по id, одинаково на всех устройствах. */
+export function liveTaskItems(
+  items: Readonly<Record<string, TaskItemData>> | undefined,
+): TaskItem[] {
+  return Object.entries(items ?? {})
+    .filter(([, item]) => item.removed !== true)
+    .map(([id, item]) => ({ ...item, id }))
+    .sort((a, b) => a.order - b.order || (a.id < b.id ? -1 : 1));
+}
+
+export interface TaskCount {
+  readonly done: number;
+  readonly total: number;
+}
+
+/** Прогресс: пустые пункты (только что добавленные) не считаются. */
+export function countTasks(items: readonly TaskItem[]): TaskCount {
+  const filled = items.filter((item) => item.text.trim() !== '');
+  return { done: filled.filter((item) => item.done).length, total: filled.length };
+}
+
+/** Порядок нового пункта между item и следующим за ним (или в конце). */
+export function orderAfter(item: TaskItem | undefined, next: TaskItem | undefined): number {
+  if (item === undefined) return next === undefined ? 1 : next.order - 1;
+  return next === undefined ? item.order + 1 : (item.order + next.order) / 2;
+}

@@ -6,9 +6,9 @@ import { TagSetSchema } from './tag';
 export const BOARD_BACKGROUNDS = ['plain', 'dots', 'grid'] as const;
 export type BoardBackground = (typeof BOARD_BACKGROUNDS)[number];
 
-/** Статусы секции карты развития по легенде (ADR 0017), от идеи к готовому. */
-export const BOARD_STATUSES = ['idea', 'planned', 'ready', 'inProgress', 'done'] as const;
-export type BoardStatus = (typeof BOARD_STATUSES)[number];
+/** Статусы легенды карты развития (ADR 0017, 0018): у досок и секций, от идеи к готовому. */
+export const LEGEND_STATUSES = ['idea', 'planned', 'ready', 'inProgress', 'done'] as const;
+export type LegendStatus = (typeof LEGEND_STATUSES)[number];
 
 export const BoardSchema = z.object({
   id: BoardIdSchema,
@@ -20,7 +20,7 @@ export const BoardSchema = z.object({
   background: z.enum(BOARD_BACKGROUNDS),
   tags: TagSetSchema,
   /** Статус секции карты развития; null — без статуса. Поля нет у досок до ADR 0017. */
-  status: z.enum(BOARD_STATUSES).nullable().default(null),
+  status: z.enum(LEGEND_STATUSES).nullable().default(null),
   /** Пунктирная рамка: доска — часть основы (движок, общие системы). */
   foundation: z.boolean().default(false),
   createdAt: TimestampSchema,

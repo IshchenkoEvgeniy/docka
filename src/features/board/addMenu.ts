@@ -20,6 +20,7 @@ const SIMPLE: readonly (readonly [string, TranslationKey, string | undefined])[]
   ['column', 'board.toolbar.addColumn', 'addColumn'],
   ['frame', 'frames.add', undefined],
   ['checklist', 'board.toolbar.addChecklist', 'addChecklist'],
+  ['section', 'board.toolbar.addSection', undefined],
   ['table', 'board.toolbar.addTable', undefined],
   ['shape', 'board.toolbar.addShape', 'addShape'],
   ['swatch', 'board.toolbar.addSwatch', undefined],

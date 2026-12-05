@@ -1,5 +1,5 @@
 import { useCallback, useSyncExternalStore } from 'react';
-import type { BoardStatus } from '../../core';
+import type { LegendStatus } from '../../core';
 import { useElementRuntime } from '../runtime';
 
 const noSubscribe = () => () => undefined;
@@ -16,7 +16,7 @@ export function useLinkedBoard(boardId: string) {
     return board === null ? 'missing' : board.deleted ? 'deleted' : 'ready';
   }, [boards, boardId]);
   const getSectionStatus = useCallback(
-    (): BoardStatus | null => boards?.get(boardId)?.status ?? null,
+    (): LegendStatus | null => boards?.get(boardId)?.status ?? null,
     [boards, boardId],
   );
   const getFoundation = useCallback(

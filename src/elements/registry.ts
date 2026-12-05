@@ -13,6 +13,7 @@ import { file } from './file';
 import { frame } from './frame';
 import { link } from './link';
 import { audio, video } from './media';
+import { section } from './section';
 import { shape } from './shape';
 import { swatch } from './swatch';
 import { table } from './table';
@@ -30,6 +31,7 @@ const ELEMENTS: readonly RegisteredElement[] = [
   column,
   frame,
   checklist,
+  section,
   entity,
   documentCard,
   swatch,

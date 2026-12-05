@@ -1,4 +1,4 @@
-import { BOARD_STATUSES, type BoardElement, type BoardId } from '../../core';
+import { LEGEND_STATUSES, type BoardElement, type BoardId } from '../../core';
 import { definitionFor } from '../../elements';
 import { t } from '../../i18n';
 import type { MenuEntry } from '../../ui';
@@ -16,7 +16,7 @@ export function sectionEntries(model: BoardModel, element: BoardElement): MenuEn
   if (target === null || markSection === null || board === undefined || board === null) return [];
   if (board.deleted) return [];
   const boardId = target.id as BoardId; // цель карточки доски — id доски проекта
-  const choose = (status: (typeof BOARD_STATUSES)[number] | null, label: string): MenuEntry => ({
+  const choose = (status: (typeof LEGEND_STATUSES)[number] | null, label: string): MenuEntry => ({
     kind: 'action',
     id: `section-${status ?? 'none'}`,
     label: mark(board.status === status, label),
@@ -26,7 +26,7 @@ export function sectionEntries(model: BoardModel, element: BoardElement): MenuEn
   });
   return [
     { kind: 'heading', id: 'section', label: t('board.menu.status') },
-    ...BOARD_STATUSES.map((status) => choose(status, t(`elements.board.status.${status}`))),
+    ...LEGEND_STATUSES.map((status) => choose(status, t(`legend.status.${status}`))),
     choose(null, t('board.menu.noStatus')),
     {
       kind: 'action',
