@@ -67,7 +67,6 @@ test('ссылки: переименование оставляет старые
   await createDocument(page, 'Таверна', 'шум');
   await page.getByRole('button', { name: '← Назад' }).click();
   await createDocument(page, 'Сюжет', 'Идём в [[Таверна]].\n');
-  await page.getByRole('button', { name: 'Документы', exact: true }).click();
   await library(page).getByRole('button', { name: 'Действия: Таверна' }).click();
   await page.getByRole('menuitem', { name: 'Открыть' }).click();
   await title(page).fill('Трактир');
@@ -75,7 +74,6 @@ test('ссылки: переименование оставляет старые
   await expect(page.getByRole('status').filter({ hasText: 'Документ переименован' })).toBeVisible();
   await page.getByRole('button', { name: 'Обновить ссылки' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Обновлено ссылок: 1' })).toBeVisible();
-  await page.getByRole('button', { name: 'Документы', exact: true }).click();
   await library(page).getByRole('button', { name: 'Сюжет', exact: true }).click();
   await expect(editor(page)).toContainText('Идём в Трактир.');
   await expect(editor(page).locator('.cm-md-wikilink-found')).toHaveText('Трактир');

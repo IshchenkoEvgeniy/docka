@@ -112,6 +112,7 @@ test('две панели работают одновременно, исход�
   const outline = page.getByRole('button', { name: 'Оглавление', exact: true });
   await outline.click();
   const header = outline.locator('xpath=ancestor::header');
+  await expect(header.getByRole('tab', { name: 'Квест', exact: true })).toBeVisible();
   // При закреплённой библиотеке команды должны оставаться в одной строке.
   await expect.poll(async () => (await header.boundingBox())?.height ?? Infinity).toBeLessThan(48);
   const sidebar = page.getByRole('group', { name: 'Правая панель' });
@@ -169,6 +170,28 @@ test('границы панелей меняют ширину мышью и с �
   await expect(right).toHaveAttribute('aria-valuenow', '300');
 });
 
+test('левая библиотека открывается вместе с документом и переключается из шапки', async ({
+  page,
+}, info) => {
+  await openProject(page);
+  await createDocument(page, 'Квест');
+  const toggle = page.getByRole('button', { name: 'Документы', exact: true });
+  const divider = page.getByRole('separator', { name: 'Изменить ширину библиотеки' });
+  await expect(divider).toBeVisible();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await library(page).getByRole('button', { name: 'Закрыть' }).click();
+  await expect(library(page)).toBeHidden();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await toggle.click();
+  await expect(divider).toBeVisible();
+  await expect(library(page).getByRole('button', { name: 'Квест', exact: true })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  await expect(editor(page)).toBeVisible();
+  await page.screenshot({ path: info.outputPath('library-default.png') });
+});
+
 test('поиск, форматирование, режим чтения и перестановка блоков', async ({ page }) => {
   await openProject(page);
   await createDocument(page, 'План');
@@ -220,7 +243,8 @@ test('закреплённая библиотека и вкладки восст
   await expect(library(page)).toBeVisible();
   await createDocument(page, 'Локация');
   await page.keyboard.insertText('Локация у реки');
-  await page.getByRole('tab', { name: 'Квест', exact: true }).click();
+  await page.getByRole('tab', { name: 'Локация', exact: true }).press('ArrowLeft');
+  await expect(page.getByRole('tab', { name: 'Квест', exact: true })).toBeFocused();
   await expect(title(page)).toHaveValue('Квест');
   await expect.poll(async () => Math.abs((await readScroll()) - scroll)).toBeLessThan(24);
   await page.keyboard.press('Control+f');

@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import type { DocumentId, MarkdownDocument } from '../../../core';
 import { t } from '../../../i18n';
 import { Icon } from '../../../ui';
@@ -13,6 +13,11 @@ interface DocumentTabsProps {
 
 export function DocumentTabs({ documents, active, onOpen, onClose }: DocumentTabsProps) {
   const tabs = useRef(new Map<DocumentId, HTMLButtonElement>());
+  useEffect(() => {
+    tabs.current
+      .get(active)
+      ?.parentElement?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [active]);
   return (
     <div className={styles.tabs} role="tablist" aria-label={t('documents.tabs.title')}>
       {documents.map((document, index) => {

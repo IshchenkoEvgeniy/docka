@@ -1,20 +1,18 @@
 .tabs {
   display: flex;
   gap: var(--space-1);
-  padding: var(--space-1) var(--space-2) 0;
+  padding: 2px;
   overflow-x: auto;
-  background: var(--color-canvas);
-  border-bottom: 1px solid var(--color-border);
+  scrollbar-width: none;
 }
 
 .item {
   display: flex;
   flex: 0 0 auto;
   min-width: 0;
-  max-width: min(220px, 78vw);
+  max-width: min(220px, 100%);
   border: 1px solid transparent;
-  border-bottom: 0;
-  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  border-radius: var(--radius-md);
 }
 
 .item[data-selected='true'] {

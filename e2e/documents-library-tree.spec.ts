@@ -39,7 +39,6 @@ async function prepareLibrary(page: Page) {
   await library(page).getByRole('button', { name: 'Новый документ' }).click();
   await page.getByLabel('Название документа').fill('Гаррет');
   await page.getByLabel('Название документа').press('Enter');
-  await page.getByRole('button', { name: 'Документы', exact: true }).click();
   await library(page).getByRole('button', { name: 'Действия: Мир' }).click();
   await page.getByRole('menuitem', { name: 'Значок…' }).click();
   await page.getByRole('button', { name: 'Значок 🌍' }).click();
@@ -89,7 +88,7 @@ test('документы: путь документа и перенос в ко�
   await page.screenshot({ path: info.outputPath('document-path.png') });
 
   await path.click();
-  await page.getByRole('button', { name: 'Развернуть папку «Мир»' }).click();
+  await expect(library(page).getByRole('button', { name: 'Свернуть папку «Мир»' })).toBeVisible();
   const box = await garret(page).boundingBox();
   if (box === null) throw new Error('Строка не видна');
   await page.mouse.move(box.x + 20, box.y + box.height / 2);

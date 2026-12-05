@@ -69,7 +69,6 @@ test('документы: перенос документа в папку и о�
   await page.keyboard.press('Control+z');
   await expect(editor(page)).toHaveText('Черновик');
 
-  await page.getByRole('button', { name: 'Документы', exact: true }).click();
   await library(page).getByRole('button', { name: 'Действия: Без названия' }).click();
   await page.getByRole('menuitem', { name: 'Переместить в…' }).click();
   await page.getByRole('menuitem', { name: 'Мир' }).click();
@@ -86,6 +85,7 @@ test.describe('телефон', () => {
     const errors = await openExample(page);
     await page.getByRole('button', { name: 'Документы', exact: true }).click();
     await library(page).getByRole('button', { name: 'Новый документ' }).click();
+    await expect(library(page)).toBeHidden();
     await editor(page).tap();
     await page.keyboard.type('- [ ] Задача с телефона');
     await expect(editor(page)).toContainText('Задача с телефона');
@@ -93,6 +93,9 @@ test.describe('телефон', () => {
     if (box === null) throw new Error('Нет шапки');
     expect(box.width).toBeLessThanOrEqual(390);
     await page.screenshot({ path: info.outputPath('document-phone.png') });
+    await page.getByRole('button', { name: 'Документы', exact: true }).tap();
+    await expect(library(page)).toBeVisible();
+    await expect(page.getByRole('separator', { name: 'Изменить ширину библиотеки' })).toBeHidden();
     expect(errors).toEqual([]);
   });
 });

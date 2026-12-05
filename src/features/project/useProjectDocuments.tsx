@@ -118,12 +118,15 @@ function hasSidebarRoom(): boolean {
 export function useProjectDocuments(input: ProjectDocumentsInput): ProjectDocuments {
   const { documents, documentId, ui, workspace } = input;
   const libraryOpen = useStore(ui, (state) => state.documents);
-  const libraryPinned = useStore(ui, (state) => state.documentsPinned);
+  const pinPreference = useStore(ui, (state) => state.documentsPinned);
+  const collapsed = useStore(ui, (state) => state.documentLibraryCollapsed);
   const documentPanel = useStore(ui, (state) => state.documentPanel);
   const libraryWidth = useStore(ui, (state) => state.documentLibraryWidth);
   const panelWidth = useStore(ui, (state) => state.documentPanelWidth);
   const wide = useSyncExternalStore(subscribeWidth, hasSidebarRoom);
-  const docked = wide && libraryPinned && (documentId !== null || libraryOpen);
+  const libraryPinned = pinPreference ?? documentId !== null;
+  const docked = wide && libraryPinned && (libraryOpen || (documentId !== null && !collapsed));
+  const libraryVisible = libraryOpen || docked;
   const [tabIds, setTabIds] = useState<readonly DocumentId[]>([]);
   const [positions] = useState<DocumentPositions>(() => new Map());
   const openTab = useCallback((id: DocumentId) => {
@@ -174,7 +177,13 @@ export function useProjectDocuments(input: ProjectDocumentsInput): ProjectDocume
     [documents.directory, documents.placements, navigate],
   );
   const openLibrary = (): void => {
-    ui.setState({ documents: true });
+    ui.setState({
+      documents: documentId === null || !wide || !libraryPinned,
+      documentLibraryCollapsed: false,
+    });
+  };
+  const closeLibrary = (): void => {
+    ui.setState({ documents: false, documentLibraryCollapsed: docked || collapsed });
   };
   const closeTab = (id: DocumentId): void => {
     setTabIds((current) => current.filter((tab) => tab !== id));
@@ -187,21 +196,23 @@ export function useProjectDocuments(input: ProjectDocumentsInput): ProjectDocume
   const shelf = (
     <DocumentOverlays
       session={documents}
-      libraryOpen={libraryOpen || docked}
+      libraryOpen={libraryVisible}
       docked={docked}
       active={documentId}
       toggleDock={
         wide
           ? () => {
-              ui.setState({ documentsPinned: !libraryPinned, documents: true });
+              ui.setState({
+                documentsPinned: !libraryPinned,
+                documents: true,
+                documentLibraryCollapsed: false,
+              });
             }
           : null
       }
       onOpen={openDocument}
       onPlace={input.canPlace ? documents.placements.place : null}
-      onCloseLibrary={() => {
-        ui.setState({ documents: false, documentsPinned: docked ? false : libraryPinned });
-      }}
+      onCloseLibrary={closeLibrary}
       io={{
         assets: input.assets,
         saveFile: workspace.services.saveFile,
@@ -215,49 +226,48 @@ export function useProjectDocuments(input: ProjectDocumentsInput): ProjectDocume
   );
   const screen =
     documentId === null ? null : (
-      <div className={styles.documentArea}>
-        <DocumentTabs
-          documents={tabs}
-          active={documentId}
-          onOpen={openDocument}
-          onClose={closeTab}
-        />
-        <div className={styles.documentPane}>
-          <DocumentScreen
-            key={documentId}
-            documentId={documentId}
-            session={documents}
-            boards={input.boards}
-            navigate={navigate}
-            assets={input.assets}
-            openAsset={input.openAsset}
-            positions={positions}
-            panel={documentPanel}
-            panelWidth={panelWidth}
-            onPanelResize={(documentPanelWidth) => {
-              ui.setState({ documentPanelWidth });
-            }}
-            setPanel={(panel) => {
-              ui.setState({ documentPanel: panel });
-            }}
-            onBack={() => {
-              workspace.openDocument(null);
-            }}
-            onLibrary={openLibrary}
-            onSearch={() => {
-              ui.setState({ search: true });
-            }}
-            placeBlock={(blockId) => {
-              documents.placements.place(documentId, blockId);
-              navigate.openBoard(input.returnBoardId);
-            }}
-            spread={(blockIds) => {
-              documents.placements.placeGrid(documentId, blockIds);
-              navigate.openBoard(input.returnBoardId);
-            }}
+      <DocumentScreen
+        documentId={documentId}
+        tabs={
+          <DocumentTabs
+            documents={tabs}
+            active={documentId}
+            onOpen={openDocument}
+            onClose={closeTab}
           />
-        </div>
-      </div>
+        }
+        session={documents}
+        boards={input.boards}
+        navigate={navigate}
+        assets={input.assets}
+        openAsset={input.openAsset}
+        positions={positions}
+        panel={documentPanel}
+        panelWidth={panelWidth}
+        onPanelResize={(documentPanelWidth) => {
+          ui.setState({ documentPanelWidth });
+        }}
+        setPanel={(panel) => {
+          ui.setState({ documentPanel: panel });
+        }}
+        onBack={() => {
+          workspace.openDocument(null);
+        }}
+        onLibrary={openLibrary}
+        libraryVisible={libraryVisible}
+        onToggleLibrary={libraryVisible ? closeLibrary : openLibrary}
+        onSearch={() => {
+          ui.setState({ search: true });
+        }}
+        placeBlock={(blockId) => {
+          documents.placements.place(documentId, blockId);
+          navigate.openBoard(input.returnBoardId);
+        }}
+        spread={(blockIds) => {
+          documents.placements.placeGrid(documentId, blockIds);
+          navigate.openBoard(input.returnBoardId);
+        }}
+      />
     );
   const entityLinks = (entityId: string) => (
     <EntityDocumentLinks

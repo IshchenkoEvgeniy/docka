@@ -26,9 +26,7 @@ test('страница документа: название, значок, св�
   const title = page.getByRole('article').getByLabel('Название документа');
   await title.fill('Квест «Пропавший кузнец»');
   await title.press('Enter');
-  await expect(page.getByRole('button', { name: /^Расположение/ })).toContainText(
-    'Квест «Пропавший кузнец»',
-  );
+  await expect(page.getByRole('tab', { name: 'Квест «Пропавший кузнец»' })).toBeVisible();
 
   await page.getByRole('button', { name: '☺ Добавить значок' }).click();
   await page.getByRole('button', { name: 'Значок 📜' }).click();
@@ -92,12 +90,17 @@ test.describe('телефон', () => {
     if (sheet === null) throw new Error('Нет листа');
     expect(sheet.width).toBeGreaterThanOrEqual(380);
     await expect(page.getByRole('button', { name: '☺ Добавить значок' })).toBeVisible();
+    const commands = page.getByRole('button', { name: 'Команды документа' });
     const search = page.getByRole('button', { name: 'Поиск (Ctrl+K)', exact: true });
+    await expect(search).toBeHidden();
+    await expect(commands).toBeInViewport();
+    await commands.tap();
     await expect(search).toBeInViewport();
     await expect(page.getByRole('button', { name: 'Исходный Markdown' })).toBeInViewport();
     await expect(page.getByRole('button', { name: 'Документы', exact: true })).toBeInViewport();
     await page.screenshot({ path: info.outputPath('document-page-phone.png') });
     await search.tap();
+    await expect(commands).toHaveAttribute('aria-expanded', 'false');
     await expect(
       page.getByLabel('Искать доски, карточки, документы, сущности и команды…'),
     ).toBeFocused();

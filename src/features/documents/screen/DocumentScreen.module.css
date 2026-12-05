@@ -1,4 +1,4 @@
-/* Экран документа: шапка с названием и текст по центру удобной для чтения ширины. */
+/* Вкладки и команды над текстом документа. */
 
 .screen {
   position: relative;
@@ -12,12 +12,43 @@
 }
 
 .header {
+  position: relative;
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
+  flex: none;
+  gap: var(--space-1);
   align-items: center;
-  padding: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  background: var(--color-canvas);
   border-bottom: 1px solid var(--color-border);
+}
+
+.tabStrip {
+  flex: 1;
+  min-width: 0;
+}
+
+.commands {
+  flex: 0 0 auto;
+}
+
+.commandItems {
+  display: flex;
+  gap: var(--space-1);
+  align-items: center;
+}
+
+.header .commandToggle {
+  display: none;
+}
+
+.header .headerAction,
+.header .commandToggle {
+  min-height: var(--touch-target);
+  padding-inline: var(--space-1);
+}
+
+.headerAction > span {
+  display: none;
 }
 
 .findHost:empty {
@@ -65,14 +96,14 @@
   display: none;
 }
 
-/* Путь документа перед названием: значки и папки; длинные имена сжимаются. */
+/* Вкладка содержит название, здесь остаются только папки. */
 .path {
   display: flex;
   flex-shrink: 1;
   gap: var(--space-1);
   align-items: center;
   min-width: 0;
-  max-width: 50%;
+  max-width: 140px;
   min-height: var(--touch-target);
   padding: 0 var(--space-2);
   border: none;
@@ -84,7 +115,7 @@
 }
 
 .path:hover {
-  background: var(--color-canvas);
+  background: var(--color-overlay);
 }
 
 .pathName {
@@ -97,10 +128,6 @@
   display: inline-flex;
   flex-shrink: 0;
   transform: rotate(-90deg);
-}
-
-.spacer {
-  flex: 1;
 }
 
 /*
@@ -279,27 +306,34 @@
   flex: 1;
 }
 
-@container (max-width: 1200px) {
-  /* Учитываем ширину редактора рядом с закреплённой библиотекой. */
-  .header {
-    gap: var(--space-1);
+@container (max-width: 660px) {
+  .header .commandToggle {
+    display: inline-flex;
   }
 
-  .headerAction {
-    min-height: var(--touch-target);
-    padding-inline: var(--space-2);
+  .commands {
+    position: absolute;
+    inset: calc(100% + var(--space-1)) var(--space-2) auto auto;
+    z-index: 10;
+    max-width: calc(100% - 2 * var(--space-2));
+    padding: var(--space-1);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-menu);
   }
 
-  .headerAction > span {
+  .commandItems {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .commands:not([data-open='true']) {
     display: none;
   }
 }
 
 @media (max-width: 640px) {
-  .path {
-    display: none;
-  }
-
   .body {
     padding: 0;
     background: var(--color-surface);
@@ -453,10 +487,6 @@
     border-color: transparent;
     background: var(--color-overlay);
     color: var(--color-accent);
-  }
-
-  .headerAction > span {
-    display: none;
   }
 
   .path {

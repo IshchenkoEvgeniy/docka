@@ -12,7 +12,9 @@ export interface ProjectUiState {
   readonly templates: 'pick' | 'save' | null;
   /** Библиотека документов (ADR 0014). */
   readonly documents: boolean;
-  readonly documentsPinned: boolean;
+  /** null включает боковую панель по умолчанию только на экране документа. */
+  readonly documentsPinned: boolean | null;
+  readonly documentLibraryCollapsed: boolean;
   readonly documentPanel: DocumentPanel;
   readonly documentLibraryWidth: number;
   readonly documentPanelWidth: number;
@@ -27,7 +29,8 @@ export function createProjectUi(): ProjectUi {
     search: false,
     templates: null,
     documents: false,
-    documentsPinned: false,
+    documentsPinned: null,
+    documentLibraryCollapsed: false,
     documentPanel: null,
     documentLibraryWidth: 248,
     documentPanelWidth: 256,
