@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { CONTROL_ATTRIBUTE } from '../../canvas';
 import { formatNumber, t } from '../../i18n';
 import { defineElement } from '../defineElement';
@@ -5,8 +6,10 @@ import { newLocalId } from '../localId';
 import { useElementRuntime } from '../runtime';
 import { useMeasuredHeight } from '../text';
 import type { ElementViewProps } from '../types';
-import { CellInput } from './Cells';
+import { TableCell } from './Cells';
+import { appendColumn, appendRow, fillRange, type TableChanges } from './edits';
 import { HeaderCell } from './HeaderCell';
+import { MenuButton } from './MenuButton';
 import {
   TableDataSchema,
   columnSum,
@@ -14,19 +17,17 @@ import {
   rowsOf,
   tableToMarkdown,
   tableToText,
-  type Cell,
+  type Column,
   type TableData,
 } from './model';
+import { focusCell, type CellStep } from './navigation';
 import { tableFromText } from './paste';
+import { rowMenu } from './tableMenu';
 import styles from './Table.module.css';
 
 const control = { [CONTROL_ATTRIBUTE]: '' };
 const ROW_HEIGHT = 34;
 const COLUMN_WIDTH = 140;
-
-function nextOrder(items: readonly { readonly order: number }[]): number {
-  return Math.max(0, ...items.map((item) => item.order)) + 1;
-}
 
 function emptyTable(): TableData {
   const [a, b] = [newLocalId(), newLocalId()];
@@ -47,6 +48,7 @@ function Sums({ data }: { readonly data: TableData }) {
   return (
     <tfoot>
       <tr>
+        <td className={styles.handle} />
         {sums.map((sum, index) => (
           <td key={columns[index]?.id ?? index} className={styles.sum}>
             {sum === null ? '' : `Σ ${formatNumber(sum)}`}
@@ -57,23 +59,47 @@ function Sums({ data }: { readonly data: TableData }) {
   );
 }
 
-function TableView({ element, data, editing }: ElementViewProps<TableData>) {
+/** Столбцы без своей ширины не сжимаются уже этого: дальше таблица прокручивается вбок. */
+const AUTO_COLUMN_MIN = 80;
+const HANDLE_WIDTH = 24;
+
+interface PreviewWidth {
+  readonly id: string;
+  readonly width: number;
+}
+
+/** Ширины столбцов; последний всегда занимает остаток, чтобы границы тянулись ровно за курсором. */
+function columnWidths(columns: readonly Column[], preview: PreviewWidth | null) {
+  return columns.map((column, index) => {
+    if (index === columns.length - 1) return undefined;
+    return preview?.id === column.id ? preview.width : column.width;
+  });
+}
+
+function TableView({ element, data }: ElementViewProps<TableData>) {
   const runtime = useElementRuntime();
   const ref = useMeasuredHeight(element.id);
-  const update = (changes: Readonly<Record<string, unknown>>): void => {
+  const [preview, setPreview] = useState<PreviewWidth | null>(null);
+  const update = (changes: TableChanges): void => {
     runtime.updateData(element.id, changes);
   };
   const columns = columnsOf(data);
   const rows = rowsOf(data);
-  const setCell = (rowId: string, columnId: string) => (value: Cell) => {
-    update({ rows: { [rowId]: { cells: { [columnId]: value } } } });
-  };
-  const addRow = (): void => {
-    update({ rows: { [newLocalId()]: { order: nextOrder(Object.values(data.rows)), cells: {} } } });
-  };
-  const addColumn = (): void => {
-    const order = nextOrder(Object.values(data.columns));
-    update({ columns: { [newLocalId()]: { name: '', kind: 'text', order } } });
+  const widths = columnWidths(columns, preview);
+  const minWidth = widths.reduce<number>(
+    (sum, width) => sum + (width ?? AUTO_COLUMN_MIN),
+    HANDLE_WIDTH,
+  );
+  const step = (rowId: string, columnId: string) => (move: CellStep) => {
+    const row = rows[rows.findIndex((item) => item.id === rowId) + move.row];
+    const column = columns[columns.findIndex((item) => item.id === columnId) + move.column];
+    if (column === undefined) return;
+    if (row !== undefined) focusCell(ref.current, row.id, column.id);
+    else if (move.create) {
+      const created = newLocalId();
+      update(appendRow(data, created));
+      focusCell(ref.current, created, column.id);
+    }
   };
   return (
     <div ref={ref} className={styles.table}>
@@ -81,49 +107,57 @@ function TableView({ element, data, editing }: ElementViewProps<TableData>) {
         <span>{t('elements.table.title', { rows: rows.length, columns: columns.length })}</span>
       </div>
       <div className={styles.scroll}>
-        <table className={styles.grid}>
+        <table className={styles.grid} style={{ minWidth }}>
+          <colgroup>
+            <col style={{ width: HANDLE_WIDTH }} />
+            {columns.map((column, index) => (
+              <col key={column.id} style={{ width: widths[index] }} />
+            ))}
+          </colgroup>
           <thead>
             <tr>
-              {columns.map((column) => (
+              <th className={styles.handle} />
+              {columns.map((column, index) => (
                 <HeaderCell
                   key={column.id}
                   column={column}
                   data={data}
-                  editing={editing}
+                  resizable={index < columns.length - 1}
                   update={update}
+                  onPreviewWidth={(width) => {
+                    setPreview(width === null ? null : { id: column.id, width });
+                  }}
                 />
               ))}
-              {editing && <th />}
             </tr>
           </thead>
           <tbody>
             {rows.map((row) => (
               <tr key={row.id}>
+                <td className={styles.handle}>
+                  <MenuButton
+                    label={t('elements.table.rowActions')}
+                    entries={() => rowMenu(data, row.id, update)}
+                  />
+                </td>
                 {columns.map((column) => (
-                  <td key={column.id}>
-                    <CellInput
-                      column={column}
-                      cell={row.cells[column.id]}
-                      label={column.name === '' ? t('elements.table.untitled') : column.name}
-                      onChange={setCell(row.id, column.id)}
-                    />
-                  </td>
+                  <TableCell
+                    key={column.id}
+                    rowId={row.id}
+                    column={column}
+                    cell={row.cells[column.id]}
+                    label={column.name === '' ? t('elements.table.untitled') : column.name}
+                    onChange={(value) => {
+                      update({ rows: { [row.id]: { cells: { [column.id]: value } } } });
+                    }}
+                    onStep={step(row.id, column.id)}
+                    onPasteRange={(lines) => {
+                      const start = { rowId: row.id, columnId: column.id };
+                      update(fillRange(data, start, lines, newLocalId));
+                      focusCell(ref.current, row.id, column.id);
+                    }}
+                  />
                 ))}
-                {editing && (
-                  <td>
-                    <button
-                      {...control}
-                      type="button"
-                      className={styles.remove}
-                      aria-label={t('elements.table.removeRow')}
-                      onClick={() => {
-                        update({ rows: { [row.id]: { removed: true } } });
-                      }}
-                    >
-                      {t('elements.table.removeIcon')}
-                    </button>
-                  </td>
-                )}
               </tr>
             ))}
           </tbody>
@@ -131,14 +165,26 @@ function TableView({ element, data, editing }: ElementViewProps<TableData>) {
         </table>
       </div>
       <div className={styles.actions}>
-        <button {...control} type="button" className={styles.add} onClick={addRow}>
+        <button
+          {...control}
+          type="button"
+          className={styles.add}
+          onClick={() => {
+            update(appendRow(data, newLocalId()));
+          }}
+        >
           {t('elements.table.addRow')}
         </button>
-        {editing && (
-          <button {...control} type="button" className={styles.add} onClick={addColumn}>
-            {t('elements.table.addColumn')}
-          </button>
-        )}
+        <button
+          {...control}
+          type="button"
+          className={styles.add}
+          onClick={() => {
+            update(appendColumn(data, newLocalId));
+          }}
+        >
+          {t('elements.table.addColumn')}
+        </button>
       </div>
     </div>
   );
@@ -152,8 +198,8 @@ export const table = defineElement<TableData>({
   minSize: { width: 160, height: 80 },
   resize: 'width',
   richText: false,
-  // Двойной щелчок — правка столбцов (название, вид, варианты); ячейки правятся всегда.
-  activate: 'edit',
+  // Отдельного режима правки нет: ячейки, названия и меню строк и столбцов доступны всегда.
+  activate: null,
   editOnCreate: false,
   createData: emptyTable,
   View: TableView,

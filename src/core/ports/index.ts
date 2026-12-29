@@ -10,4 +10,10 @@ export type { MemoryFileSystem } from './memoryFileSystem';
 export { scopedFileSystem, scopedFolderWatcher } from './scopedFileSystem';
 export type { FetchedResource, Network } from './network';
 export type { ExportFile, ExportFolder, FileSaver, FolderFile, FolderSaver } from './fileSaver';
-export type { ClipboardFile, ClipboardReader, SystemClipboard } from './clipboard';
+export type {
+  ClipboardFile,
+  ClipboardOutput,
+  ClipboardReader,
+  ClipboardWriter,
+  SystemClipboard,
+} from './clipboard';

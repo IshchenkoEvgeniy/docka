@@ -1,164 +1,178 @@
-import { useState } from 'react';
+import { useRef, useState, type PointerEvent } from 'react';
 import { CONTROL_ATTRIBUTE } from '../../canvas';
 import { t } from '../../i18n';
+import { cx } from '../../ui';
 import { newLocalId } from '../localId';
-import { CELL_KINDS, optionsOf, type CellKind, type Column, type TableData } from './model';
+import type { TableChanges } from './edits';
+import { MenuButton } from './MenuButton';
+import { COLUMN_NAME_LIMIT, optionsOf, type Column, type TableData } from './model';
+import { optionChanges } from './options';
+import { clampWidth, columnMenu } from './tableMenu';
 import styles from './Table.module.css';
 
 const control = { [CONTROL_ATTRIBUTE]: '' };
 
-type Update = (changes: Readonly<Record<string, unknown>>) => void;
-
-/** Следующая сортировка по щелчку на заголовке: по возрастанию → по убыванию → без сортировки. */
-export function nextSort(sort: TableData['sort'], columnId: string): TableData['sort'] {
-  if (sort?.column !== columnId) return { column: columnId, descending: false };
-  return sort.descending ? null : { column: columnId, descending: true };
-}
-
-/** Правка вариантов списком через запятую: новые — добавляются, пропавшие — убираются. */
-export function optionChanges(column: Column, text: string): Record<string, unknown> {
-  const names = [
-    ...new Set(
-      text
-        .split(',')
-        .map((name) => name.trim())
-        .filter(Boolean),
-    ),
-  ];
-  const existing = optionsOf(column);
-  const changes: Record<string, unknown> = {};
-  for (const option of existing)
-    if (!names.includes(option.name)) changes[option.id] = { removed: true };
-  const top = Math.max(0, ...existing.map((option) => option.order));
-  names
-    .filter((name) => !existing.some((option) => option.name === name))
-    .forEach((name, index) => {
-      changes[newLocalId()] = { name, order: top + index + 1 };
-    });
-  return changes;
-}
+type Update = (changes: TableChanges) => void;
 
 function LazyField({
   value,
   label,
+  placeholder = label,
+  className,
+  maxLength,
   onCommit,
 }: {
   readonly value: string;
   readonly label: string;
+  readonly placeholder?: string;
+  readonly className: string | undefined;
+  readonly maxLength?: number;
   readonly onCommit: (value: string) => void;
 }) {
   const [text, setText] = useState(value);
+  const cancelled = useRef(false);
   return (
     <input
       {...control}
-      className={styles.input}
+      className={className}
       aria-label={label}
-      placeholder={label}
+      placeholder={placeholder}
       value={text}
+      maxLength={maxLength}
       onChange={(event) => {
         setText(event.target.value);
       }}
       onBlur={() => {
-        if (text !== value) onCommit(text);
+        const discard = cancelled.current;
+        cancelled.current = false;
+        if (!discard && text !== value) onCommit(text);
       }}
       onKeyDown={(event) => {
-        if (event.key === 'Enter') event.currentTarget.blur();
+        if (event.key === 'Escape') {
+          cancelled.current = true;
+          setText(value);
+        }
+        if (event.key === 'Enter' || event.key === 'Escape') event.currentTarget.blur();
       }}
     />
   );
 }
 
-/** Заголовок в режиме правки: название, вид ячеек, варианты списка, удаление столбца. */
-function ColumnSettings({ column, update }: { readonly column: Column; readonly update: Update }) {
-  const patch = (changes: Record<string, unknown>) => {
-    update({ columns: { [column.id]: changes } });
-  };
+/** Граница столбца: ширина меняется на месте и записывается один раз, на отпускании. */
+function ResizeGrip({
+  onPreview,
+  onCommit,
+}: {
+  readonly onPreview: (width: number | null) => void;
+  readonly onCommit: (width: number) => void;
+}) {
+  const start = useRef<{ x: number; width: number; zoom: number } | null>(null);
+  const widthAt = (event: PointerEvent): number | null =>
+    start.current === null
+      ? null
+      : clampWidth(start.current.width + (event.clientX - start.current.x) / start.current.zoom);
   return (
-    <div className={styles.columnSettings}>
-      <LazyField
-        value={column.name}
-        label={t('elements.table.columnName')}
-        onCommit={(name) => {
-          patch({ name });
-        }}
-      />
-      <select
-        {...control}
-        className={styles.input}
-        aria-label={t('elements.table.kind')}
-        value={column.kind}
-        onChange={(event) => {
-          const kind: CellKind = CELL_KINDS.find((item) => item === event.target.value) ?? 'text';
-          patch({
-            kind,
-            ...(kind === 'select' && column.options === undefined ? { options: {} } : {}),
-          });
-        }}
-      >
-        {CELL_KINDS.map((kind) => (
-          <option key={kind} value={kind}>
-            {t(`elements.table.kinds.${kind}`)}
-          </option>
-        ))}
-      </select>
-      {column.kind === 'select' && (
-        <LazyField
-          value={optionsOf(column)
-            .map((option) => option.name)
-            .join(', ')}
-          label={t('elements.table.options')}
-          onCommit={(text) => {
-            patch({ options: optionChanges(column, text) });
-          }}
-        />
-      )}
-      <button
-        {...control}
-        type="button"
-        className={styles.remove}
-        aria-label={t('elements.table.removeColumn')}
-        onClick={() => {
-          patch({ removed: true });
-        }}
-      >
-        {t('elements.table.removeIcon')}
-      </button>
-    </div>
+    <span
+      {...control}
+      className={styles.grip}
+      aria-hidden="true"
+      onPointerDown={(event) => {
+        const cell = event.currentTarget.closest('th');
+        if (event.button !== 0 || cell === null) return;
+        event.preventDefault();
+        event.currentTarget.setPointerCapture(event.pointerId);
+        const width = cell.offsetWidth;
+        start.current = {
+          x: event.clientX,
+          width,
+          zoom: cell.getBoundingClientRect().width / width,
+        };
+      }}
+      onPointerMove={(event) => {
+        const width = widthAt(event);
+        if (width !== null) onPreview(width);
+      }}
+      onPointerUp={(event) => {
+        const width = widthAt(event);
+        const moved = start.current !== null && event.clientX !== start.current.x;
+        start.current = null;
+        onPreview(null);
+        if (width !== null && moved) onCommit(width);
+      }}
+      onPointerCancel={() => {
+        start.current = null;
+        onPreview(null);
+      }}
+    />
   );
 }
 
+/** Заголовок столбца: название правится на месте, остальное — в меню кнопки. */
 export function HeaderCell({
   column,
   data,
-  editing,
+  resizable,
   update,
+  onPreviewWidth,
 }: {
   readonly column: Column;
   readonly data: TableData;
-  readonly editing: boolean;
+  /** Последний столбец занимает остаток ширины таблицы. */
+  readonly resizable: boolean;
   readonly update: Update;
+  readonly onPreviewWidth: (width: number | null) => void;
 }) {
-  if (editing)
-    return (
-      <th>
-        <ColumnSettings column={column} update={update} />
-      </th>
-    );
-  const sort = data.sort ?? null;
-  const arrow = sort?.column !== column.id ? '' : sort.descending ? ' ↓' : ' ↑';
+  const ref = useRef<HTMLTableCellElement>(null);
+  const patch = (changes: TableChanges) => {
+    update({ columns: { [column.id]: changes } });
+  };
+  const sort = data.sort?.column === column.id ? data.sort : null;
+  const options = optionsOf(column)
+    .map((option) => option.name)
+    .join(', ');
   return (
-    <th aria-sort={arrow === '' ? 'none' : sort?.descending === true ? 'descending' : 'ascending'}>
-      <button
-        {...control}
-        type="button"
-        className={styles.sort}
-        title={t('elements.table.sort')}
-        onClick={() => {
-          update({ sort: nextSort(sort, column.id) });
-        }}
-      >
-        {`${column.name === '' ? t('elements.table.untitled') : column.name}${arrow}`}
-      </button>
+    <th ref={ref} aria-sort={sort === null ? 'none' : sort.descending ? 'descending' : 'ascending'}>
+      <div className={styles.header}>
+        <LazyField
+          key={column.name}
+          className={cx(styles.input, styles.name)}
+          value={column.name}
+          maxLength={COLUMN_NAME_LIMIT}
+          label={t('elements.table.columnName')}
+          placeholder={t('elements.table.untitled')}
+          onCommit={(name) => {
+            patch({ name });
+          }}
+        />
+        {sort !== null && (
+          <span className={styles.sorted} aria-hidden="true">
+            {sort.descending ? '↓' : '↑'}
+          </span>
+        )}
+        <MenuButton
+          label={t('elements.table.columnActions')}
+          entries={() => columnMenu(data, column, ref.current?.offsetWidth ?? 0, update)}
+        />
+      </div>
+      {column.kind === 'select' && (
+        <LazyField
+          key={options}
+          className={cx(styles.input, styles.options)}
+          value={options}
+          label={t('elements.table.options')}
+          onCommit={(text) => {
+            patch({ options: optionChanges(column, text, newLocalId) });
+          }}
+        />
+      )}
+      {resizable && (
+        <ResizeGrip
+          onPreview={onPreviewWidth}
+          onCommit={(width) => {
+            patch({ width });
+          }}
+        />
+      )}
     </th>
   );
 }

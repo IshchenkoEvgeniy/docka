@@ -13,7 +13,7 @@ import {
   useEntityTypes,
 } from '../../elements';
 import { t } from '../../i18n';
-import { Button } from '../../ui';
+import { OWN_KEYS, Button } from '../../ui';
 import { EntityFields } from './EntityFields';
 import { MentionsBlock } from './MentionsBlock';
 import type { ProjectEntities } from './projectEntities';
@@ -137,7 +137,7 @@ export function EntityPanel(props: EntityPanelProps) {
   const { entities, entityId, onClose } = props;
   const found = useEntity(entityId);
   return (
-    <aside className={styles.panel} aria-label={t('entities.panel.title')}>
+    <aside {...OWN_KEYS} className={styles.panel} aria-label={t('entities.panel.title')}>
       <header className={styles.panelHeader}>
         <span className={styles.panelIcon} aria-hidden="true">
           {found?.type.icon}

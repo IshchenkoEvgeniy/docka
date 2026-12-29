@@ -1,9 +1,16 @@
-import { useState, type KeyboardEvent } from 'react';
+import { useState, type ClipboardEvent, type KeyboardEvent } from 'react';
 import { CONTROL_ATTRIBUTE } from '../canvas';
 import { cx } from '../ui';
 import { newLocalId } from './localId';
 import { useElementRuntime } from './runtime';
-import { orderAfter, type TaskItem, type TaskItemData } from './taskItems';
+import {
+  TASK_TEXT_LIMIT,
+  orderAfter,
+  taskLines,
+  tasksAfter,
+  type TaskItem,
+  type TaskItemData,
+} from './taskItems';
 
 const control = { [CONTROL_ATTRIBUTE]: '' };
 
@@ -37,6 +44,20 @@ interface TaskRowProps {
   readonly labels: TaskRowLabels;
 }
 
+/** Поле текста соседнего пункта: предыдущего, а у первого — следующего. */
+function neighborField(field: HTMLElement): HTMLInputElement | null {
+  const row = field.closest('li');
+  const neighbor = row?.previousElementSibling ?? row?.nextElementSibling;
+  return neighbor?.querySelector<HTMLInputElement>('input:not([type="checkbox"])') ?? null;
+}
+
+/** Удаляемая строка исчезнет вместе с фокусом, и следующий Delete удалил бы всю карточку. */
+function focusNextTo(button: HTMLElement): void {
+  const list = button.closest('li')?.parentElement;
+  const target = neighborField(button) ?? list?.nextElementSibling;
+  if (target instanceof HTMLElement) target.focus();
+}
+
 /**
  * Пункт задач: отметка, текст, Enter — новый пункт ниже, Backspace в пустом — удалить.
  * Текст записывается при уходе с поля: одна правка — один шаг отмены.
@@ -45,11 +66,32 @@ export function TaskRow({ elementId, field, item, next, focus, onFocused, ...res
   const { classes, labels } = rest;
   const runtime = useElementRuntime();
   const [text, setText] = useState(item.text);
+  const [known, setKnown] = useState(item.text);
+  // Текст изменили снаружи (отмена, другое устройство): набранное, но не записанное, не затирается.
+  if (known !== item.text) {
+    setKnown(item.text);
+    if (text === known) setText(item.text);
+  }
   const update = (changes: Partial<TaskItemData>) => {
     runtime.updateData(elementId, { [field]: { [item.id]: changes } });
   };
   const commit = (): void => {
     if (text !== item.text) update({ text });
+  };
+  /** Список из буфера: первая строка — в этот пункт, остальные — новыми пунктами одной командой. */
+  const onPaste = (event: ClipboardEvent<HTMLInputElement>): void => {
+    const lines = taskLines(event.clipboardData.getData('text/plain'));
+    const [first, ...others] = lines;
+    if (first === undefined || others.length === 0) return;
+    event.preventDefault();
+    const input = event.currentTarget;
+    const start = input.selectionStart ?? text.length;
+    const rest = text.slice(input.selectionEnd ?? start);
+    const own = `${text.slice(0, start)}${first}${rest}`.slice(0, TASK_TEXT_LIMIT);
+    setText(own);
+    runtime.updateData(elementId, {
+      [field]: { [item.id]: { text: own }, ...tasksAfter(others, item, next, newLocalId) },
+    });
   };
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
     if (event.key === 'Enter') {
@@ -61,6 +103,11 @@ export function TaskRow({ elementId, field, item, next, focus, onFocused, ...res
       onFocused(id);
     } else if (event.key === 'Backspace' && text === '') {
       event.preventDefault();
+      // Зажатый Backspace стирает текст и останавливается; единственный пункт остаётся.
+      const neighbor = neighborField(event.currentTarget);
+      if (event.repeat || neighbor === null) return;
+      // Без переноса фокуса следующий Backspace удалил бы всю выделенную карточку.
+      neighbor.focus();
       update({ removed: true });
     } else if (event.key === 'Escape') {
       event.currentTarget.blur();
@@ -82,6 +129,7 @@ export function TaskRow({ elementId, field, item, next, focus, onFocused, ...res
         {...control}
         className={cx(classes.text, item.done && classes.doneText)}
         value={text}
+        maxLength={TASK_TEXT_LIMIT}
         autoFocus={focus}
         placeholder={labels.placeholder}
         aria-label={labels.item}
@@ -92,6 +140,7 @@ export function TaskRow({ elementId, field, item, next, focus, onFocused, ...res
           setText(event.target.value);
         }}
         onBlur={commit}
+        onPaste={onPaste}
         onKeyDown={onKeyDown}
       />
       {labels.remove !== undefined && (
@@ -101,7 +150,8 @@ export function TaskRow({ elementId, field, item, next, focus, onFocused, ...res
           className={classes.remove}
           aria-label={labels.remove}
           title={labels.remove}
-          onClick={() => {
+          onClick={(event) => {
+            focusNextTo(event.currentTarget);
             update({ removed: true });
           }}
         >

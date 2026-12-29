@@ -8,7 +8,7 @@ export type PointerTarget =
   | { readonly kind: 'background' }
   | { readonly kind: 'element'; readonly id: string }
   | { readonly kind: 'handle'; readonly id: string; readonly handle: ResizeHandle }
-  /** Стрелка между элементами. */
+  /** Линия: стрелка между элементами или ветвь майнд-карты (id дочернего узла). */
   | { readonly kind: 'connection'; readonly id: string }
   /** Кружок у выделенного элемента: потянуть — провести стрелку. */
   | { readonly kind: 'connector'; readonly id: string };
@@ -30,9 +30,12 @@ export interface GestureHandlers {
   /** Отпускание без перетаскивания: двойной клик мышью или касание пальцем — повод начать правку. */
   readonly releaseElement: (id: string, kind: ReleaseKind) => void;
   readonly clickBackground: () => void;
+  /** Двойной щелчок мышью по пустому месту; point — в мировых координатах. */
+  readonly doubleClickBackground: (point: Point) => void;
   /** false — двигать нечего (например, всё закреплено). */
   readonly startMove: () => boolean;
-  readonly updateMove: (delta: Point) => void;
+  /** free — зажат Alt: без прилипания к соседям и сетке. */
+  readonly updateMove: (delta: Point, free?: boolean) => void;
   readonly endMove: (commit: boolean) => void;
   readonly startResize: (id: string, handle: ResizeHandle) => boolean;
   readonly updateResize: (delta: Point, modifiers?: ResizeModifiers) => void;

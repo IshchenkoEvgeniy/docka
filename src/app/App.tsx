@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
-import { loadCameraMemory, loadDeviceSettings } from '../data';
+import { loadCameraMemory, loadDeviceSettings, loadSharedInbox } from '../data';
 import {
   HomeScreen,
   ProjectScreen,
@@ -8,11 +8,12 @@ import {
   createWorkspace,
   useHistorySync,
   useSharedInbox,
+  useWorkspace,
   useWorkspaceState,
   type Workspace,
 } from '../features';
 import { DEFAULT_LANGUAGE, t } from '../i18n';
-import { applyTheme } from '../ui';
+import { Button, ErrorBoundary, applyTheme } from '../ui';
 import { CanvasBenchmark } from './dev/CanvasBenchmark';
 import { createPlatform } from './services';
 import styles from './App.module.css';
@@ -31,7 +32,8 @@ async function startWorkspace(): Promise<Workspace> {
   const settings = await loadDeviceSettings(platform.settingsFs, defaults, platform.ids);
   const services = await platform.complete(settings.projectsFolder);
   const cameras = await loadCameraMemory(services.settingsFs, services.clock);
-  return createWorkspace(services, settings, cameras);
+  const inbox = await loadSharedInbox(services.settingsFs);
+  return createWorkspace(services, settings, cameras, inbox);
 }
 
 function Screens() {
@@ -53,6 +55,25 @@ function Screens() {
     );
   if (route.screen === 'settings') return <SettingsScreen />;
   return <HomeScreen />;
+}
+
+/** Экран не нарисовался: данные на диске целы, с главного экрана можно продолжить. */
+function ScreenFailure({ onRetry }: { readonly onRetry: () => void }) {
+  const workspace = useWorkspace();
+  return (
+    <div className={styles.splash} role="alert">
+      <p>{t('app.screenFailed')}</p>
+      <Button
+        variant="primary"
+        onClick={() => {
+          workspace.goHome();
+          onRetry();
+        }}
+      >
+        {t('app.goHome')}
+      </Button>
+    </div>
+  );
 }
 
 type Startup =
@@ -90,7 +111,9 @@ export function App() {
     );
   return (
     <WorkspaceContext.Provider value={startup.workspace}>
-      <Screens />
+      <ErrorBoundary fallback={(_, retry) => <ScreenFailure onRetry={retry} />}>
+        <Screens />
+      </ErrorBoundary>
     </WorkspaceContext.Provider>
   );
 }

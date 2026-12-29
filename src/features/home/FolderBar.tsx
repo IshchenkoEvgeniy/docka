@@ -44,6 +44,16 @@ export function FolderBar() {
   return (
     <>
       <HiddenFolderNotice />
+      {services.projectsFolderError !== null && (
+        <div className={styles.notice} role="alert">
+          <p className={styles.noticeText}>
+            {t('settings.folder.failed', { error: services.projectsFolderError })}
+          </p>
+          <Button variant="primary" onClick={workspace.openSettings}>
+            {t('home.changeFolder')}
+          </Button>
+        </div>
+      )}
       <div className={styles.folderBar}>
         <p className={styles.folder}>{t('home.folder', { path: services.projectsFolderLabel })}</p>
         <div className={styles.locationActions}>

@@ -88,4 +88,22 @@ describe('текст документа', () => {
     expect(text.toJSON()).toBe('чужое ');
     undo.destroy();
   });
+
+  it('команда рядом с набором текста — отдельный шаг отмены', () => {
+    const doc = new Y.Doc();
+    const text = documentTextOf(doc);
+    const undo = createTextUndo(doc);
+    const write = (value: string) => {
+      doc.transact(() => {
+        text.insert(text.length, value);
+      }, LOCAL_ORIGIN);
+    };
+    write('один');
+    write(' два');
+    undo.undo();
+    expect(text.toJSON()).toBe('один');
+    undo.redo();
+    expect(text.toJSON()).toBe('один два');
+    undo.destroy();
+  });
 });

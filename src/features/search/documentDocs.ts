@@ -48,7 +48,13 @@ export function documentDocs(
     kind: 'document',
     boardId: null,
     targetId: document.id,
-    ...(section.heading === null ? {} : { heading: section.heading }),
+    ...(section.heading === null
+      ? {}
+      : {
+          heading: section.heading,
+          headingIndex: parts.slice(0, index).filter((item) => item.heading === section.heading)
+            .length,
+        }),
     title: section.heading === null ? title : `${title} › ${section.heading}`,
     text: section.text,
     type: 'document',

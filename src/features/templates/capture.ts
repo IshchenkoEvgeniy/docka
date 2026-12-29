@@ -25,6 +25,7 @@ import {
   readEntityTypes,
   readTags,
   textOf,
+  withBoard,
   type OpenProject,
 } from '../../data';
 import { definitionFor, fieldName, optionName, typeName } from '../../elements';
@@ -138,7 +139,19 @@ function captureConnections(doc: Y.Doc, indexOf: ReadonlyMap<string, number>) {
     const to = indexOf.get(connection.to.elementId);
     return from === undefined || to === undefined
       ? []
-      : [{ from, to, label: connection.label, lineStyle: connection.lineStyle }];
+      : [
+          {
+            from,
+            to,
+            label: connection.label,
+            lineStyle: connection.lineStyle,
+            color: connection.color,
+            startMarker: connection.startMarker,
+            endMarker: connection.endMarker,
+            fromSide: connection.from.side,
+            toSide: connection.to.side,
+          },
+        ];
   });
 }
 
@@ -148,11 +161,13 @@ async function captureBoard(capturing: Capturing, board: Board): Promise<Templat
     .filter((item) => item.parentId === board.id && item.deletedAt === null)
     .sort((a, b) => a.createdAt - b.createdAt);
   const childIndex = new Map(children.map((child, index) => [child.id as string, index]));
-  const wasOpen = project.openBoardIds().includes(board.id);
-  const { doc } = await project.openBoard(board.id);
-  const { elements, indexOf } = captureElements(capturing, doc, childIndex);
-  const connections = captureConnections(doc, indexOf);
-  if (!wasOpen) await project.closeBoard(board.id);
+  const { elements, connections } = await withBoard(project, board.id, ({ doc }) => {
+    const captured = captureElements(capturing, doc, childIndex);
+    return {
+      elements: captured.elements,
+      connections: captureConnections(doc, captured.indexOf),
+    };
+  });
   const nested: TemplateBoard[] = [];
   for (const child of children) nested.push(await captureBoard(capturing, child));
   return {

@@ -67,4 +67,12 @@ describe('вид «колонки»', () => {
       '- Надо\n  - Пролог\n- Готово\n  - Финал',
     );
   });
+
+  it('«#» внутри кода — не подзаголовок', () => {
+    const text = '# Раздел\n## Один\n- а\n```\n## код\n```\n## Два\n- б';
+    expect(blockColumns(text, { from: 0, to: text.length })?.map((item) => item.title)).toEqual([
+      'Один',
+      'Два',
+    ]);
+  });
 });

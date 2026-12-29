@@ -1,4 +1,5 @@
-import { useState, type InputHTMLAttributes } from 'react';
+import type { InputHTMLAttributes } from 'react';
+import { useDraft } from '../../ui';
 import styles from './Entities.module.css';
 
 interface LazyInputProps extends Omit<
@@ -12,20 +13,23 @@ interface LazyInputProps extends Omit<
 
 /** Поле ввода, которое пишет в документ один раз, а не на каждую букву (один шаг отмены). */
 export function LazyInput({ value, onCommit, className, ...rest }: LazyInputProps) {
-  const [text, setText] = useState(value);
+  const draft = useDraft(value, onCommit);
   return (
     <input
       {...rest}
       className={className ?? styles.input}
-      value={text}
+      value={draft.text}
       onChange={(event) => {
-        setText(event.target.value);
+        draft.change(event.target.value);
       }}
-      onBlur={() => {
-        if (text !== value) onCommit(text);
-      }}
+      onBlur={draft.commit}
       onKeyDown={(event) => {
-        if (event.key === 'Enter') event.currentTarget.blur();
+        if (event.key === 'Escape' && draft.changed) {
+          // Escape отменяет только правку поля, а не закрывает всё окно.
+          event.preventDefault();
+          event.stopPropagation();
+          draft.discard();
+        } else if (event.key === 'Enter') draft.commit();
       }}
     />
   );

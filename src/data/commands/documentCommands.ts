@@ -127,6 +127,8 @@ function updateDocument(doc: Y.Doc, command: Command<'updateDocument'>, now: num
   const current = readDocuments(doc).items.find((item) => item.id === command.documentId);
   if (current === undefined) return err(NO_DOCUMENT);
   const renamed = title !== undefined && title !== current.title;
+  // Такой знак закончил бы название внутри ссылки [[…]], и все ссылки на документ сломались бы.
+  if (renamed && /[[\]#|]/.test(title)) return err('В названии нельзя знаки [ ] # |');
   const aliases = renamed ? aliasesAfterRename(current.title, title) : undefined;
   const { icon } = command.changes;
   return patchDocument(doc, current.id, {

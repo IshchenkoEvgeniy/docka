@@ -10,16 +10,21 @@ import styles from './Palette.module.css';
 const SHOWN = 100;
 const SNIPPET = 80;
 
-/** Удалённые с этой доски (карточки колонок — вместе с колонкой), свежие сверху. */
-function deletedElements(model: BoardModel): BoardElement[] {
+interface Deleted {
+  readonly items: readonly BoardElement[];
+  readonly hidden: number;
+}
+
+/** Удалённые с этой доски (карточки колонок — вместе с колонкой), свежие сверху; и сколько не показано. */
+function deletedElements(model: BoardModel): Deleted {
   const all = readElements(model.doc).items;
   const deleted = new Set(all.filter((item) => item.deletedAt !== null).map((item) => item.id));
-  return all
+  const items = all
     .filter(
       (item) => item.deletedAt !== null && (item.parentId === null || !deleted.has(item.parentId)),
     )
-    .sort((a, b) => (b.deletedAt ?? 0) - (a.deletedAt ?? 0))
-    .slice(0, SHOWN);
+    .sort((a, b) => (b.deletedAt ?? 0) - (a.deletedAt ?? 0));
+  return { items: items.slice(0, SHOWN), hidden: Math.max(0, items.length - SHOWN) };
 }
 
 function describe(model: BoardModel, element: BoardElement): string {
@@ -33,7 +38,7 @@ function describe(model: BoardModel, element: BoardElement): string {
   return text === '' ? label : `${label}: ${text.slice(0, SNIPPET)}`;
 }
 
-function useDeleted(model: BoardModel): BoardElement[] {
+function useDeleted(model: BoardModel): Deleted {
   const [items, setItems] = useState(() => deletedElements(model));
   useEffect(() => {
     const update = (): void => {
@@ -55,7 +60,7 @@ export function TrashDialog({
   readonly model: BoardModel;
   readonly onClose: () => void;
 }) {
-  const items = useDeleted(model);
+  const { items, hidden } = useDeleted(model);
   return (
     <Dialog title={t('board.trash.title')} closeLabel={t('common.close')} onClose={onClose}>
       {items.length === 0 ? (
@@ -81,6 +86,7 @@ export function TrashDialog({
           ))}
         </ul>
       )}
+      {hidden > 0 && <p className={styles.trashHint}>{t('board.trash.more', { count: hidden })}</p>}
       <p className={styles.trashHint}>{t('board.trash.hint')}</p>
     </Dialog>
   );

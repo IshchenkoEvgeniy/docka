@@ -1,13 +1,7 @@
 import { useEffect } from 'react';
 import type { CameraControls, Point } from '../../canvas';
 import { isEditableTarget, isModalOpen } from '../../ui';
-import {
-  copySelection,
-  createNote,
-  deleteSelection,
-  pastePayload,
-  stopEditing,
-} from './boardActions';
+import { createNote, pastePayload, stopEditing } from './boardActions';
 import { clipboardFiles } from './clipboardFiles';
 import {
   CLIPBOARD_MIME,
@@ -18,8 +12,16 @@ import {
 } from './clipboard';
 import { insertFiles } from './files';
 import type { BoardModel } from './model';
-import { applyPaste, resolvePaste } from './pasting';
+import { rememberCopy, sharePicture } from './copying';
+import { deleteCopied } from './copySelection';
+import { applyPaste, pasteFiles, resolvePaste } from './pasting';
 import { worldPoint } from './view';
+
+const OFFICE_HTML = /urn:schemas-microsoft-com:office|ProgId/i;
+
+function isOfficeText(data: DataTransfer): boolean {
+  return data.getData('text/plain').trim() !== '' && OFFICE_HTML.test(data.getData('text/html'));
+}
 
 const TEXT_FILE = /\.(txt|md|markdown)$/i;
 
@@ -47,13 +49,15 @@ async function dropFiles(model: BoardModel, files: readonly File[], at: Point): 
 function attachClipboard(model: BoardModel, controls: CameraControls, pointer: () => Point | null) {
   const onCopy = (event: ClipboardEvent, cut: boolean): void => {
     if (isEditableTarget(event.target) || isModalOpen() || event.clipboardData === null) return;
-    const content = copySelection(model);
+    const content = rememberCopy(model);
     if (content === null) return;
     event.preventDefault();
     event.clipboardData.setData('text/plain', content.plainText);
     event.clipboardData.setData(CLIPBOARD_MIME, serializePayload(content.payload));
-    appClipboard.setState({ content, copiedAt: Date.now() });
-    if (cut) deleteSelection(model);
+    // Сразу кладётся копия для Доски; картинка заменит её, когда будет готова.
+    appClipboard.setState({ written: true });
+    void sharePicture(model, content);
+    if (cut) deleteCopied(model);
   };
   const copy = (event: ClipboardEvent): void => {
     onCopy(event, false);
@@ -64,13 +68,14 @@ function attachClipboard(model: BoardModel, controls: CameraControls, pointer: (
   const paste = (event: ClipboardEvent): void => {
     if (isModalOpen() || event.clipboardData === null) return;
     const data = event.clipboardData;
-    const files = clipboardFiles(data);
+    // Excel и Word кладут рядом с текстом его снимок: нужен текст, а не картинка.
+    const files = isOfficeText(data) ? [] : clipboardFiles(data);
     const at = worldPoint(controls, pointer());
     if (files.length > 0) {
       event.preventDefault();
       event.stopPropagation();
       stopEditing(model);
-      void dropFiles(model, files, at);
+      void pasteFiles(model, files, at, () => dropFiles(model, files, at));
       return;
     }
     if (isEditableTarget(event.target)) return;
@@ -93,11 +98,17 @@ function attachClipboard(model: BoardModel, controls: CameraControls, pointer: (
 }
 
 function attachDrop(model: BoardModel, controls: CameraControls, container: HTMLElement) {
+  /** Текст, который тянут в поле или внутри заметки, переносит сам редактор. */
+  const belongsToField = (event: DragEvent): boolean =>
+    event.defaultPrevented ||
+    (isEditableTarget(event.target) && event.dataTransfer?.types.includes('Files') !== true);
   const onDragOver = (event: DragEvent): void => {
+    if (belongsToField(event)) return;
     event.preventDefault();
     if (event.dataTransfer !== null) event.dataTransfer.dropEffect = 'copy';
   };
   const onDrop = (event: DragEvent): void => {
+    if (belongsToField(event)) return;
     event.preventDefault();
     const data = event.dataTransfer;
     if (data === null) return;

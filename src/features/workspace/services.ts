@@ -1,5 +1,6 @@
 import type {
   ClipboardReader,
+  ClipboardWriter,
   Clock,
   FileSaver,
   FolderSaver,
@@ -42,6 +43,7 @@ export interface OpenedFolder {
  */
 export interface AppServices {
   readonly readClipboard: ClipboardReader;
+  readonly writeClipboard: ClipboardWriter;
   readonly saveFile: FileSaver;
   /** Экспорт папкой (Markdown); null — на этой платформе нельзя выбрать папку. */
   readonly saveFolder: FolderSaver | null;
@@ -75,6 +77,8 @@ export interface AppServices {
   readonly openUrl: (url: string) => Promise<void>;
   /** Файл папки проектов (путь от неё) — системной программой; null — нельзя. */
   readonly projectsOpen: ((relativePath: string, mime: string) => Promise<void>) | null;
+  /** Выполнить перед закрытием окна (записать правки); null — платформа не сообщает о закрытии. */
+  readonly onClose: ((save: () => Promise<void>) => () => void) | null;
   /** Перезапуск после смены папки проектов. */
   readonly restart: () => void;
 }

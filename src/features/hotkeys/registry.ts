@@ -13,6 +13,8 @@ export interface HotkeyDefinition {
    * в списке показывается, но нажатие не перехватывается.
    */
   readonly native?: boolean;
+  /** Удержание повторяет действие (сдвиг, масштаб, отмена); у остальных срабатывает только нажатие. */
+  readonly repeats?: boolean;
 }
 
 export interface ParsedHotkey {

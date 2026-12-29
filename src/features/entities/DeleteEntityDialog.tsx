@@ -21,7 +21,7 @@ export function DeleteEntityDialog({
   readonly onClose: () => void;
 }) {
   const found = useEntity(entityId);
-  const [boards, setBoards] = useState<number | null>(null);
+  const [boards, setBoards] = useState<number | 'unknown' | null>(null);
   useEffect(() => {
     let cancelled = false;
     findEntityUsage(project, entityId).then(
@@ -30,7 +30,7 @@ export function DeleteEntityDialog({
       },
       (error: unknown) => {
         console.error('Не удалось посчитать доски с сущностью', error);
-        if (!cancelled) setBoards(0);
+        if (!cancelled) setBoards('unknown');
       },
     );
     return () => {
@@ -48,9 +48,11 @@ export function DeleteEntityDialog({
         <p className={styles.muted}>
           {boards === null
             ? t('entities.usage.loading')
-            : boards === 0
-              ? t('entities.delete.unused')
-              : t('entities.delete.used', { count: boards })}
+            : boards === 'unknown'
+              ? t('entities.delete.unknown')
+              : boards === 0
+                ? t('entities.delete.unused')
+                : t('entities.delete.used', { count: boards })}
         </p>
         <p className={styles.muted}>{t('entities.delete.hint')}</p>
         <Button

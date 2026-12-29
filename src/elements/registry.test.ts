@@ -24,4 +24,9 @@ describe('реестр элементов', () => {
     expect(isKnownType('hologram')).toBe(false);
     expect(definitionFor('hologram').resize).toBe('both');
   });
+
+  it('у ссылки со сброшенным превью в тексте остаётся адрес', () => {
+    const data = { url: 'https://example.com/', title: '', description: '', image: '' };
+    expect(definitionFor('link').toPlainText(element('link', data), null)).toBe(data.url);
+  });
 });

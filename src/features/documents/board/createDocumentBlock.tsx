@@ -1,6 +1,13 @@
 import type { Text } from '@codemirror/state';
-import { useMemo, type ComponentType } from 'react';
-import { DocumentIdSchema, blockColumns, findBlock, outlineTree } from '../../../core';
+import { useMemo, type ComponentType, type KeyboardEvent } from 'react';
+import type { Text as YText, UndoManager } from 'yjs';
+import {
+  DocumentIdSchema,
+  blockColumns,
+  findBlock,
+  outlineTree,
+  type BlockRange,
+} from '../../../core';
 import type { DocumentBlockProps } from '../../../elements';
 import { t } from '../../../i18n';
 import { DocumentEditor } from '../editor/DocumentEditor';
@@ -47,20 +54,52 @@ interface ReadyProps extends Omit<DocumentBlockProps, 'documentId'> {
   readonly title: string;
 }
 
+/** Ctrl+Z в виде отменяет правку документа, а не прошлое действие на доске. */
+function undoInView(event: KeyboardEvent, history: UndoManager): void {
+  if (!event.ctrlKey && !event.metaKey) return;
+  // Набранное, но не записанное в ячейку отменяет само поле.
+  if (event.target instanceof Element && event.target.closest('[data-draft]') !== null) return;
+  const redo = event.code === 'KeyY' || (event.code === 'KeyZ' && event.shiftKey);
+  if (!redo && event.code !== 'KeyZ') return;
+  if (!(redo ? history.canRedo() : history.canUndo())) return;
+  event.preventDefault();
+  event.stopPropagation();
+  if (redo) history.redo();
+  else history.undo();
+}
+
+function BlockView(props: {
+  readonly text: YText;
+  readonly source: string;
+  readonly block: BlockRange;
+  readonly view: string;
+  readonly title: string;
+}) {
+  const { text, source, block, view, title } = props;
+  const tree = view === 'mindmap' ? outlineTree(source, block, title) : null;
+  if (tree !== null) return <MindMapView tree={tree} text={text} />;
+  const columns = view === 'columns' ? blockColumns(source, block) : null;
+  if (columns !== null) return <ColumnsView columns={columns} text={text} />;
+  const View = view === 'table' ? TableView : ChecklistView;
+  return <View text={text} source={source} block={block} />;
+}
+
 /** Блок с загруженным текстом: вид (чек-лист, таблица) или текст с правкой. */
 function ReadyBlock({ text, links, title, blockId, view, editing, onStopEditing }: ReadyProps) {
   const source = useTextValue(text.text);
   const scope = useMemo(() => (doc: Text) => findBlock(doc.toString(), blockId), [blockId]);
   const block = findBlock(source, blockId);
   if (block === null) return <p className={styles.muted}>{t('elements.document.blockMissing')}</p>;
-  if (!editing && viewFits(view, source, block)) {
-    const tree = view === 'mindmap' ? outlineTree(source, block, title) : null;
-    if (tree !== null) return <MindMapView tree={tree} text={text.text} />;
-    const columns = view === 'columns' ? blockColumns(source, block) : null;
-    if (columns !== null) return <ColumnsView columns={columns} text={text.text} />;
-    const View = view === 'table' ? TableView : ChecklistView;
-    return <View text={text.text} source={source} block={block} />;
-  }
+  if (!editing && viewFits(view, source, block))
+    return (
+      <div
+        onKeyDown={(event) => {
+          undoInView(event, text.undoManager);
+        }}
+      >
+        <BlockView text={text.text} source={source} block={block} view={view} title={title} />
+      </div>
+    );
   return (
     <div
       className={styles.block}

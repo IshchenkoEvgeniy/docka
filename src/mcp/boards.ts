@@ -1,10 +1,10 @@
-import type { Board, BoardId } from '../core';
-import { readBoards, readElements, type OpenProject } from '../data';
+import { boardsOutsideTrash, type Board, type BoardId } from '../core';
+import { readBoards, readElements, withBoard, type OpenProject } from '../data';
 import { ToolError } from './toolError';
 
 /** Доски проекта без корзины. */
 export function liveBoards(project: OpenProject): Board[] {
-  return readBoards(project.projectDoc.doc).items.filter((board) => board.deletedAt === null);
+  return boardsOutsideTrash(readBoards(project.projectDoc.doc).items);
 }
 
 /** Доска по id или названию (без учёта регистра); несколько с одним названием — ошибка с id. */
@@ -23,9 +23,12 @@ export function pickBoard(project: OpenProject, query: string): Board {
 }
 
 /** Число элементов на доске без корзины. */
-export async function countElements(project: OpenProject, boardId: BoardId): Promise<number> {
-  const stored = await project.openBoard(boardId);
-  return readElements(stored.doc).items.filter((element) => element.deletedAt === null).length;
+export function countElements(project: OpenProject, boardId: BoardId): Promise<number> {
+  return withBoard(
+    project,
+    boardId,
+    (stored) => readElements(stored.doc).items.filter((item) => item.deletedAt === null).length,
+  );
 }
 
 /** Дерево досок текстом: отступ на уровень, `id · название · N элементов`. */

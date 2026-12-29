@@ -37,6 +37,8 @@ export function createElementRuntime(model: BoardModel): ElementRuntime {
     drawingPreview: drawingPreview(model),
     ChildView: createChildView(model),
     updateData: (elementId, changes) => {
+      // Новая строка таблицы или пункт списка меняют высоту карточки: её нужно записать.
+      model.markForMeasure([elementId]);
       model.run({
         kind: 'updateElement',
         elementId: elementId as ElementId, // id из снимка доски

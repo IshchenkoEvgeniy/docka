@@ -4,6 +4,7 @@ import { definitionForFile } from '../../elements';
 import { t } from '../../i18n';
 import { insertImages, isImageFile } from './images';
 import type { BoardModel } from './model';
+import { selectElements } from './selecting';
 
 /**
  * Файлы на доску: картинки — изображениями, остальное — элементом, который берёт этот тип
@@ -50,6 +51,5 @@ export async function insertFiles(model: BoardModel, files: readonly File[], at:
   }
   if (elements.length === 0) return;
   const result = model.run({ kind: 'createElements', elements });
-  if (result?.createdIds !== undefined)
-    model.interaction.setState({ selection: new Set(result.createdIds) });
+  if (result?.createdIds !== undefined) selectElements(model, result.createdIds);
 }

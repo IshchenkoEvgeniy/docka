@@ -9,6 +9,7 @@ import {
 
 /** settings.json в папке настроек приложения (вне синхронизации). */
 export const SETTINGS_FILE = 'settings.json';
+const DAMAGED_FILE = 'settings-damaged.json';
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -40,7 +41,13 @@ export async function loadDeviceSettings(
   defaults: SettingsDefaults,
   ids: IdGenerator,
 ): Promise<DeviceSettings> {
-  const raw = parseJson(await fs.readFile(SETTINGS_FILE));
+  const file = await fs.readFile(SETTINGS_FILE);
+  const raw = parseJson(file);
+  if (file !== null && raw === null) {
+    // Настройки начнутся заново, но прежний файл (id устройства, список проектов) не пропадает.
+    console.error('Файл настроек повреждён, прежний сохранён рядом', DAMAGED_FILE);
+    await fs.writeFileAtomic(DAMAGED_FILE, file);
+  }
   const fallback: DeviceSettings = {
     version: SETTINGS_VERSION,
     deviceId: DeviceIdSchema.parse(ids.next()),

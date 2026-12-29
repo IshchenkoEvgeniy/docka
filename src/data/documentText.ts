@@ -18,10 +18,23 @@ export function documentTextOf(doc: Y.Doc): Y.Text {
  * Правки с других устройств не отменяются.
  */
 export function createTextUndo(doc: Y.Doc): Y.UndoManager {
-  return new Y.UndoManager(documentTextOf(doc), {
+  const history = new Y.UndoManager(documentTextOf(doc), {
     trackedOrigins: new Set<unknown>([LOCAL_ORIGIN]),
     captureTimeout: TYPING_MERGE_MS,
   });
+  // Команда (флажок, перенос карточки) — свой шаг, а не часть набора текста рядом по времени.
+  const separate = (transaction: Y.Transaction): void => {
+    if (transaction.origin === LOCAL_ORIGIN) history.stopCapturing();
+  };
+  doc.on('beforeTransaction', separate);
+  doc.on('afterTransaction', separate);
+  const destroy = history.destroy.bind(history);
+  history.destroy = () => {
+    doc.off('beforeTransaction', separate);
+    doc.off('afterTransaction', separate);
+    destroy();
+  };
+  return history;
 }
 
 /**

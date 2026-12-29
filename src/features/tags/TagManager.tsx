@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { COLOR_NAMES, type ColorName, type Tag } from '../../core';
 import { useTags } from '../../elements';
 import { t } from '../../i18n';
-import { Button, Dialog, cardColor } from '../../ui';
+import { Button, Dialog, cardColor, useDraft } from '../../ui';
 import type { ProjectTags } from './projectTags';
 import { realTags } from './tree';
 import styles from './Tags.module.css';
@@ -14,24 +14,34 @@ function TagName({
   readonly tag: Tag;
   readonly onRename: (name: string) => void;
 }) {
-  const [text, setText] = useState(tag.name);
+  const draft = useDraft(tag.name, onRename);
   return (
     <input
       className={styles.input}
-      value={text}
+      value={draft.text}
       maxLength={100}
       aria-label={t('tags.name')}
       onChange={(event) => {
-        setText(event.target.value);
+        draft.change(event.target.value);
       }}
-      onBlur={() => {
-        if (text.trim() !== tag.name) onRename(text);
-      }}
+      onBlur={draft.commit}
       onKeyDown={(event) => {
         if (event.key === 'Enter') event.currentTarget.blur();
+        if (event.key === 'Escape' && draft.changed) {
+          // Иначе окно закрылось бы и записало имя, от которого отказались.
+          event.preventDefault();
+          event.stopPropagation();
+          draft.discard();
+        }
       }}
     />
   );
+}
+
+/** Удаление и слияние тега меняют весь проект и не отменяются: сначала вопрос. */
+interface TagQuestion {
+  readonly text: string;
+  readonly command: Parameters<ProjectTags['run']>[0];
 }
 
 function TagEditor({
@@ -43,11 +53,34 @@ function TagEditor({
   readonly others: readonly Tag[];
   readonly run: ProjectTags['run'];
 }) {
+  const [asking, setAsking] = useState<TagQuestion | null>(null);
+  if (asking !== null)
+    return (
+      <li className={styles.managerRow}>
+        <span>{asking.text}</span>
+        <Button
+          variant="ghost"
+          className={styles.danger}
+          onClick={() => {
+            setAsking(null);
+            run(asking.command);
+          }}
+        >
+          {t('tags.confirm')}
+        </Button>
+        <Button
+          onClick={() => {
+            setAsking(null);
+          }}
+        >
+          {t('common.cancel')}
+        </Button>
+      </li>
+    );
   return (
     <li className={styles.managerRow}>
       <span className={styles.dot} style={{ background: cardColor(tag.color) }} />
       <TagName
-        key={tag.name}
         tag={tag}
         onRename={(name) => run({ kind: 'updateTag', tagId: tag.id, changes: { name } })}
       />
@@ -73,7 +106,11 @@ function TagEditor({
         value=""
         onChange={(event) => {
           const into = others.find((other) => other.id === event.target.value);
-          if (into !== undefined) run({ kind: 'mergeTags', tagId: tag.id, intoId: into.id });
+          if (into !== undefined)
+            setAsking({
+              text: t('tags.mergeAsk', { name: tag.name, into: into.name }),
+              command: { kind: 'mergeTags', tagId: tag.id, intoId: into.id },
+            });
         }}
       >
         <option value="">{t('tags.mergeInto')}</option>
@@ -87,7 +124,12 @@ function TagEditor({
         variant="ghost"
         className={styles.danger}
         aria-label={t('tags.delete', { name: tag.name })}
-        onClick={() => run({ kind: 'deleteTag', tagId: tag.id })}
+        onClick={() => {
+          setAsking({
+            text: t('tags.deleteAsk', { name: tag.name }),
+            command: { kind: 'deleteTag', tagId: tag.id },
+          });
+        }}
       >
         {t('tags.deleteIcon')}
       </Button>

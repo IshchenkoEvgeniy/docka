@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { markdownTable } from '../../core';
+import { joinTsv } from './tsv';
 
 /**
  * Таблица (ТЗ, раздел 5). Столбцы и строки — объекты по id (в Yjs — вложенные карты):
@@ -9,21 +10,28 @@ import { markdownTable } from '../../core';
 export const CELL_KINDS = ['text', 'number', 'checkbox', 'select'] as const;
 export type CellKind = (typeof CELL_KINDS)[number];
 
+/** Пределы текста: ввод и вставка обрезаются по ним, иначе вся таблица перестала бы читаться. */
+export const CELL_TEXT_LIMIT = 10_000;
+export const COLUMN_NAME_LIMIT = 200;
+export const OPTION_NAME_LIMIT = 100;
+
 const OptionSchema = z.object({
-  name: z.string().max(100),
+  name: z.string().max(OPTION_NAME_LIMIT),
   order: z.number(),
   removed: z.boolean().optional(),
 });
 
 const ColumnSchema = z.object({
-  name: z.string().max(200),
+  name: z.string().max(COLUMN_NAME_LIMIT),
   kind: z.enum(CELL_KINDS),
   order: z.number(),
   options: z.record(z.string(), OptionSchema).optional(),
+  /** Ширина в мировых единицах; нет — столбец делит остаток поровну. */
+  width: z.number().min(40).max(1000).optional(),
   removed: z.boolean().optional(),
 });
 
-const CellSchema = z.union([z.string().max(10_000), z.number(), z.boolean(), z.null()]);
+const CellSchema = z.union([z.string().max(CELL_TEXT_LIMIT), z.number(), z.boolean(), z.null()]);
 export type Cell = z.infer<typeof CellSchema>;
 
 const RowSchema = z.object({
@@ -66,6 +74,16 @@ export function cellNumber(cell: Cell | undefined): number | null {
   const normalized = cell.replace(/[\s\u00a0]/g, '').replace(',', '.');
   if (!/^-?\d+(\.\d+)?$/.test(normalized)) return null;
   return Number(normalized);
+}
+
+/**
+ * Число из введённого текста; null — хранить текстом. «007», телефон и длинный код — не числа:
+ * у них пропали бы нули в начале или последние цифры.
+ */
+export function numberFromText(text: string): number | null {
+  const digits = text.replace(/\D/g, '');
+  if (digits.length > 15 || /^-?0\d/.test(text.trim())) return null;
+  return cellNumber(text);
 }
 
 /** Текст ячейки для показа, сортировки и копирования. */
@@ -122,7 +140,7 @@ export function tableToText(data: TableData): string {
     columns.map((column) => column.name),
     ...rowsOf(data).map((row) => columns.map((column) => cellText(column, row.cells[column.id]))),
   ];
-  return lines.map((cells) => cells.join('\t')).join('\n');
+  return joinTsv(lines);
 }
 
 /** Таблица Markdown: заголовки столбцов и значения ячеек как в таблице на доске. */

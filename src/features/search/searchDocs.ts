@@ -34,6 +34,8 @@ export interface SearchDoc {
   readonly targetId: string;
   /** Раздел документа, к которому перейти; нет — начало документа. */
   readonly heading?: string;
+  /** Который по счёту раздел с таким названием (с нуля): названия повторяются. */
+  readonly headingIndex?: number;
   readonly title: string;
   readonly text: string;
   /** Тип элемента; у доски — 'board', у документа — 'document', у сущности — id её типа. */

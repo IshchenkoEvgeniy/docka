@@ -70,11 +70,15 @@ function ZoomedOutSection() {
 export function SettingsScreen() {
   const workspace = useWorkspace();
   const theme = useWorkspaceState((state) => state.settings.theme);
+  const previous = useWorkspaceState((state) => state.previous);
+  const goBack = (): void => {
+    workspace.restoreRoute(previous);
+  };
   return (
     <div className={styles.screen}>
       <header className={styles.header}>
-        <Button variant="ghost" onClick={workspace.goHome}>
-          {t('project.backToProjects')}
+        <Button variant="ghost" onClick={goBack}>
+          {t('settings.back')}
         </Button>
         <h1 className={styles.title}>{t('settings.title')}</h1>
       </header>

@@ -1,10 +1,13 @@
 import { EMPTY_SELECTION, containsPoint, type Point } from '../../canvas';
-import { compareStacking, type ConnectionId, type ElementId, type Endpoint } from '../../core';
+import type { BoardElement, ConnectionId, ElementId, Endpoint } from '../../core';
+import { compareElementLayers } from '../../elements';
 import { stopEditing } from './boardActions';
 import type { GestureContext, HandlersPart } from './gestureContext';
 
-/** Стрелка короче этого и не к элементу — случайное касание кружка, не создаётся. */
-const MIN_FREE_LENGTH = 30;
+/** Отпустили ближе этого к кружку и не на элементе — случайное касание, стрелки нет. */
+const MIN_PULL_PX = 30;
+/** Кружок стоит правее карточки (ElementFrame.module.css, .connector). */
+const KNOB_OFFSET_PX = 48;
 
 /** Верхний элемент верхнего уровня под точкой (кроме from). */
 export function elementAt(
@@ -14,12 +17,21 @@ export function elementAt(
 ): ElementId | null {
   const elements = [...context.model.elements.getSnapshot().values()]
     .filter((element) => element.parentId === null && element.id !== exceptId)
-    .sort(compareStacking)
+    .sort(compareElementLayers)
     .reverse();
   const hit = elements.find((element) =>
     containsPoint(context.view.measure(element.id) ?? element, point),
   );
   return hit?.id ?? null;
+}
+
+/** Передумали: отпустили над исходной карточкой или там же, где взяли кружок. */
+function isAborted(context: GestureContext, from: BoardElement, point: Point): boolean {
+  const { zoom } = context.view.getCamera();
+  const rect = context.view.measure(from.id) ?? from;
+  const knob = { x: rect.x + rect.width + KNOB_OFFSET_PX / zoom, y: rect.y + rect.height / 2 };
+  const pulled = Math.hypot(point.x - knob.x, point.y - knob.y) * zoom;
+  return pulled < MIN_PULL_PX || containsPoint(rect, point);
 }
 
 /** Создаёт стрелку от элемента к элементу под точкой или к самой точке. */
@@ -28,12 +40,7 @@ function finishConnection(context: GestureContext, fromId: string, point: Point)
   const from = model.elements.getSnapshot().get(fromId);
   if (from === undefined) return;
   const hoverId = elementAt(context, point, fromId);
-  const fromCenter = { x: from.x + from.width / 2, y: from.y + from.height / 2 };
-  if (
-    hoverId === null &&
-    Math.hypot(point.x - fromCenter.x, point.y - fromCenter.y) < MIN_FREE_LENGTH
-  )
-    return;
+  if (hoverId === null && isAborted(context, from, point)) return;
   const to: Endpoint =
     hoverId === null
       ? { kind: 'point', x: Math.round(point.x), y: Math.round(point.y) }

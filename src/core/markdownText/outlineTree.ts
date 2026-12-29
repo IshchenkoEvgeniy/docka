@@ -56,6 +56,25 @@ function itemNode(line: string, from: number): MutableNode | null {
   };
 }
 
+/** Строки блока кода между ``` или ~~~ (включая сами ограждения): в них `#` и `-` — просто текст. */
+export function codeLines(): (line: string) => boolean {
+  let fence: string | null = null;
+  return (line) => {
+    const mark = /^\s*(```|~~~)/.exec(line)?.[1] ?? null;
+    const inside = fence !== null;
+    if (mark !== null && (fence === null || mark === fence)) fence = inside ? null : mark;
+    return inside || mark !== null;
+  };
+}
+
+/** Продолжение пункта (строка с отступом) — часть пункта: переносится и удаляется вместе с ним. */
+function extendItems(stack: MutableNode[], line: string, from: number): void {
+  if (line.trim() === '') return;
+  const depth = (/^\s*/.exec(line)?.[0] ?? '').replace(/\t/g, '  ').length;
+  while (stack.length > 0 && (stack[stack.length - 1]?.depth ?? 0) >= depth) stack.pop();
+  for (const item of stack) item.end = from + line.length;
+}
+
 /** Пункты списка блока деревом по отступам; строки не-пунктов пропускаются. */
 function itemsOf(
   text: string,
@@ -65,11 +84,13 @@ function itemsOf(
   const stack: MutableNode[] = [];
   let heading: MutableNode | null = null;
   let from = block.from;
+  const isCode = codeLines();
   for (const line of text.slice(block.from, block.to).split('\n')) {
     const lineFrom = from;
     from += line.length + 1;
+    const code = isCode(line);
     const headingMatch: RegExpExecArray | null =
-      heading === null && roots.length === 0 ? HEADING.exec(line) : null;
+      heading === null && roots.length === 0 && !code ? HEADING.exec(line) : null;
     if (headingMatch !== null) {
       const start: number = line.length - (headingMatch[2] ?? '').length;
       heading = {
@@ -84,8 +105,11 @@ function itemsOf(
       };
       continue;
     }
-    const node = itemNode(line, lineFrom);
-    if (node === null) continue;
+    const node = code ? null : itemNode(line, lineFrom);
+    if (node === null) {
+      extendItems(stack, line, lineFrom);
+      continue;
+    }
     while (stack.length > 0 && (stack[stack.length - 1]?.depth ?? 0) >= node.depth) stack.pop();
     const parent = stack[stack.length - 1];
     if (parent === undefined) roots.push(node);

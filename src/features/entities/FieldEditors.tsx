@@ -1,4 +1,4 @@
-import { useRef, useState, type ChangeEvent } from 'react';
+import { useRef, type ChangeEvent } from 'react';
 import {
   fieldValue,
   type FieldKind,
@@ -9,7 +9,7 @@ import {
 } from '../../core';
 import { EntityChips, FieldImage, entityName, optionName, useEntities } from '../../elements';
 import { t } from '../../i18n';
-import { Button } from '../../ui';
+import { Button, useDraft } from '../../ui';
 import styles from './Entities.module.css';
 
 export interface FieldEditorProps {
@@ -30,28 +30,35 @@ const INPUT_TYPES: Partial<Record<FieldKind, string>> = {
 export function InputField({ entity, field, label, update }: FieldEditorProps) {
   const stored = fieldValue(field, entity.values);
   const initial = typeof stored === 'string' || typeof stored === 'number' ? String(stored) : '';
-  const [text, setText] = useState(initial);
   const type = INPUT_TYPES[field.kind] ?? 'text';
-  const commit = (): void => {
-    if (text === initial) return;
+  const draft = useDraft(initial, (text) => {
     if (text.trim() === '') update({ [field.id]: null });
     else if (field.kind === 'number' && Number.isFinite(Number(text)))
       update({ [field.id]: Number(text) });
     else if (field.kind !== 'number') update({ [field.id]: text });
-  };
+  });
   return (
     <input
       className={styles.input}
       type={type}
       aria-label={label}
-      value={text}
+      value={draft.text}
       maxLength={2000}
       onChange={(event) => {
-        setText(event.target.value);
+        draft.change(event.target.value);
       }}
-      onBlur={commit}
+      onBlur={(event) => {
+        // «-» или «1e» поле числа отдаёт пустой строкой: прежнее значение не стирается.
+        if (event.target.validity.badInput) draft.discard();
+        else draft.commit();
+      }}
       onKeyDown={(event) => {
-        if (event.key === 'Enter') event.currentTarget.blur();
+        if (event.key === 'Escape' && draft.changed) {
+          // Escape отменяет только правку поля, а не закрывает всё окно.
+          event.preventDefault();
+          event.stopPropagation();
+          draft.discard();
+        } else if (event.key === 'Enter') event.currentTarget.blur();
       }}
     />
   );
@@ -129,20 +136,21 @@ export function RelationField({ entity, field, label, update }: FieldEditorProps
     <div className={styles.relation}>
       {multiple && chosen.length > 0 && (
         <div className={styles.chosen}>
-          <EntityChips ids={chosen} />
           {chosen.map((id) => (
-            <Button
-              key={id}
-              variant="ghost"
-              aria-label={t('entities.panel.unlink', {
-                name: entityName(entities.get(id)?.name ?? ''),
-              })}
-              onClick={() => {
-                update({ [field.id]: { [id]: false } });
-              }}
-            >
-              {t('entities.panel.unlinkIcon')}
-            </Button>
+            <span key={id} className={styles.inline}>
+              <EntityChips ids={[id]} />
+              <Button
+                variant="ghost"
+                aria-label={t('entities.panel.unlink', {
+                  name: entityName(entities.get(id)?.name ?? ''),
+                })}
+                onClick={() => {
+                  update({ [field.id]: { [id]: false } });
+                }}
+              >
+                {t('entities.panel.unlinkIcon')}
+              </Button>
+            </span>
           ))}
         </div>
       )}

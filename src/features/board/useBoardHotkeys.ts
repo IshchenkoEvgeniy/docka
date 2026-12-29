@@ -8,7 +8,6 @@ import {
   createElementAt,
   deleteSelection,
   editSelection,
-  duplicateSelection,
   nudgeSelection,
   openLibrary,
   reorderSelection,
@@ -24,6 +23,7 @@ import {
   selectMindMapNeighbor,
   selectedMindMapNode,
 } from './mindMapActions';
+import { duplicateSelection } from './copySelection';
 import type { BoardModel } from './model';
 import { fitAll, worldPoint, zoomBy, zoomTo } from './view';
 import { stopDrawing, toggleDrawMode } from './drawingTool';

@@ -1,13 +1,15 @@
 import {
   EMPTY_SELECTION,
+  containsPoint,
   pressSelection,
   releaseSelection,
   selectionInRect,
   type DeferredSelection,
   type GestureHandlers,
+  type Point,
 } from '../../canvas';
 import { definitionFor, encloses } from '../../elements';
-import { activateElement, stopEditing } from './boardActions';
+import { activateElement, createNote, stopEditing } from './boardActions';
 import type { GestureContext, GestureView, HandlersPart } from './gestureContext';
 import type { BoardModel } from './model';
 import { connectionHandlers } from './connecting';
@@ -17,12 +19,22 @@ import { resizeHandlers } from './resizing';
 
 export type { GestureView } from './gestureContext';
 
+/** В обзоре карточки нарисованы картинкой: под щелчком может быть карточка, а не пустое место. */
+function isDrawnInOverview(model: BoardModel, view: GestureView, point: Point): boolean {
+  return [...model.elements.getSnapshot().values()].some(
+    (element) =>
+      element.parentId === null &&
+      containsPoint(element, point) &&
+      view.measure(element.id) === null,
+  );
+}
+
 function selectionHandlers({
   model,
   view,
   selection,
 }: GestureContext): HandlersPart<
-  'pressElement' | 'releaseElement' | 'clickBackground' | 'openMenu'
+  'pressElement' | 'releaseElement' | 'clickBackground' | 'doubleClickBackground' | 'openMenu'
 > {
   const { interaction } = model;
   let deferred: DeferredSelection = 'none';
@@ -45,6 +57,9 @@ function selectionHandlers({
     clickBackground: () => {
       stopEditing(model);
       interaction.setState({ selection: EMPTY_SELECTION, connectionSelection: EMPTY_SELECTION });
+    },
+    doubleClickBackground: (point) => {
+      if (!isDrawnInOverview(model, view, point)) createNote(model, point);
     },
     openMenu: (target, screen) => {
       stopEditing(model);

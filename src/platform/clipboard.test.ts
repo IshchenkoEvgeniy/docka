@@ -60,12 +60,20 @@ describe('системный буфер', () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
-  it('браузер: читает картинку, даже когда на клипе есть также текст', async () => {
+  it('браузер: из Excel берёт текст, а не снимок таблицы', async () => {
+    const getType = (type: string) => Promise.resolve(new Blob(['а\tб'], { type }));
+    vi.stubGlobal('navigator', {
+      clipboard: { read: () => Promise.resolve([{ types: ['text/plain', 'image/png'], getType }]) },
+    });
+    expect(await readBrowserClipboard()).toEqual({ text: 'а\tб', files: [] });
+  });
+
+  it('браузер: читает картинку, рядом с которой только её HTML', async () => {
     const getType = vi.fn(() =>
       Promise.resolve(new Blob([new Uint8Array([1, 2])], { type: 'image/png' })),
     );
     vi.stubGlobal('navigator', {
-      clipboard: { read: () => Promise.resolve([{ types: ['text/plain', 'image/png'], getType }]) },
+      clipboard: { read: () => Promise.resolve([{ types: ['text/html', 'image/png'], getType }]) },
     });
     const result = await readBrowserClipboard();
     expect(result.files[0]?.bytes).toEqual(new Uint8Array([1, 2]));

@@ -25,6 +25,17 @@ function patchTag(doc: Y.Doc, tag: Tag, changes: Record<string, unknown>) {
   return prepareRecordPatch(tagsOf(doc), tag.id, TagSchema, changes, 'Тег не найден');
 }
 
+/** Два тега с одним именем не различить в списке, а снять второй нельзя. */
+function nameTaken(tags: readonly Tag[], tag: Tag, name: string): boolean {
+  const lower = name.toLocaleLowerCase();
+  return tags.some(
+    (other) =>
+      other.id !== tag.id &&
+      (other.mergedInto ?? null) === null &&
+      other.name.toLocaleLowerCase() === lower,
+  );
+}
+
 /** Новое имя тега и его вложенных: «баг» → «ошибка» даёт «баг/x» → «ошибка/x». */
 export function updateTag(doc: Y.Doc, command: Command<'updateTag'>): Result<CommandResult> {
   const tags = readTags(doc).items;
@@ -33,6 +44,8 @@ export function updateTag(doc: Y.Doc, command: Command<'updateTag'>): Result<Com
   const name =
     command.changes.name === undefined ? undefined : normalizeTagName(command.changes.name);
   if (name === '') return err('У тега должно быть название');
+  if (name !== undefined && nameTaken(tags, tag, name))
+    return err('Тег с таким названием уже есть — объедините теги');
   const writes: (() => void)[] = [];
   const own = patchTag(doc, tag, { ...command.changes, ...(name === undefined ? {} : { name }) });
   if (!own.ok) return own;

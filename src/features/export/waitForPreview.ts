@@ -13,7 +13,7 @@ export function waitForPreviews(node: HTMLElement): Promise<void> {
     const observer = new MutationObserver(check);
     const timer = setTimeout(() => {
       observer.disconnect();
-      reject(new Error(t('export.failed')));
+      reject(new Error(t('export.filesTimeout')));
     }, 30_000);
     observer.observe(node, { childList: true, subtree: true, attributes: true });
     check();

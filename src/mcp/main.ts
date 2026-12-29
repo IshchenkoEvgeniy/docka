@@ -1,5 +1,5 @@
-import { readFile } from 'node:fs/promises';
-import { hostname } from 'node:os';
+import { access, readFile } from 'node:fs/promises';
+import { homedir, hostname } from 'node:os';
 import { join } from 'node:path';
 import { StdioServerTransport } from '@modelcontextprotocol/server/stdio';
 import { createRandomIdGenerator, systemClock } from '../core';
@@ -31,6 +31,14 @@ async function main(): Promise<void> {
   const config = await resolveConfig({
     argv: process.argv.slice(2),
     appData: process.env.APPDATA,
+    documents: [homedir(), process.env.OneDrive]
+      .filter((folder) => folder !== undefined)
+      .flatMap((folder) => [join(folder, 'Documents'), join(folder, 'Документы')]),
+    exists: (path) =>
+      access(path).then(
+        () => true,
+        () => false,
+      ),
     hostname: hostname(),
     join,
     readText,

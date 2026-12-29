@@ -1,21 +1,27 @@
 import type * as Y from 'yjs';
+import { boardsOutsideTrash } from '../../core';
 import { readBoards } from '../../data';
 import type { BoardDirectory } from '../../elements';
 
+function readBoardInfo(projectDoc: Y.Doc) {
+  const all = readBoards(projectDoc).items;
+  const live = new Set(boardsOutsideTrash(all).map((board) => board.id));
+  return new Map(
+    all.map((board) => [
+      board.id as string,
+      {
+        title: board.title,
+        deleted: !live.has(board.id),
+        status: board.status,
+        foundation: board.foundation,
+      },
+    ]),
+  );
+}
+
 /** Названия и статусы досок проекта для карточек досок; обновляется при правках документа проекта. */
 export function createBoardDirectory(projectDoc: Y.Doc): BoardDirectory & { destroy: () => void } {
-  const read = () =>
-    new Map(
-      readBoards(projectDoc).items.map((board) => [
-        board.id as string,
-        {
-          title: board.title,
-          deleted: board.deletedAt !== null,
-          status: board.status,
-          foundation: board.foundation,
-        },
-      ]),
-    );
+  const read = () => readBoardInfo(projectDoc);
   let boards = read();
   const listeners = new Set<() => void>();
   let listening = false;

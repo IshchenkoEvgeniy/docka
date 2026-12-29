@@ -92,4 +92,19 @@ describe('блок свойств', () => {
     expect(text).toContain('код: "42"');
     expect(parseProperties(text)[0]?.value).toEqual({ kind: 'text', value: '42' });
   });
+
+  it('кавычки, запятая и обратная черта в значениях читаются как написаны', () => {
+    const text = '---\nимя: "Он сказал \\"да\\""\nтеги: ["акт 1, сцена 2", финал]\n---\n';
+    const values = parseProperties(text).map((item) => item.value);
+    expect(JSON.stringify(values)).toContain('Он сказал \\"да\\"');
+    expect(JSON.stringify(values)).toContain('"акт 1, сцена 2"');
+  });
+
+  it('апостроф внутри слова — не кавычка', () => {
+    const text = "---\ntags: [don't, can't, 'a, b']\n---\n";
+    expect(parseProperties(text)[0]?.value).toEqual({
+      kind: 'list',
+      value: ["don't", "can't", 'a, b'],
+    });
+  });
 });

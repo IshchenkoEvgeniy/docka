@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { BOARD_BACKGROUNDS } from './board';
 import { ColorNameSchema } from './color';
-import { LINE_STYLES } from './connection';
+import { ANCHOR_SIDES, LINE_STYLES, MARKERS } from './connection';
 import { FIELD_KINDS } from './entity';
 import { BUILTIN_TYPE_KEYS } from './entityBuiltinKeys';
 import { ElementTypeSchema } from './element';
@@ -42,6 +42,11 @@ export const TemplateConnectionSchema = z.object({
   to: z.number().int().nonnegative(),
   label: z.string().max(500).optional(),
   lineStyle: z.enum(LINE_STYLES).optional(),
+  color: ColorNameSchema.optional(),
+  startMarker: z.enum(MARKERS).optional(),
+  endMarker: z.enum(MARKERS).optional(),
+  fromSide: z.enum(ANCHOR_SIDES).optional(),
+  toSide: z.enum(ANCHOR_SIDES).optional(),
 });
 
 export interface TemplateBoard {

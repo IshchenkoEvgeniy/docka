@@ -1,6 +1,5 @@
 import {
   EMPTY_SELECTION,
-  GRID_SIZE,
   align,
   distribute,
   type AlignMode,
@@ -17,25 +16,18 @@ import {
   type ConnectionStyle,
   type ElementId,
 } from '../../core';
-import {
-  compareInColumn,
-  definitionFor,
-  draftFromPastedText,
-  type ElementDraft,
-  withRegionContents,
-} from '../../elements';
+import { definitionFor, draftFromPastedText, type ElementDraft } from '../../elements';
+import type { UndoStep } from '../../data';
 import { enrichElement } from './enrich';
 import { t } from '../../i18n';
-import {
-  copyContent,
-  placePayload,
-  type ClipboardContent,
-  type ClipboardPayload,
-} from './clipboard';
-import { askMindMapDelete, withMindMapBranches } from './mindMapActions';
+import { placePayload, type ClipboardPayload } from './clipboard';
+import { restoreAssets } from './clipboardAssets';
+import { deleteSelectedLines } from './lines';
+import { askMindMapDelete } from './mindMapActions';
 import type { BoardModel } from './model';
 import { placeElements } from './references';
 import { runMoves } from './runMoves';
+import { selectElements } from './selecting';
 
 /**
  * Действия над доской. Одно действие = одна команда = один шаг отмены.
@@ -57,16 +49,13 @@ const ids = (elements: readonly BoardElement[]): ElementId[] =>
 const unlocked = (elements: readonly BoardElement[]) =>
   elements.filter((element) => !element.locked);
 
-function select(model: BoardModel, selection: Iterable<string>): void {
-  model.interaction.setState({ selection: new Set(selection) });
-}
-
 /** Правка текста элемента. */
 export function startEditing(model: BoardModel, elementId: string): void {
   const element = model.elements.getSnapshot().get(elementId);
   if (element === undefined || element.locked || definitionFor(element.type).activate !== 'edit')
     return;
-  model.interaction.setState({ selection: new Set([elementId]), editingId: elementId });
+  selectElements(model, [elementId]);
+  model.interaction.setState({ editingId: elementId });
 }
 
 /**
@@ -106,7 +95,12 @@ export function editSelection(model: BoardModel): void {
 }
 
 export function selectAll(model: BoardModel): void {
-  select(model, model.elements.getSnapshot().keys());
+  const snapshot = model.elements.getSnapshot();
+  // Карточки колонок идут вместе со своей колонкой: отдельно их координаты — не место на доске.
+  const top = [...snapshot.values()].filter(
+    (element) => element.parentId === null || !snapshot.has(element.parentId),
+  );
+  selectElements(model, ids(top));
 }
 
 export function clearSelection(model: BoardModel): void {
@@ -124,17 +118,12 @@ export function updateConnection(
 }
 
 export function deleteSelection(model: BoardModel): void {
-  const { connectionSelection } = model.interaction.getState();
-  if (connectionSelection.size > 0) {
-    model.run({
-      kind: 'deleteConnections',
-      connectionIds: [...connectionSelection] as ConnectionId[], // id из снимка стрелок
-    });
-    model.interaction.setState({ connectionSelection: EMPTY_SELECTION });
-  }
-  const selected = selectedElements(model);
-  if (selected.length === 0 || askMindMapDelete(model, selected)) return;
-  model.run({ kind: 'deleteElements', elementIds: ids(selected) });
+  model.undo.batch(() => {
+    deleteSelectedLines(model);
+    const selected = selectedElements(model);
+    if (selected.length === 0 || askMindMapDelete(model, selected)) return;
+    model.run({ kind: 'deleteElements', elementIds: ids(selected) });
+  });
 }
 
 export function reorderSelection(model: BoardModel, to: 'front' | 'back'): void {
@@ -150,8 +139,11 @@ export function toggleLockSelection(model: BoardModel): void {
   model.run({ kind: 'updateElements', elementIds: ids(selected), changes: { locked } });
 }
 
+/** Только элементы на самой доске: у карточек колонок вместо координат — порядок. */
 const placed = (elements: readonly BoardElement[]) =>
-  elements.map((element) => ({ id: element.id, rect: element }));
+  elements
+    .filter((element) => element.parentId === null)
+    .map((element) => ({ id: element.id, rect: element }));
 
 export function alignSelection(model: BoardModel, mode: AlignMode): void {
   runMoves(model, align(placed(unlocked(selectedElements(model))), mode));
@@ -161,40 +153,31 @@ export function distributeSelection(model: BoardModel, axis: DistributeAxis): vo
   runMoves(model, distribute(placed(unlocked(selectedElements(model))), axis));
 }
 
+/** Нажатия стрелки подряд — один шаг отмены. */
+const NUDGE_MERGE_MS = 1000;
+const lastNudge = new WeakMap<
+  BoardModel,
+  { readonly at: number; readonly selection: ReadonlySet<string>; readonly step: UndoStep }
+>();
+
 /** Сдвиг стрелками: на 1, с Shift — на шаг сетки. */
 export function nudgeSelection(model: BoardModel, dx: number, dy: number): void {
-  runMoves(
-    model,
-    unlocked(selectedElements(model)).map((element) => ({
-      id: element.id,
-      x: element.x + dx,
-      y: element.y + dy,
-    })),
-  );
-}
-
-/** Выделенное вместе с карточками выделенных колонок (они идут сразу за своей колонкой). */
-function withChildren(model: BoardModel, selected: readonly BoardElement[]): BoardElement[] {
-  const all = [...model.elements.getSnapshot().values()];
-  const ids = new Set(selected.map((element) => element.id));
-  const result: BoardElement[] = [];
-  for (const element of selected) {
-    if (element.parentId !== null && ids.has(element.parentId)) continue;
-    result.push(element);
-    if (definitionFor(element.type).container)
-      result.push(...all.filter((child) => child.parentId === element.id).sort(compareInColumn));
-  }
-  return result;
-}
-
-export function copySelection(model: BoardModel): ClipboardContent | null {
-  const selected = withRegionContents(model.elements.getSnapshot(), selectedElements(model));
-  const maps = model.mindMaps.getSnapshot();
-  return copyContent(
-    withChildren(model, withMindMapBranches(maps, selected)),
-    model.richTextOf,
-    maps.forest,
-  );
+  const { selection } = model.interaction.getState();
+  const previous = lastNudge.get(model);
+  const at = Date.now();
+  const continues =
+    previous?.selection === selection && at - previous.at < NUDGE_MERGE_MS ? previous.step : null;
+  const step = model.undo.batch(() => {
+    runMoves(
+      model,
+      placed(unlocked(selectedElements(model))).map(({ id, rect }) => ({
+        id,
+        x: rect.x + dx,
+        y: rect.y + dy,
+      })),
+    );
+  }, continues);
+  lastNudge.set(model, { at, selection, step });
 }
 
 /** ask — спросить «ссылка или копия», если вставляются представления сущностей. */
@@ -204,29 +187,8 @@ export function pastePayload(
   center: Point,
   ask = true,
 ): void {
+  void restoreAssets(model, payload);
   placeElements(model, placePayload(payload, center), ask);
-}
-
-/** Копия выделенного со сдвигом на шаг сетки — поверх остальных. */
-export function duplicateSelection(model: BoardModel): void {
-  const content = copySelection(model);
-  if (content === null) return;
-  const elements = content.payload.elements.map((element) => ({
-    type: element.type,
-    placement: {
-      x: element.x + GRID_SIZE,
-      y: element.y + GRID_SIZE,
-      width: element.width,
-      height: element.height,
-    },
-    color: element.color,
-    tagIds: element.tagIds,
-    data: element.data,
-    ...(element.richText === undefined ? {} : { richText: element.richText }),
-    ...(element.parentIndex === undefined ? {} : { parentIndex: element.parentIndex }),
-    ...(element.mindMap === undefined ? {} : { mindMap: element.mindMap }),
-  }));
-  placeElements(model, elements, true);
 }
 
 /** Место в колонке: карточку бросили на колонку (order — ключ порядка, поле y карточки). */
@@ -275,9 +237,11 @@ export function createElementAt(
   });
   const id = result?.createdId;
   if (id === undefined) return;
+  // С включённым карандашом щелчок в новую карточку рисовал бы поверх неё.
+  model.drawing.setState({ mode: null, stroke: null, eraser: null, lastDrawingId: null });
   model.markForMeasure([id]);
   if (text === '' && definition.editOnCreate) startEditing(model, id);
-  else select(model, [id]);
+  else selectElements(model, [id]);
 }
 
 /** Карточка новой вложенной доски в точке (или в колонке); сразу предлагается название. */
@@ -299,7 +263,7 @@ export function createBoardCard(
     data: { boardId },
   });
   if (result?.createdId === undefined) return;
-  select(model, [result.createdId]);
+  selectElements(model, [result.createdId]);
   model.host.renameBoard(boardId);
 }
 
@@ -332,7 +296,7 @@ export function createDraft(
   });
   if (result?.createdId === undefined) return;
   model.markForMeasure([result.createdId]);
-  select(model, [result.createdId]);
+  selectElements(model, [result.createdId]);
   if (definitionFor(type).enrich !== null) void enrichElement(model, result.createdId);
 }
 

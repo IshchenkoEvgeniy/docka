@@ -11,6 +11,7 @@ import {
   type Size,
 } from '../../canvas';
 import type { BoardModel } from './model';
+import { selectElements } from './selecting';
 
 /** Камера доски: размеры окна, «показать всё», масштаб кнопками. */
 
@@ -59,7 +60,7 @@ export function focusElement(model: BoardModel, controls: CameraControls, elemen
     offsetX: size.width / 2 - (shown.x + shown.width / 2) * zoom,
     offsetY: size.height / 2 - (shown.y + shown.height / 2) * zoom,
   });
-  model.interaction.setState({ selection: new Set([elementId]) });
+  selectElements(model, [elementId]);
 }
 
 /** Не мельче этого: на обзорном масштабе элементы рисуются картинкой (ADR 0001). */
@@ -67,7 +68,11 @@ const FOCUS_MIN_ZOOM = 0.75;
 
 export function fitAll(model: BoardModel, controls: CameraControls): void {
   const size = viewSize(controls);
-  const bounds = boundsOf(model.elements.getSnapshot().values());
+  // У карточек колонок вместо координат — порядок: место на доске занимает сама колонка.
+  const top = [...model.elements.getSnapshot().values()].filter(
+    (element) => element.parentId === null,
+  );
+  const bounds = boundsOf(top);
   if (size === null || bounds === null) return;
   controls.controller.setCamera(fitBounds(bounds, size));
 }

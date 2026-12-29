@@ -3,11 +3,17 @@ import { UNDO_LIMIT, type UndoHistory } from './undo';
 
 /** Общая история: batch склеивает шаги разных документов в один шаг отмены. */
 export interface CombinedUndoHistory extends UndoHistory {
-  readonly batch: (action: () => void) => void;
+  /**
+   * Несколько правок одним шагом. Возвращает метку шага: переданная в следующий batch, она
+   * продолжает тот же шаг, если после него ничего не меняли (удержание стрелки).
+   */
+  readonly batch: (action: () => void, continues?: UndoStep | null) => UndoStep;
 }
 
 /** Шаг общей истории — номера частей, в которых он записан. */
 type Step = number[];
+/** Метка шага для продолжения; содержимое — внутреннее дело истории. */
+export type UndoStep = readonly number[];
 
 /** Убирает из очереди последний шаг части (её отменили напрямую, мимо общей истории). */
 function forget(order: Step[], index: number): void {
@@ -52,15 +58,23 @@ function createStepOrder() {
       if (undoOrder.length > UNDO_LIMIT) undoOrder.shift();
       redoOrder.length = 0;
     },
-    batch: (action: () => void): void => {
+    batch: (action: () => void, continues: UndoStep | null = null): UndoStep => {
+      // Вложенное действие — часть внешнего: шаг записывается один раз, в конце внешнего.
+      if (batch !== null) {
+        action();
+        return batch;
+      }
       const collected: Step = [];
       batch = collected;
       try {
         action();
       } finally {
         batch = null;
-        if (collected.length > 0) undoOrder.push(collected);
+        const last = undoOrder.at(-1);
+        if (last !== undefined && last === continues) last.push(...collected);
+        else if (collected.length > 0) undoOrder.push(collected);
       }
+      return continues !== null && undoOrder.at(-1) === continues ? continues : collected;
     },
   };
 }

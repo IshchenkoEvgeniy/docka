@@ -25,12 +25,13 @@
 
 .grid {
   width: 100%;
+  table-layout: fixed;
   border-collapse: collapse;
 }
 
 .grid th,
 .grid td {
-  min-width: 60px;
+  position: relative;
   padding: 0;
   vertical-align: middle;
   border-right: 1px solid var(--color-border);
@@ -46,9 +47,14 @@
   background: var(--color-overlay);
 }
 
+/* Длинный текст переносится, и строка растёт вместе с ним. */
 .input,
 .numberInput {
+  display: block;
   width: 100%;
+  field-sizing: content;
+  resize: none;
+  overflow-wrap: anywhere;
   min-width: 0;
   padding: var(--space-1) var(--space-2);
   font: inherit;
@@ -76,29 +82,90 @@
   accent-color: var(--color-accent);
 }
 
-.sort {
-  width: 100%;
-  padding: var(--space-1) var(--space-2);
-  font: inherit;
+.header {
+  display: flex;
+  align-items: center;
+}
+
+.name {
+  flex: 1;
   font-weight: 600;
-  color: var(--color-text);
-  text-align: left;
+  text-overflow: ellipsis;
+}
+
+.options {
+  font-size: var(--font-size-sm);
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+
+.sorted {
+  color: var(--color-accent);
+}
+
+.grid .handle {
+  padding: 0;
+  background: var(--color-overlay);
+}
+
+/* Кнопки меню не отвлекают от данных: видны под курсором, с фокусом и всегда — на телефоне. */
+.menuButton {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 23px;
+  height: 24px;
+  padding: 0;
+  color: var(--color-text-muted);
   cursor: pointer;
   background: none;
   border: none;
-}
-
-.columnSettings {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: var(--space-1);
-}
-
-.columnSettings .input {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
+  opacity: 0;
+}
+
+.grid tr:hover .handle .menuButton,
+.grid th:hover .menuButton,
+.menuButton:focus-visible,
+.menuButton[aria-expanded='true'] {
+  opacity: 1;
+}
+
+.menuButton:hover {
+  color: var(--color-text);
+  background: var(--color-overlay);
+}
+
+.grip {
+  position: absolute;
+  top: 0;
+  right: -4px;
+  z-index: 1;
+  width: 8px;
+  height: 100%;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.grip:hover,
+.grip:active {
+  background: var(--color-accent);
+}
+
+@media (pointer: coarse) {
+  .menuButton {
+    position: relative;
+    opacity: 1;
+  }
+
+  .menuButton::before {
+    position: absolute;
+    inset: 50% auto auto 50%;
+    width: var(--touch-target);
+    height: var(--touch-target);
+    content: '';
+    transform: translate(-50%, -50%);
+  }
 }
 
 .sum {
@@ -114,8 +181,7 @@
   padding: var(--space-1) var(--space-2);
 }
 
-.add,
-.remove {
+.add {
   padding: var(--space-1) var(--space-2);
   font: inherit;
   font-size: var(--font-size-sm);
@@ -126,8 +192,7 @@
   border-radius: var(--radius-sm);
 }
 
-.add:hover,
-.remove:hover {
+.add:hover {
   color: var(--color-text);
   background: var(--color-overlay);
 }

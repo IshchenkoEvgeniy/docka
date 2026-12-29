@@ -1,3 +1,4 @@
+import type * as Y from 'yjs';
 import {
   BoardIdSchema,
   DocumentIdSchema,
@@ -20,6 +21,7 @@ import {
   type StoredDocument,
 } from './documentStore';
 import { purgeDocuments } from './documentPurge';
+import { dropCarriageReturns, releaseOrphans } from './documentRepair';
 import { checkMigrationChain, migrateDocument, type DocumentKind } from './migrations';
 import {
   APP_FORMAT,
@@ -104,11 +106,7 @@ export async function createProject(
   });
   if (!meta.ok) return meta;
 
-  await context.fs.writeFileAtomic(
-    PROJECT_FILE,
-    encoder.encode(JSON.stringify(meta.value, null, 2)),
-  );
-  const opened = await openWithMeta(context, meta.value);
+  const opened = await openWithMeta(context, meta.value, true);
   if (!opened.ok) return opened;
   const project = opened.value;
   insertBoard(project.projectDoc.doc, {
@@ -126,6 +124,11 @@ export async function createProject(
     deletedAt: null,
   });
   await project.projectDoc.flush();
+  // Последним: сбой раньше не оставит в списке проект без корневой доски.
+  await context.fs.writeFileAtomic(
+    PROJECT_FILE,
+    encoder.encode(JSON.stringify(meta.value, null, 2)),
+  );
   return ok(project);
 }
 
@@ -141,7 +144,7 @@ export async function openProject(context: ProjectContext): Promise<Result<OpenP
       PROJECT_FILE,
       encoder.encode(JSON.stringify(loaded.value.meta, null, 2)),
     );
-  return openWithMeta(context, loaded.value.meta);
+  return openWithMeta(context, loaded.value.meta, false);
 }
 
 /** Файлы удалённых досок и документов в папке своего устройства (чужие удалит их владелец). */
@@ -149,12 +152,22 @@ async function removeOwnFiles(context: ProjectContext, docIds: readonly string[]
   for (const docId of docIds) {
     await context.fs.removeFile(`data/${context.deviceId}/${docId}.snapshot`);
     await context.fs.removeFile(`data/${context.deviceId}/${docId}.log`);
+    await context.fs.removeFile(`data/${context.deviceId}/${docId}.log-damaged`);
   }
 }
 
+const isEmptyDocument = (doc: Y.Doc): boolean => doc.store.clients.size === 0;
+
 /** Документ проекта с очисткой корзины от досок старше 30 дней. */
-async function openProjectDocument(context: ProjectContext): Promise<Result<StoredDocument>> {
+async function openProjectDocument(
+  context: ProjectContext,
+  created: boolean,
+): Promise<Result<StoredDocument>> {
   const projectDoc = await openDocument(context, PROJECT_DOC_ID);
+  // project.json приехал раньше data/: миграция пустого документа создала бы встроенные типы
+  // заново, и при слиянии они могли бы вытеснить настроенные на другом устройстве.
+  // Данные мигрируют, когда приедут (migrateWhenArrived).
+  if (!created && isEmptyDocument(projectDoc.doc)) return ok(projectDoc);
   const format = formatOf(context);
   if (!migrateDocument(projectDoc.doc, 'project', format.migrations, format.version)) {
     projectDoc.close();
@@ -171,6 +184,26 @@ async function openProjectDocument(context: ProjectContext): Promise<Result<Stor
   return ok(projectDoc);
 }
 
+/**
+ * Проект открыли раньше, чем приехала папка data/: миграция и проверка версии — после первого
+ * чтения, принёсшего корневую доску (своя правка в пустом проекте данными не считается).
+ */
+function migrateWhenArrived(
+  context: ProjectContext,
+  meta: ProjectMeta,
+  doc: Y.Doc,
+  created: boolean,
+): () => void {
+  let waiting = !created && isEmptyDocument(doc);
+  const format = formatOf(context);
+  return () => {
+    if (!waiting || !doc.getMap('boards').has(meta.rootBoardId)) return;
+    if (!migrateDocument(doc, 'project', format.migrations, format.version))
+      throw new Error(NEWER_VERSION);
+    waiting = false;
+  };
+}
+
 interface CacheKind {
   readonly kind: DocumentKind;
   /** id становится именем файла: проверяем ещё раз, даже если он пришёл из типизированного кода. */
@@ -181,35 +214,60 @@ interface CacheKind {
   readonly afterOpen?: (document: StoredDocument) => void;
 }
 
-/** Открытые документы одного вида (доски, тексты документов): по требованию, с кэшем. */
+/**
+ * Открытые документы одного вида (доски, тексты документов): по требованию, с кэшем.
+ * Документ общий для всех, кто его открыл (экран, копия, поиск), поэтому закрывается только
+ * с последним close: иначе фоновое чтение остановило бы запись правок открытой доски.
+ */
 function createDocumentCache<Id extends string>(context: ProjectContext, kind: CacheKind) {
   const opened = new Map<Id, Promise<StoredDocument>>();
+  const users = new Map<Id, number>();
+  const usersOf = (id: Id): number => users.get(id) ?? 0;
+  let closed = false;
+  const forget = (id: Id): void => {
+    opened.delete(id);
+    users.delete(id);
+  };
   return {
     opened,
+    /** После закрытия проекта опоздавшее чтение не должно снова начать запись в журнал. */
+    shut: (): void => {
+      closed = true;
+      opened.clear();
+    },
     open: (id: Id): Promise<StoredDocument> => {
       if (!kind.isValidId(id))
         return Promise.reject(new Error(`Недопустимый id ${kind.noun}: ${id}`));
+      if (closed) return Promise.reject(new Error('Проект уже закрыт'));
+      users.set(id, usersOf(id) + 1);
       const cached = opened.get(id);
       if (cached !== undefined) return cached;
       const format = formatOf(context);
       const opening = openDocument(context, id).then((document) => {
         if (!migrateDocument(document.doc, kind.kind, format.migrations, format.version)) {
           document.close();
-          opened.delete(id);
           throw new Error(kind.newerError);
         }
         kind.afterOpen?.(document);
         return document;
       });
       opened.set(id, opening);
+      // Ошибка чтения не остаётся в кэше: следующая попытка читает файлы заново.
+      opening.catch(() => {
+        forget(id);
+      });
       return opening;
     },
     close: async (id: Id): Promise<void> => {
       const opening = opened.get(id);
       if (opening === undefined) return;
-      opened.delete(id);
+      users.set(id, usersOf(id) - 1);
+      if (usersOf(id) > 0) return;
       const document = await opening;
       await document.flush();
+      // Пока шла запись, документ могли открыть снова (тогда он остаётся) или уже закрыть.
+      if (usersOf(id) > 0 || opened.get(id) !== opening) return;
+      forget(id);
       document.close();
     },
   };
@@ -224,6 +282,7 @@ function createCaches(context: ProjectContext) {
       newerError: 'Доска сохранена более новой версией приложения — обновите приложение',
       afterOpen: (board) => {
         purgeBoardDocument(board.doc, context.clock.now());
+        releaseOrphans(board.doc);
       },
     }),
     texts: createDocumentCache<DocumentId>(context, {
@@ -231,23 +290,34 @@ function createCaches(context: ProjectContext) {
       isValidId: (id) => DocumentIdSchema.safeParse(id).success,
       noun: 'документа',
       newerError: 'Документ сохранён более новой версией приложения — обновите приложение',
+      afterOpen: (text) => {
+        dropCarriageReturns(text.doc);
+      },
     }),
   };
+}
+
+/** Документы, которые удалось прочитать: об ошибке остальных узнаёт тот, кто их открывал. */
+async function readable(opening: Iterable<Promise<StoredDocument>>): Promise<StoredDocument[]> {
+  const settled = await Promise.allSettled(opening);
+  return settled.flatMap((result) => (result.status === 'fulfilled' ? [result.value] : []));
 }
 
 async function openWithMeta(
   context: ProjectContext,
   meta: ProjectMeta,
+  created: boolean,
 ): Promise<Result<OpenProject>> {
   await ensureStignore(context.fs);
-  const opened = await openProjectDocument(context);
+  const opened = await openProjectDocument(context, created);
   if (!opened.ok) return opened;
   const projectDoc = opened.value;
+  const migrateArrived = migrateWhenArrived(context, meta, projectDoc.doc, created);
   const { boards, texts } = createCaches(context);
   const allDocuments = async (): Promise<StoredDocument[]> => [
     projectDoc,
-    ...(await Promise.all(boards.opened.values())),
-    ...(await Promise.all(texts.opened.values())),
+    ...(await readable(boards.opened.values())),
+    ...(await readable(texts.opened.values())),
   ];
 
   return ok({
@@ -263,16 +333,22 @@ async function openWithMeta(
     flushAll: async () => {
       await Promise.all((await allDocuments()).map((document) => document.flush()));
     },
-    refreshAll: async () =>
-      Promise.all((await allDocuments()).map((document) => document.refresh())),
+    refreshAll: async () => {
+      const documents = await allDocuments();
+      const reports = await Promise.all(documents.map((document) => document.refresh()));
+      migrateArrived();
+      return reports;
+    },
     close: async () => {
       const documents = await allDocuments();
-      await Promise.all(documents.map((document) => document.flush()));
+      boards.shut();
+      texts.shut();
+      const saved = await Promise.allSettled(documents.map((document) => document.flush()));
       documents.forEach((document) => {
         document.close();
       });
-      boards.opened.clear();
-      texts.opened.clear();
+      const failure = saved.find((result) => result.status === 'rejected');
+      if (failure !== undefined) throw failure.reason;
     },
   });
 }

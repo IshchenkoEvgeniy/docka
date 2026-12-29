@@ -11,7 +11,10 @@ import {
   type Result,
   type Timestamp,
 } from '../core';
+import { readDocuments } from './projectDocument';
 import { decodeFrames, encodeFrame } from './logFormat';
+import { withBoard, withText } from './documentAccess';
+import type { StoredDocument } from './documentStore';
 import type { OpenProject } from './project';
 import { PROJECT_FILE } from './projectMeta';
 import { PROJECT_DOC_ID, readBoards } from './projectDocument';
@@ -25,6 +28,8 @@ import { PROJECT_DOC_ID, readBoards } from './projectDocument';
 
 export const BACKUP_KEEP = 14;
 const EXTENSION = '.doskabackup';
+/** Копия, в которую вошло не всё; заменяется полной, как только та получится. */
+const PARTIAL_EXTENSION = '.partial-doskabackup';
 
 const BackupHeaderSchema = z.object({
   kind: z.literal('doska-backup'),
@@ -42,26 +47,37 @@ export function backupFileName(now: Timestamp): string {
   return `${new Date(now).toISOString().slice(0, 10)}${EXTENSION}`;
 }
 
-/** Состояние всех досок (включая лежащие в корзине); закрытые доски открываются и закрываются. */
-async function collectDocuments(project: OpenProject): Promise<[string, Uint8Array][]> {
+const partialName = (now: Timestamp): string =>
+  backupFileName(now).replace(EXTENSION, PARTIAL_EXTENSION);
+
+/** Состояние всех досок и текстов (включая корзину). Нечитаемое не срывает копию остального. */
+async function collectDocuments(project: OpenProject) {
+  const failed: string[] = [];
+  const add = async (id: string, state: Promise<Uint8Array>): Promise<void> => {
+    try {
+      documents.push([id, await state]);
+    } catch (error: unknown) {
+      console.error('Не вошло в резервную копию', id, error);
+      failed.push(id);
+    }
+  };
+  const stateOf = ({ doc }: StoredDocument) => Y.encodeStateAsUpdate(doc);
   const documents: [string, Uint8Array][] = [
     [PROJECT_DOC_ID, Y.encodeStateAsUpdate(project.projectDoc.doc)],
   ];
-  for (const board of readBoards(project.projectDoc.doc).items) {
-    const wasOpen = project.openBoardIds().includes(board.id);
-    const stored = await project.openBoard(board.id);
-    documents.push([board.id, Y.encodeStateAsUpdate(stored.doc)]);
-    if (!wasOpen) await project.closeBoard(board.id);
-  }
-  return documents;
+  for (const { id } of readBoards(project.projectDoc.doc).items)
+    await add(id, withBoard(project, id, stateOf));
+  for (const { id } of readDocuments(project.projectDoc.doc).items)
+    await add(id, withText(project, id, stateOf));
+  return { documents, failed };
 }
 
 export async function writeBackup(
   project: OpenProject,
   backupFs: FileSystem,
   now: Timestamp,
-): Promise<string> {
-  const documents = await collectDocuments(project);
+): Promise<{ readonly path: string; readonly failed: readonly string[] }> {
+  const { documents, failed } = await collectDocuments(project);
   const header = {
     kind: 'doska-backup',
     version: 1,
@@ -78,9 +94,11 @@ export async function writeBackup(
     data.set(frame, offset);
     offset += frame.length;
   }
-  const path = `${project.meta.id}/${backupFileName(now)}`;
+  // Неполная копия лежит отдельно: полная за этот день всё равно нужна.
+  const name = failed.length === 0 ? backupFileName(now) : partialName(now);
+  const path = `${project.meta.id}/${name}`;
   await backupFs.writeFileAtomic(path, data);
-  return path;
+  return { path, failed };
 }
 
 /** Оставляет только последние keep копий проекта; возвращает удалённые пути. */
@@ -107,7 +125,11 @@ export async function ensureDailyBackup(
 ): Promise<boolean> {
   const existing = await backupFs.listDir(project.meta.id);
   if (existing.includes(backupFileName(now))) return false;
-  await writeBackup(project, backupFs, now);
+  const { failed } = await writeBackup(project, backupFs, now);
+  // Неполная копия не вытесняет полные, а пользователь узнаёт о пропуске.
+  if (failed.length > 0) throw new Error(`Не вошло в резервную копию: ${failed.join(', ')}`);
+  for (const name of existing.filter((item) => item.endsWith(PARTIAL_EXTENSION)))
+    await backupFs.removeFile(`${project.meta.id}/${name}`);
   await pruneBackups(backupFs, project.meta.id);
   return true;
 }

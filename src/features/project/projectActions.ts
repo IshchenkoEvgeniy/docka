@@ -50,12 +50,13 @@ export function createProjectActions(
       const bounds = boundsOf(live);
       const x = bounds === null ? 0 : bounds.x + bounds.width + GAP;
       const y = bounds === null ? 0 : bounds.y;
-      executeBoardCommand(
+      const result = executeBoardCommand(
         parent.doc,
         parentId,
         { kind: 'createElement', type: 'board', placement: { x, y, ...CARD }, data: { boardId } },
         environment,
       );
+      if (!result.ok) throw new Error(result.error);
     },
   };
 }

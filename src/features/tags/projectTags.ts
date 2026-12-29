@@ -1,5 +1,6 @@
 import type * as Y from 'yjs';
 import {
+  normalizeTagName,
   type ColorName,
   type CommandEnvironment,
   type CommandResult,
@@ -45,7 +46,7 @@ export function createProjectTags(projectDoc: Y.Doc, environment: CommandEnviron
     },
     run,
     ensure: (name, color = 'default') => {
-      const lower = name.trim().toLocaleLowerCase();
+      const lower = normalizeTagName(name).toLocaleLowerCase();
       const existing = [...snapshot.values()].find(
         (tag) => tag.name.toLocaleLowerCase() === lower && (tag.mergedInto ?? null) === null,
       );

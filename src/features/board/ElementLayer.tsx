@@ -12,7 +12,8 @@ import {
 } from '../../canvas';
 import { tagIdsOf, type BoardElement, type ZoomedOutView } from '../../core';
 import { compareElementLayers, definitionFor } from '../../elements';
-import { cardColorToken } from '../../ui';
+import { t } from '../../i18n';
+import { ErrorBoundary, cardColorToken } from '../../ui';
 import { TagChips } from '../tags';
 import type { BoardModel } from './model';
 import styles from './Board.module.css';
@@ -72,7 +73,12 @@ const BoardItem = memo(function BoardItem({
       store={store}
       passthrough={region}
     >
-      <Render element={element} editing={editing} />
+      <ErrorBoundary
+        resetKey={element}
+        fallback={() => <div className={styles.broken}>{t('board.elementFailed')}</div>}
+      >
+        <Render element={element} editing={editing} />
+      </ErrorBoundary>
       <ElementTags element={element} />
     </ElementFrame>
   );

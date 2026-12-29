@@ -8,7 +8,7 @@ import {
   type MarkdownDocument,
   type Tag,
 } from '../../core';
-import { documentTextOf, type OpenProject } from '../../data';
+import { documentTextOf, withBoard, withText, type OpenProject } from '../../data';
 import { documentDocs, liveDocuments } from './documentDocs';
 import { boardDocs, elementDocs, entityDocs, liveBoardIds, type SearchDoc } from './searchDocs';
 
@@ -31,7 +31,7 @@ export const NO_FILTERS: SearchFilters = {
   openTasks: false,
 };
 
-const MAX_RESULTS = 60;
+export const MAX_RESULTS = 60;
 
 function hasFilters(filters: SearchFilters): boolean {
   return Object.values(filters).some((value) => value !== null && value !== false);
@@ -123,19 +123,18 @@ async function refreshDocument(
   indexed: Indexed,
   document: MarkdownDocument,
 ): Promise<void> {
-  const wasOpen = project.openTextIds().includes(document.id);
-  const stored = await project.openText(document.id);
-  const version = `${versionOf(stored.doc)}|${String(document.updatedAt)}`;
-  if (indexed.versions.get(document.id) !== version) {
-    const docs = documentDocs(
-      project.projectDoc.doc,
-      document,
-      documentTextOf(stored.doc).toJSON(),
-    );
-    indexed.ids.set(document.id, index.replace(indexed.ids.get(document.id) ?? [], docs));
-    indexed.versions.set(document.id, version);
-  }
-  if (!wasOpen) await project.closeText(document.id);
+  await withText(project, document.id, (stored) => {
+    const version = `${versionOf(stored.doc)}|${String(document.updatedAt)}`;
+    if (indexed.versions.get(document.id) !== version) {
+      const docs = documentDocs(
+        project.projectDoc.doc,
+        document,
+        documentTextOf(stored.doc).toJSON(),
+      );
+      indexed.ids.set(document.id, index.replace(indexed.ids.get(document.id) ?? [], docs));
+      indexed.versions.set(document.id, version);
+    }
+  });
 }
 
 /**
@@ -148,19 +147,17 @@ export function createSearchIndex(project: OpenProject): SearchIndex {
   const versions = new Map<string, string>();
   const documents: Indexed = { ids: new Map(), versions: new Map() };
   let projectIds: string[] = [];
-  const refreshBoard = async (boardId: BoardId): Promise<void> => {
-    const wasOpen = project.openBoardIds().includes(boardId);
-    const board = await project.openBoard(boardId);
-    const version = versionOf(board.doc);
-    if (versions.get(boardId) !== version) {
-      boardIds.set(
-        boardId,
-        index.replace(boardIds.get(boardId) ?? [], elementDocs(board.doc, boardId)),
-      );
-      versions.set(boardId, version);
-    }
-    if (!wasOpen) await project.closeBoard(boardId);
-  };
+  const refreshBoard = (boardId: BoardId): Promise<void> =>
+    withBoard(project, boardId, (board) => {
+      const version = versionOf(board.doc);
+      if (versions.get(boardId) !== version) {
+        boardIds.set(
+          boardId,
+          index.replace(boardIds.get(boardId) ?? [], elementDocs(board.doc, boardId)),
+        );
+        versions.set(boardId, version);
+      }
+    });
   return {
     refresh: async () => {
       const doc = project.projectDoc.doc;

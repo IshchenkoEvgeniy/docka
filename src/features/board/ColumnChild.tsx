@@ -17,7 +17,7 @@ export function createChildView(model: BoardModel) {
     const drag = useInteraction(store, (state) =>
       state.drag?.ids.has(element.id) === true ? state.drag : null,
     );
-    const { Render } = definitionFor(element.type);
+    const { Render, resize } = definitionFor(element.type);
     const attributes = { [ELEMENT_ID_ATTRIBUTE]: element.id };
     return (
       <div
@@ -28,11 +28,13 @@ export function createChildView(model: BoardModel) {
           drag !== null && styles.childDragging,
           dimmed && !selected && styles.childDimmed,
         )}
-        style={
-          drag === null
-            ? undefined
-            : { transform: `translate(${String(drag.dx)}px, ${String(drag.dy)}px)` }
-        }
+        style={{
+          // Превью доски и фигура заполняют заданную высоту: без неё они сжались бы до подписи.
+          ...(resize === 'both' ? { height: element.height } : {}),
+          ...(drag === null
+            ? {}
+            : { transform: `translate(${String(drag.dx)}px, ${String(drag.dy)}px)` }),
+        }}
       >
         <Render element={element} editing={editing} />
         <ElementTags element={element} inline />

@@ -3,7 +3,7 @@ import type { EntityId } from '../../core';
 import { typeName, useEntities, useEntityTypes, useTags } from '../../elements';
 import { tagRows } from '../tags';
 import { t } from '../../i18n';
-import { Button, Segmented } from '../../ui';
+import { OWN_KEYS, Button, Segmented } from '../../ui';
 import { filterAndSort, type LibrarySort } from './librarySort';
 import { LibraryTable, LibraryTiles, type LibraryActions } from './LibraryViews';
 import styles from './Entities.module.css';
@@ -50,7 +50,7 @@ export function Library({ onClose, onOpenTypes, onCreate, actions }: LibraryProp
   const sortedTypes = [...types.values()].sort((a, b) => typeName(a).localeCompare(typeName(b)));
   const createType = type ?? sortedTypes[0];
   return (
-    <aside className={styles.library} aria-label={t('entities.library.title')}>
+    <aside {...OWN_KEYS} className={styles.library} aria-label={t('entities.library.title')}>
       <header className={styles.panelHeader}>
         <span className={styles.panelTitle}>{t('entities.library.title')}</span>
         <Button variant="ghost" onClick={onOpenTypes}>

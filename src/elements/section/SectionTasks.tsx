@@ -44,7 +44,7 @@ export function SectionTasks({
       <ul className={styles.taskList}>
         {tasks.map((item, index) => (
           <TaskRow
-            key={`${item.id}:${item.text}`}
+            key={item.id}
             elementId={elementId}
             field="tasks"
             item={item}

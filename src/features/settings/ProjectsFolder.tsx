@@ -13,10 +13,13 @@ export function ProjectsFolder() {
   const { services } = workspace;
   const custom = useWorkspaceState((state) => state.settings.projectsFolder);
   const [access, setAccess] = useState(() => services.storage?.hasAllFilesAccess() ?? true);
+  const [failed, setFailed] = useState(false);
   const change = (folder: string | null): void => {
-    workspace.updateSettings({ projectsFolder: folder });
-    // Настройки пишутся в фоне — даём им записаться до перезапуска.
-    setTimeout(services.restart, 300);
+    // Перезапуск — только когда выбор записан: иначе открылась бы прежняя папка.
+    void workspace.changeProjectsFolder(folder).then((saved) => {
+      if (saved) services.restart();
+      else setFailed(true);
+    });
   };
   const storage = services.storage;
   return (
@@ -26,6 +29,11 @@ export function ProjectsFolder() {
       {services.projectsFolderError !== null && (
         <p className={styles.error}>
           {t('settings.folder.failed', { error: services.projectsFolderError })}
+        </p>
+      )}
+      {failed && (
+        <p className={styles.error} role="alert">
+          {t('settings.folder.notSaved')}
         </p>
       )}
       <p className={styles.hint}>{t('settings.folder.hint')}</p>

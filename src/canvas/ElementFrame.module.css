@@ -46,16 +46,35 @@
   opacity: 0.92;
 }
 
+/*
+ * Внутрь карточки зона захвата заходит только на --handle-inset, остальное — снаружи: иначе она
+ * закрывала бы галочки и кнопки у края. --out-x и --out-y — в какую сторону от угла или края.
+ */
 .handle {
+  --handle-size: var(--space-4);
+  --handle-inset: var(--space-2);
+  --handle-shift: calc((var(--handle-size) / 2 - var(--handle-inset)) / var(--canvas-zoom, 1));
+  --out-x: 0;
+  --out-y: 0;
+
   position: absolute;
   z-index: 4;
-  width: calc(var(--touch-target) / var(--canvas-zoom, 1));
-  height: calc(var(--touch-target) / var(--canvas-zoom, 1));
+  width: calc(var(--handle-size) / var(--canvas-zoom, 1));
+  height: calc(var(--handle-size) / var(--canvas-zoom, 1));
   touch-action: none;
-  transform: translate(-50%, -50%);
+  transform: translate(
+    calc(-50% + var(--out-x) * var(--handle-shift)),
+    calc(-50% + var(--out-y) * var(--handle-shift))
+  );
 }
 
-/* Видимая ручка компактная, но область захвата остаётся 44 px при любом масштабе. */
+@media (pointer: coarse) {
+  .handle {
+    --handle-size: var(--touch-target);
+  }
+}
+
+/* Видимый квадрат остаётся на границе карточки при любом размере зоны захвата. */
 .handle::before {
   position: absolute;
   top: 50%;
@@ -65,49 +84,64 @@
   box-sizing: border-box;
   background: var(--color-surface);
   border: calc(2px / var(--canvas-zoom, 1)) solid var(--color-accent);
-  transform: translate(-50%, -50%);
+  transform: translate(
+    calc(-50% - var(--out-x) * var(--handle-shift)),
+    calc(-50% - var(--out-y) * var(--handle-shift))
+  );
   content: '';
 }
 
 .handle[data-resize-handle='nw'] {
+  --out-x: -1;
+  --out-y: -1;
   left: 0;
   top: 0;
   cursor: nwse-resize;
 }
 .handle[data-resize-handle='n'] {
+  --out-y: -1;
   left: 50%;
   top: 0;
   cursor: ns-resize;
 }
 .handle[data-resize-handle='ne'] {
+  --out-x: 1;
+  --out-y: -1;
   left: 100%;
   top: 0;
   cursor: nesw-resize;
 }
 .handle[data-resize-handle='w'] {
+  --out-x: -1;
   left: 0;
   top: 50%;
   cursor: ew-resize;
 }
 .handle[data-resize-handle='sw'] {
+  --out-x: -1;
+  --out-y: 1;
   left: 0;
   top: 100%;
   cursor: nesw-resize;
 }
 
 .handle[data-resize-handle='se'] {
+  --out-x: 1;
+  --out-y: 1;
   left: 100%;
   top: 100%;
   cursor: nwse-resize;
 }
 
 .handle[data-resize-handle='e'] {
+  --out-x: 1;
   top: 50%;
   left: 100%;
   cursor: ew-resize;
 }
 
 .handle[data-resize-handle='s'] {
+  --out-y: 1;
   top: 100%;
   left: 50%;
   cursor: ns-resize;

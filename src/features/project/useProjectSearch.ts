@@ -28,7 +28,11 @@ interface SearchParts {
   readonly open: (boardId: BoardId) => void;
   readonly openEntity: (entityId: string) => void;
   /** Документ и раздел, к которому перейти (ADR 0014). */
-  readonly openDocument: (documentId: string, heading: string | null) => void;
+  readonly openDocument: (
+    documentId: string,
+    heading: string | null,
+    headingIndex?: number,
+  ) => void;
   readonly openLibrary: () => void;
   readonly createBoard: () => void;
 }
@@ -51,7 +55,7 @@ export function useProjectSearch(parts: SearchParts): ProjectSearch {
       return;
     }
     if (doc.kind === 'document') {
-      parts.openDocument(doc.targetId, doc.heading ?? null);
+      parts.openDocument(doc.targetId, doc.heading ?? null, doc.headingIndex);
       return;
     }
     const board = boards.find((item) => item.id === doc.boardId);

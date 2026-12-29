@@ -15,6 +15,8 @@ function setup(options: { movable?: boolean; drawing?: boolean } = {}) {
     pressElement: (id, additive) => calls.push(`press ${id}${additive ? ' +' : ''}`),
     releaseElement: (id, kind) => calls.push(kind === 'click' ? `release ${id}` : `${kind} ${id}`),
     clickBackground: () => calls.push('clickBackground'),
+    doubleClickBackground: ({ x, y }) =>
+      calls.push(`doubleClickBackground ${String(x)},${String(y)}`),
     startMove: () => {
       calls.push('startMove');
       return options.movable ?? true;
@@ -146,6 +148,34 @@ describe('жесты мышью', () => {
     controller.pointerDown(down(BACKGROUND));
     controller.pointerUp(1);
     expect(calls).toEqual(['marquee 10x5', 'endMarquee true', 'clickBackground']);
+  });
+
+  it('два быстрых щелчка по пустому месту — двойной', () => {
+    const { controller, calls } = setup();
+    for (let click = 0; click < 2; click += 1) {
+      controller.pointerDown(down(BACKGROUND, 20, 10));
+      controller.pointerUp(1);
+    }
+    expect(calls).toEqual(['clickBackground', 'clickBackground', 'doubleClickBackground 10,5']);
+  });
+
+  it('правая кнопка между щелчками: второй щелчок — не двойной', () => {
+    const { controller, calls } = setup();
+    controller.pointerDown(down(ELEMENT));
+    controller.pointerUp(1);
+    controller.pointerDown({ ...down(ELEMENT), button: 2 });
+    controller.pointerDown(down(ELEMENT));
+    controller.pointerUp(1);
+    expect(calls).toEqual(['press a', 'release a', 'press a', 'release a']);
+  });
+
+  it('ладонь не прерывает перенос карточки стилусом', () => {
+    const { controller, calls } = setup();
+    controller.pointerDown(down(ELEMENT, 0, 0, 'pen'));
+    controller.pointerMove(1, { x: 40, y: 0 });
+    controller.pointerDown({ ...down(BACKGROUND, 200, 200, 'touch'), id: 2 });
+    controller.pointerUp(1);
+    expect(calls).toEqual(['press a', 'startMove', 'endMove true']);
   });
 
   it('ручка меняет размер сразу, без порога', () => {

@@ -19,14 +19,25 @@ function Favorites() {
       <h2 className={styles.sectionTitle}>{t('home.favorites')}</h2>
       <div className={styles.chips}>
         {favorites.map((favorite) => (
-          <Button
-            key={`${favorite.projectFolder}/${favorite.boardId}`}
-            onClick={() => {
-              workspace.openProject(favorite.projectFolder, favorite.boardId);
-            }}
-          >
-            {t('home.favoriteChip', { title: favorite.title })}
-          </Button>
+          <span key={`${favorite.projectFolder}/${favorite.boardId}`} className={styles.favorite}>
+            <Button
+              onClick={() => {
+                workspace.openProject(favorite.projectFolder, favorite.boardId);
+              }}
+            >
+              {t('home.favoriteChip', { title: favorite.title })}
+            </Button>
+            <Button
+              variant="ghost"
+              aria-label={t('home.unfavorite', { title: favorite.title })}
+              title={t('home.unfavorite', { title: favorite.title })}
+              onClick={() => {
+                workspace.toggleFavorite(favorite);
+              }}
+            >
+              {t('tags.deleteIcon')}
+            </Button>
+          </span>
         ))}
       </div>
     </section>

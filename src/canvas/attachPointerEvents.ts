@@ -59,6 +59,23 @@ function isEditable(target: EventTarget | null): boolean {
   );
 }
 
+/**
+ * Нажатие на холст гасит событие, и браузер сам не уводит фокус из поля (ячейка таблицы, поиск):
+ * без этого Delete правил бы текст в поле, а не удалял выделенное.
+ */
+function leaveFormField(container: HTMLElement): void {
+  const active = document.activeElement;
+  if (
+    active instanceof HTMLInputElement ||
+    active instanceof HTMLTextAreaElement ||
+    active instanceof HTMLSelectElement
+  )
+    active.blur();
+  // Текст вне холста (заметки в окне секции); правку на самом холсте закрывает жест.
+  else if (active instanceof HTMLElement && active.isContentEditable && !container.contains(active))
+    active.blur();
+}
+
 function attachPointer(container: HTMLElement, controller: GestureController): () => void {
   const onDown = (event: PointerEvent): void => {
     // Внутри редактируемого текста указатель работает как обычно (выделение текста, курсор).
@@ -74,6 +91,7 @@ function attachPointer(container: HTMLElement, controller: GestureController): (
       additive: event.shiftKey || event.ctrlKey || event.metaKey,
     });
     if (!captured) return;
+    leaveFormField(container);
     event.preventDefault();
     container.setPointerCapture(event.pointerId);
   };
@@ -102,8 +120,24 @@ function attachPointer(container: HTMLElement, controller: GestureController): (
   };
 }
 
+/** Прокрутка вбок над широкой таблицей (тачпад, Shift + колесо) прокручивает её, а не доску. */
+function scrollsItself(container: HTMLElement, event: WheelEvent): boolean {
+  if (event.ctrlKey || event.metaKey) return false;
+  const sideways = event.shiftKey && event.deltaX === 0 ? event.deltaY : event.deltaX;
+  if (Math.abs(sideways) < Math.abs(event.shiftKey ? 0 : event.deltaY) || sideways === 0)
+    return false;
+  let node = event.target instanceof Element ? event.target : null;
+  for (; node !== null && node !== container; node = node.parentElement) {
+    const room = node.scrollWidth - node.clientWidth;
+    if (room <= 0 || !/auto|scroll/.test(getComputedStyle(node).overflowX)) continue;
+    if (sideways > 0 ? node.scrollLeft < room - 1 : node.scrollLeft > 0) return true;
+  }
+  return false;
+}
+
 function attachWheel(container: HTMLElement, controller: GestureController): () => void {
   const onWheel = (event: WheelEvent): void => {
+    if (scrollsItself(container, event)) return;
     // Без preventDefault браузер сам масштабирует страницу по Ctrl + колесо.
     event.preventDefault();
     controller.wheel({
@@ -121,9 +155,14 @@ function attachWheel(container: HTMLElement, controller: GestureController): () 
   };
 }
 
+/** Кнопка, до которой дошли клавишей Tab: пробел нажимает её. */
+function isFocusedButton(target: EventTarget | null): boolean {
+  return target instanceof Element && target.matches('button:focus-visible, a:focus-visible');
+}
+
 function attachSpaceKey(controller: GestureController): () => void {
   const onKey = (event: KeyboardEvent): void => {
-    if (event.code !== 'Space' || isEditable(event.target)) return;
+    if (event.code !== 'Space' || isEditable(event.target) || isFocusedButton(event.target)) return;
     event.preventDefault();
     controller.panZoom.setSpaceHeld(event.type === 'keydown');
   };

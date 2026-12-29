@@ -1,5 +1,10 @@
 import { useMemo, useState } from 'react';
-import { type BoardId, type CommandEnvironment, type DocumentId } from '../../core';
+import {
+  boardsOutsideTrash,
+  type BoardId,
+  type CommandEnvironment,
+  type DocumentId,
+} from '../../core';
 import type { AssetStore, OpenProject } from '../../data';
 import { t } from '../../i18n';
 import { EntityContext } from '../../elements';
@@ -10,26 +15,24 @@ import { useWorkspace, useWorkspaceState } from '../workspace';
 import { BoardArea, useBoardDirectory } from './BoardArea';
 import { BoardGallery } from './BoardGallery';
 import { createGalleryActions } from './galleryActions';
-import { BoardTree } from './BoardTree';
+import { TreeDrawer } from './BoardTree';
 import { buildBoardTree } from './treeModel';
-import { BoardHeader } from './BoardHeader';
+import { BoardHeader, GalleryHeader } from './BoardHeader';
 import { RenameBoardDialog } from './RenameBoardDialog';
-import { SyncStatus } from './SyncStatus';
 import { useOpenProject } from './useOpenProject';
 import { createProjectActions } from './projectActions';
+import { placeBoardCard } from './placeBoardCard';
 import { useAllBoards } from './useBoards';
 import { useProjectHost } from './useProjectHost';
 import { ProjectOverlays } from './ProjectOverlays';
 import { useProjectSearch } from './useProjectSearch';
-import { BackButton, Message, MissingBoard, SearchButtons } from './ProjectParts';
+import { BackButton, Message, MissingBoard } from './ProjectParts';
 import { createProjectUi, type ProjectUi } from './projectUi';
 import { useProjectTags, useTagLinks, type ProjectTags } from '../tags';
 import { useProjectAssets } from './useProjectAssets';
-import { createProjectHealth } from './projectHealth';
+import { createProjectHealth, type ProjectHealth } from './projectHealth';
 import { ProjectHealthStatus } from './ProjectHealthStatus';
 import styles from './Project.module.css';
-
-const NARROW_SCREEN = '(max-width: 640px)';
 
 interface ProjectBodyProps {
   readonly project: OpenProject;
@@ -43,6 +46,7 @@ interface ProjectBodyProps {
   readonly session: ProjectEntitiesSession;
   readonly tags: ProjectTags;
   readonly ui: ProjectUi;
+  readonly health: ProjectHealth;
 }
 
 /** Сущности создаются в эффекте — до тех пор показывается «Открываю…». */
@@ -51,21 +55,29 @@ function ProjectView({
   folder,
   boardId,
   documentId,
+  health,
 }: {
+  readonly health: ProjectHealth;
   readonly project: OpenProject;
   readonly folder: string;
   readonly boardId: BoardId | null;
   readonly documentId: DocumentId | null;
 }) {
   const { services } = useWorkspace();
-  const { assets, openAsset } = useProjectAssets(services, folder);
+  const { assets, openAsset } = useProjectAssets(services, folder, health);
   const environment = useMemo(() => ({ clock: services.clock, ids: services.ids }), [services]);
   const tags = useProjectTags(project, environment);
-  const session = useProjectEntities(project, environment, assets, useTagLinks(tags));
+  const session = useProjectEntities(
+    project,
+    environment,
+    assets,
+    useTagLinks(tags),
+    services.openUrl,
+  );
   const documents = useDocuments(project, environment);
   const [ui] = useState(createProjectUi);
   if (session === null || tags === null) return <Message text={t('project.loading')} />;
-  const props = { project, folder, boardId, documentId, documents, assets, openAsset };
+  const props = { health, project, folder, boardId, documentId, documents, assets, openAsset };
   return <ProjectBody {...props} environment={environment} session={session} tags={tags} ui={ui} />;
 }
 
@@ -74,7 +86,7 @@ function ProjectBody(props: ProjectBodyProps) {
   const { documentId, documents } = props;
   const workspace = useWorkspace();
   const allBoards = useAllBoards(project.projectDoc.doc);
-  const boards = useMemo(() => allBoards.filter((item) => item.deletedAt === null), [allBoards]);
+  const boards = useMemo(() => boardsOutsideTrash(allBoards), [allBoards]);
   const rootId = project.meta.rootBoardId;
   const tree = useMemo(() => buildBoardTree(boards, rootId), [boards, rootId]);
   // Доски выбирают на экране досок; дерево — по кнопке ☰, когда нужно прыгнуть вглубь.
@@ -97,12 +109,13 @@ function ProjectBody(props: ProjectBodyProps) {
   const currentId = board?.id ?? rootId;
   const open = (id: BoardId): void => {
     workspace.openBoard(id);
-    if (window.matchMedia(NARROW_SCREEN).matches) setTreeOpen(false);
+    if (window.matchMedia('(max-width: 640px)').matches) setTreeOpen(false);
   };
+  const placeCard = (created: BoardId) => placeBoardCard(actions, props.health, currentId, created);
   const createFromTree = (): void => {
     const created = actions.createChildBoard(currentId);
     if (created === null) return;
-    void actions.addBoardCard(currentId, created).then(() => {
+    void placeCard(created).then(() => {
       open(created);
       setRenaming(created);
     });
@@ -159,16 +172,13 @@ function ProjectBody(props: ProjectBodyProps) {
   return (
     <EntityContext.Provider value={session.links}>
       {docs.screen !== null ? null : board === undefined ? (
-        <header className={styles.header}>
-          <BackButton />
-          <h1 className={styles.projectTitle}>{project.meta.name}</h1>
-          <SearchButtons
-            onSearch={openSearch}
-            onLibrary={session.ui.openLibrary}
-            onDocuments={docs.openLibrary}
-          />
-          <SyncStatus folder={folder} />
-        </header>
+        <GalleryHeader
+          name={project.meta.name}
+          folder={folder}
+          onSearch={openSearch}
+          onLibrary={session.ui.openLibrary}
+          onDocuments={docs.openLibrary}
+        />
       ) : (
         <BoardHeader
           board={board}
@@ -189,21 +199,16 @@ function ProjectBody(props: ProjectBodyProps) {
       <div className={styles.body}>
         {docs.sidebar}
         {docs.screen === null && board !== undefined && treeOpen && (
-          <>
-            <div
-              className={styles.treeBackdrop}
-              onPointerDown={() => {
-                setTreeOpen(false);
-              }}
-            />
-            <BoardTree
-              tree={tree}
-              currentId={board.id}
-              onOpen={open}
-              onCreate={createFromTree}
-              onCreateFromTemplate={pickTemplate}
-            />
-          </>
+          <TreeDrawer
+            onClose={() => {
+              setTreeOpen(false);
+            }}
+            tree={tree}
+            currentId={board.id}
+            onOpen={open}
+            onCreate={createFromTree}
+            onCreateFromTemplate={pickTemplate}
+          />
         )}
         <div className={styles.board}>
           {docs.screen ??
@@ -241,7 +246,7 @@ function ProjectBody(props: ProjectBodyProps) {
               environment,
               currentId,
               onCreated: (created) => {
-                void actions.addBoardCard(currentId, created).then(() => {
+                void placeCard(created).then(() => {
                   open(created);
                 });
               },
@@ -287,6 +292,7 @@ export function ProjectScreen({
           folder={folder}
           boardId={boardId}
           documentId={documentId}
+          health={health}
         />
       ) : (
         <>

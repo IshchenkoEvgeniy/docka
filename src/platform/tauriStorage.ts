@@ -127,7 +127,10 @@ export function createTauriFolderWatcher(
       bridge
         .listen<ChangedPayload>(CHANGED_EVENT, ({ payload }) => {
           if (!active || payload.root !== root) return;
-          const relevant = payload.paths.filter((changed) => changed.startsWith(prefix));
+          // Пустой путь — слежение сбилось, изменилось что угодно: сообщаем о всей своей папке.
+          const relevant = payload.paths.includes('')
+            ? [prefix]
+            : payload.paths.filter((changed) => changed.startsWith(prefix));
           if (relevant.length > 0) onChange(relevant);
         })
         .then((stop) => {

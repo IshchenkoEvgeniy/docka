@@ -11,8 +11,8 @@ export function writeNewElement(
 ): void {
   const record = createRecord(element);
   doc.getMap<unknown>('elements').set(element.id, record);
-  if (richText === undefined) return;
+  // Пустой текст — сразу: поле, созданное позже на двух устройствах, сохранило бы только один.
   const fragment = new Y.XmlFragment();
   record.set(TEXT_FIELD, fragment);
-  fillFragment(fragment, richText);
+  if (richText !== undefined) fillFragment(fragment, richText);
 }

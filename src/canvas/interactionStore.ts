@@ -32,7 +32,10 @@ export interface InteractionState {
   readonly guides: readonly Guide[];
   /** Элемент, текст которого сейчас редактируется. */
   readonly editingId: string | null;
-  /** Выделенные стрелки (отдельно от элементов). */
+  /**
+   * Выделенные линии (отдельно от элементов): id стрелки или, у линии ветви майнд-карты,
+   * id её дочернего узла.
+   */
   readonly connectionSelection: ReadonlySet<string>;
   /**
    * Подсвеченные элементы (фильтр по тегу, поиск по доске): остальные приглушаются.

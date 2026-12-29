@@ -5,18 +5,18 @@ import {
   createSequentialIdGenerator,
   plainToRichText,
   type BoardId,
+  type ElementId,
 } from '../../core';
 import {
   alignSelection,
-  copySelection,
   createNote,
   stopEditing,
   deleteSelection,
-  duplicateSelection,
   pastePayload,
   selectAll,
   toggleLockSelection,
 } from './boardActions';
+import { copySelection, duplicateSelection } from './copySelection';
 import { createGestureHandlers } from './gestureHandlers';
 import { createBoardModel } from './model';
 
@@ -44,6 +44,46 @@ function setup() {
   const element = (id: string) => model.elements.getSnapshot().get(id);
   return { model, handlers, a, b, selection, element, menus };
 }
+
+describe('выделение и колонки', () => {
+  it('Ctrl+A и выравнивание не принимают порядок карточек колонки за координаты', () => {
+    const { model, a, b, selection, element } = setup();
+    const column = model.run({
+      kind: 'createElement',
+      type: 'column',
+      placement: { x: 900, y: 700, width: 280, height: 200 },
+      data: {},
+    })?.createdId;
+    if (column === undefined) throw new Error('нет колонки');
+    model.run({
+      kind: 'createElement',
+      type: 'note',
+      parentId: column as ElementId, // id новой колонки
+      placement: { x: 0, y: 16, width: 240, height: 48 },
+      data: {},
+    });
+    model.run({ kind: 'moveElements', moves: [{ elementId: a as ElementId, x: 300, y: 300 }] });
+    selectAll(model);
+    expect(selection().sort()).toEqual([a, b, column].sort());
+    alignSelection(model, 'left');
+    expect(element(column)?.x).toBe(300);
+  });
+
+  it('новый элемент снимает выделение стрелки: Delete удаляет только его', () => {
+    const { model, a, b } = setup();
+    const arrow = model.run({
+      kind: 'createConnection',
+      from: { kind: 'element', elementId: a as ElementId, side: 'auto' },
+      to: { kind: 'element', elementId: b as ElementId, side: 'auto' },
+    })?.createdId;
+    if (arrow === undefined) throw new Error('нет стрелки');
+    model.interaction.setState({ selection: new Set(), connectionSelection: new Set([arrow]) });
+    createNote(model, { x: 0, y: 900 }, 'в');
+    deleteSelection(model);
+    expect(model.connections.getSnapshot().size).toBe(1);
+    expect(model.elements.getSnapshot().size).toBe(2);
+  });
+});
 
 describe('жесты доски', () => {
   it('перетаскивание: предпросмотр без записи, одна команда в конце, отмена', () => {

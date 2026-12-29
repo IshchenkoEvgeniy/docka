@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ASSETS_DIR, createAssetStore, type AssetStore } from '../../data';
+import type { ProjectHealth } from './projectHealth';
 import { projectLocation, type AppServices } from '../workspace';
 
 const MOBILE_RETRY_MS = 5000;
@@ -14,7 +15,11 @@ export interface ProjectFiles {
   readonly openAsset: ((asset: string, mime: string) => Promise<void>) | null;
 }
 
-export function useProjectAssets(services: AppServices, folder: string): ProjectFiles {
+export function useProjectAssets(
+  services: AppServices,
+  folder: string,
+  health: ProjectHealth,
+): ProjectFiles {
   const [files, setFiles] = useState<ProjectFiles>({ assets: null, openAsset: null });
   useEffect(() => {
     let stop: (() => void) | null = null;
@@ -44,12 +49,13 @@ export function useProjectAssets(services: AppServices, folder: string): Project
       },
       (error: unknown) => {
         console.error('Файлы проекта недоступны', error);
+        health.warn('assets');
       },
     );
     return () => {
       cancelled = true;
       stop?.();
     };
-  }, [services, folder]);
+  }, [services, folder, health]);
   return files;
 }

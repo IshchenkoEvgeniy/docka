@@ -6,7 +6,7 @@ import {
   type MarkdownDocument,
 } from '../../../core';
 import { t } from '../../../i18n';
-import { Button, Icon, Menu, cx } from '../../../ui';
+import { Button, Icon, Menu, OWN_KEYS, cx } from '../../../ui';
 import { useTags } from '../../../elements';
 import type { DocumentIndex } from '../links/documentIndex';
 import { documentHasTag } from '../links/tagFilter';
@@ -180,7 +180,7 @@ export function DocumentLibrary(props: DocumentLibraryProps) {
   const handlers: RowHandlers = {
     expanded,
     active: props.active,
-    filtering: needle !== '',
+    filtering: needle !== '' || tagName !== null,
     onToggle: (folder) => {
       const next = new Set(expanded);
       if (!next.delete(folder.id)) next.add(folder.id);
@@ -200,6 +200,7 @@ export function DocumentLibrary(props: DocumentLibraryProps) {
   };
   return (
     <aside
+      {...OWN_KEYS}
       className={cx(
         drag === null ? styles.library : styles.libraryDragging,
         props.docked && styles.docked,
@@ -244,7 +245,9 @@ export function DocumentLibrary(props: DocumentLibraryProps) {
       />
       {tree.length === 0 ? (
         <p className={styles.empty}>
-          {t(needle === '' ? 'documents.library.empty' : 'documents.find.empty')}
+          {t(
+            needle === '' && tagName === null ? 'documents.library.empty' : 'documents.find.empty',
+          )}
         </p>
       ) : (
         <LibraryRows nodes={tree} depth={0} handlers={handlers} />

@@ -1,4 +1,5 @@
 import type { FolderWatcher } from '../core';
+import { debounce } from './debounce';
 import type { RefreshReport } from './documentStore';
 
 /**
@@ -26,13 +27,16 @@ export interface LiveSync {
 }
 
 const DEFAULT_DEBOUNCE_MS = 300;
+/** Большая синхронизация шлёт события без пауз: доска всё равно обновляется не реже этого. */
+const MAX_WAIT_MS = 3000;
+const RETRY_MS = 5000;
 
 export function startLiveSync(
   refresh: () => Promise<RefreshReport[]>,
   options: LiveSyncOptions = {},
 ): LiveSync {
   let stopped = false;
-  let debounceTimer: ReturnType<typeof setTimeout> | undefined;
+  let retryTimer: ReturnType<typeof setTimeout> | undefined;
   let running: Promise<void> | null = null;
   // Запросы на перечитывание и сколько из них уже учтено: запрос во время перечитывания
   // даёт ещё один проход после него, но несколько таких запросов — только один проход.
@@ -48,6 +52,9 @@ export function startLiveSync(
         options.onRefreshed?.(reports);
       } catch (error: unknown) {
         options.onError?.(error);
+        // Файл был занят: события об этом больше не придёт, поэтому пробуем сами.
+        clearTimeout(retryTimer);
+        retryTimer = setTimeout(() => void run(), RETRY_MS);
       }
     }
   };
@@ -61,12 +68,12 @@ export function startLiveSync(
     return running;
   };
 
-  const schedule = (): void => {
-    clearTimeout(debounceTimer);
-    debounceTimer = setTimeout(() => void run(), options.debounceMs ?? DEFAULT_DEBOUNCE_MS);
-  };
-
-  const unwatch = options.watcher?.watch('data', schedule);
+  const changes = debounce(
+    () => void run(),
+    options.debounceMs ?? DEFAULT_DEBOUNCE_MS,
+    MAX_WAIT_MS,
+  );
+  const unwatch = options.watcher?.watch('data', changes.schedule);
   const pollTimer =
     options.pollMs === undefined ? undefined : setInterval(() => void run(), options.pollMs);
 
@@ -74,7 +81,8 @@ export function startLiveSync(
     refreshNow: run,
     stop: () => {
       stopped = true;
-      clearTimeout(debounceTimer);
+      changes.cancel();
+      clearTimeout(retryTimer);
       clearInterval(pollTimer);
       unwatch?.();
     },

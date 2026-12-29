@@ -1,4 +1,4 @@
-import { useState, type SyntheticEvent } from 'react';
+import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
 import { t } from '../../i18n';
 import { Button, Dialog, Segmented, TextField } from '../../ui';
 import { builtinTemplates } from '../templates';
@@ -54,18 +54,38 @@ export function NewProjectDialog({ onClose }: { readonly onClose: () => void }) 
   const [parent, setParent] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  /** Проект уже создан, но без шаблона: следующее нажатие его открывает. */
+  const [created, setCreated] = useState<string | null>(null);
+  const open = useRef(true);
+  useEffect(() => {
+    open.current = true;
+    return () => {
+      open.current = false;
+    };
+  }, []);
   const [templateId, setTemplateId] = useState('');
   const projects = builtinTemplates().projects;
 
   const submit = (event: SyntheticEvent): void => {
     event.preventDefault();
     if (busy) return;
+    if (created !== null) {
+      workspace.openProject(created);
+      return;
+    }
     setBusy(true);
     const template = projects.find((item) => item.id === templateId) ?? null;
     createProjectAt(workspace, parent, name, template)
       .then((placed) => {
+        if (placed.ok && placed.templateFailed === true) {
+          setCreated(placed.key);
+          setError(t('home.templateFailed'));
+          setBusy(false);
+          return;
+        }
         if (placed.ok) {
-          workspace.openProject(placed.key);
+          // Окно закрыли, пока проект создавался: он появится в списке, но сам не откроется.
+          if (open.current) workspace.openProject(placed.key);
           return;
         }
         setError(placed.error);
@@ -108,7 +128,7 @@ export function NewProjectDialog({ onClose }: { readonly onClose: () => void }) 
           }}
         />
         <Button type="submit" variant="primary" disabled={busy || name.trim() === ''}>
-          {t('home.create')}
+          {created === null ? t('home.create') : t('home.openCreated')}
         </Button>
       </form>
     </Dialog>

@@ -1,6 +1,6 @@
-import { useState } from 'react';
 import type { PropertyValue } from '../../../core';
 import { t } from '../../../i18n';
+import { useDraft } from '../../../ui';
 import styles from './Properties.module.css';
 
 interface EditorProps {
@@ -22,23 +22,28 @@ function LazyField({
   type: string;
   onCommit: (value: string) => void;
 }) {
-  const [draft, setDraft] = useState<string | null>(null);
-  const commit = () => {
-    if (draft !== null && draft !== value) onCommit(draft);
-    setDraft(null);
-  };
+  const draft = useDraft(value, onCommit);
   return (
     <input
       className={styles.input}
       type={type}
       aria-label={label}
-      value={draft ?? value}
+      value={draft.text}
       onChange={(event) => {
-        setDraft(event.target.value);
+        draft.change(event.target.value);
       }}
-      onBlur={commit}
+      onBlur={(event) => {
+        // «-» или «1e» поле числа отдаёт пустой строкой: прежнее значение не стирается.
+        if (event.target.validity.badInput) draft.discard();
+        else draft.commit();
+      }}
       onKeyDown={(event) => {
-        if (event.key === 'Enter') event.currentTarget.blur();
+        if (event.key === 'Escape' && draft.changed) {
+          // Escape отменяет только правку поля, а не закрывает всё окно.
+          event.preventDefault();
+          event.stopPropagation();
+          draft.discard();
+        } else if (event.key === 'Enter') draft.commit();
       }}
     />
   );

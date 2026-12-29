@@ -33,6 +33,15 @@ export function planSiblingMove(
   const neighbor = orderAt(index + step);
   if (neighbor === undefined) return err(step < 0 ? 'Ветка уже первая' : 'Ветка уже последняя');
   const beyond = orderAt(index + step * 2);
+  // Равный порядок (ветки добавили на двух устройствах сразу) серединой не сдвинуть.
+  if (neighbor === node.link.order || neighbor === beyond) {
+    const next = siblings.filter((sibling) => sibling !== id);
+    next.splice(index + step, 0, id);
+    return ok({
+      patches: next.map((sibling, order) => ({ id: sibling, changes: { tree: { order } } })),
+      relayout: [id],
+    });
+  }
   const order = beyond === undefined ? neighbor + step : (neighbor + beyond) / 2;
   return ok({ patches: [{ id, changes: { tree: { order } } }], relayout: [id] });
 }

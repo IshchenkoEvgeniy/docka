@@ -4,8 +4,13 @@ import { t } from '../../i18n';
 import { createFromText, createNote, pastePayload, stopEditing } from './boardActions';
 import { insertFiles } from './files';
 import { appClipboard, parsePayload, type ClipboardContent } from './clipboard';
+import { isSamePicture } from './pictures';
 import { createMindMapFromOutline } from './mindMapActions';
 import type { BoardModel } from './model';
+
+/** Windows хранит переводы строк как CRLF: своя копия должна узнаваться и после этого. */
+const sameText = (a: string, b: string) =>
+  a.replaceAll('\r\n', '\n') === b.replaceAll('\r\n', '\n');
 
 /** Что вставить из системного буфера: свой формат, наш же текст (система потеряла формат) или чужой текст. */
 export function resolvePaste(
@@ -18,7 +23,7 @@ export function resolvePaste(
   | null {
   const payload = parsePayload(json);
   if (payload !== null) return { kind: 'elements', content: payload };
-  if (remembered !== null && text !== '' && text === remembered.plainText)
+  if (remembered !== null && text !== '' && sameText(text, remembered.plainText))
     return { kind: 'elements', content: remembered.payload };
   if (text.trim() !== '') return { kind: 'text', text };
   return null;
@@ -57,11 +62,42 @@ export async function pasteAsMindMap(model: BoardModel, at: Point): Promise<void
   else createMindMapFromOutline(model, outline, at);
 }
 
+/** Файлы из буфера: своя скопированная картинка вставляется копией карточки, чужие — файлами. */
+export async function pasteFiles(
+  model: BoardModel,
+  files: readonly File[],
+  at: Point,
+  insert: () => Promise<void>,
+): Promise<void> {
+  const { content, picture } = appClipboard.getState();
+  const [only] = files;
+  const own =
+    content !== null &&
+    picture !== null &&
+    only !== undefined &&
+    files.length === 1 &&
+    (await isSamePicture(picture, only));
+  if (own) pastePayload(model, content.payload, at);
+  else await insert();
+}
+
+type Remembered = ReturnType<typeof appClipboard.getState>;
+
+/** В системном буфере нет ничего новее копии из приложения. */
+function isRememberedFresh(remembered: Remembered, system: SystemClipboard): boolean {
+  if (system.changedAt !== undefined && system.changedAt <= remembered.copiedAt) return true;
+  if (system.files.length > 0) return false;
+  // Копия без текста (фигура, рисунок) оставляет в системе пустую строку.
+  if (remembered.written) return system.text === '' && remembered.content?.plainText === '';
+  return system.changedAt === undefined;
+}
+
 /**
  * Кнопка и меню работают без события paste, в том числе с Android content:// изображениями.
  */
 export async function pasteFromApp(model: BoardModel, at: Point): Promise<void> {
-  const { content: remembered, copiedAt } = appClipboard.getState();
+  const state = appClipboard.getState();
+  const remembered = state.content;
   let content: SystemClipboard;
   try {
     if (model.host.readClipboard === null) throw new Error('Clipboard unavailable');
@@ -75,23 +111,16 @@ export async function pasteFromApp(model: BoardModel, at: Point): Promise<void> 
     return;
   }
   try {
-    // Копирование через меню не пишет в ОС: более старая системная запись не должна его вытеснять.
-    if (
-      remembered !== null &&
-      (content.changedAt === undefined ? content.files.length === 0 : content.changedAt <= copiedAt)
-    ) {
+    if (remembered !== null && isRememberedFresh(state, content)) {
       pastePayload(model, remembered.payload, at);
       return;
     }
     if (content.files.length > 0) {
       stopEditing(model);
-      await insertFiles(
-        model,
-        content.files.map(
-          (file) => new File([new Uint8Array(file.bytes)], file.name, { type: file.mime }),
-        ),
-        at,
+      const files = content.files.map(
+        (file) => new File([new Uint8Array(file.bytes)], file.name, { type: file.mime }),
       );
+      await pasteFiles(model, files, at, () => insertFiles(model, files, at));
     } else applyPaste(model, resolvePaste('', content.text, remembered), at);
   } catch (error: unknown) {
     console.error('Содержимое буфера не вставлено', error);

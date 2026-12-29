@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ElementSchema, ConnectionSchema, type BoardElement, type Connection } from '../../core';
-import { createExportPlan, exportFileName, exportFits, type ExportSource } from './plan';
+import { createExportPlan, exportFileName, fittingScale, type ExportSource } from './plan';
 
 function element(
   id: string,
@@ -160,11 +160,11 @@ describe('план экспорта PNG', () => {
   });
 
   it('отклоняет слишком большие bitmap и недопустимый масштаб', () => {
-    expect(exportFits({ x: 0, y: 0, width: 2000, height: 1000 }, 3)).toBe(true);
-    expect(exportFits({ x: 0, y: 0, width: 3000, height: 1000 }, 3)).toBe(false);
-    expect(exportFits({ x: 0, y: 0, width: 8192, height: 8192 }, 1)).toBe(false);
-    expect(exportFits({ x: 0, y: 0, width: Infinity, height: 100 }, 1)).toBe(false);
-    expect(exportFits({ x: 0, y: 0, width: 100, height: 100 }, 4)).toBe(false);
+    expect(fittingScale({ x: 0, y: 0, width: 2000, height: 1000 }, 3)).toBe(3);
+    expect(fittingScale({ x: 0, y: 0, width: 3000, height: 1000 }, 3)).toBeCloseTo(2.73, 2);
+    const big = fittingScale({ x: 0, y: 0, width: 20_000, height: 10_000 }, 1);
+    expect(Math.ceil(20_000 * big)).toBeLessThanOrEqual(8192);
+    expect(20_000 * big * 10_000 * big).toBeLessThanOrEqual(32 * 1024 * 1024);
   });
 
   it('убирает опасные символы из имени файла', () => {

@@ -16,7 +16,11 @@ import type { DocumentsSession } from '../useDocuments';
 
 /** Куда ведут ссылки документа: экран проекта открывает доску, сущность или документ. */
 export interface DocumentNavigation {
-  readonly openDocument: (documentId: string, heading: string | null) => void;
+  readonly openDocument: (
+    documentId: string,
+    heading: string | null,
+    headingIndex?: number,
+  ) => void;
   readonly openBoard: (boardId: string) => void;
   readonly openEntity: (entityId: string) => void;
 }

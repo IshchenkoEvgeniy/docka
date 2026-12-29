@@ -4,6 +4,7 @@ import type {
   BoardId,
   LegendStatus,
   ClipboardReader,
+  ClipboardWriter,
   FileSaver,
   FolderSaver,
   Network,
@@ -48,6 +49,7 @@ export interface BoardEntities {
  */
 export interface BoardHost {
   readonly readClipboard: ClipboardReader | null;
+  readonly writeClipboard: ClipboardWriter | null;
   readonly BoardPreview?: ComponentType<LinkedBoardPreviewProps>;
   readonly saveFile: FileSaver | null;
   /** Экспорт в Markdown папкой; null — нельзя. */
@@ -102,6 +104,7 @@ export interface BoardHost {
 
 export const NO_HOST: BoardHost = {
   readClipboard: null,
+  writeClipboard: null,
   saveFile: null,
   saveFolder: null,
   assets: null,

@@ -63,6 +63,29 @@ test('вид «таблица»: правка ячейки на карточке
   expect(errors).toEqual([]);
 });
 
+test('вид «таблица»: Ctrl+Z отменяет сначала набранное, потом записанную ячейку', async ({
+  page,
+}) => {
+  await blockOnBoard(
+    page,
+    '| Имя | Роль |\n| --- | --- |\n| Гаррет | трактирщик |\n\nХвост',
+    (page) => editor(page).getByLabel('Строка 1, столбец 1'),
+  );
+  await chooseView(page, /Вид: таблица/);
+  const cells = card(page).getByRole('textbox', { name: 'Ячейка таблицы' });
+  await cells.nth(2).fill('Гаррет Старый');
+  await cells.nth(2).press('Enter');
+  await cells.nth(3).click();
+  await cells.nth(3).press('End');
+  await page.keyboard.type('X');
+  await page.keyboard.press('Control+z');
+  await expect(cells.nth(2)).toHaveValue('Гаррет Старый');
+  await expect(cells.nth(3)).toHaveValue('трактирщик');
+  await page.keyboard.press('Control+z');
+  await expect(cells.nth(2)).toHaveValue('Гаррет');
+  await expect(cells.nth(3)).toHaveValue('трактирщик');
+});
+
 test('вид «майнд-карта»: вложенный список деревом, правка текста видна на карте', async ({
   page,
 }, info) => {

@@ -2,6 +2,7 @@ import { GRID_SIZE, type Point } from '../../canvas';
 import { IMAGE_TYPES } from '../../data';
 import { t } from '../../i18n';
 import type { BoardModel } from './model';
+import { selectElements } from './selecting';
 
 /** Картинка на доске не шире этого: большие фото не закрывают всю доску. */
 const MAX_INITIAL_WIDTH = 480;
@@ -61,6 +62,5 @@ export async function insertImages(
   }
   if (elements.length === 0) return;
   const result = model.run({ kind: 'createElements', elements });
-  if (result?.createdIds !== undefined)
-    model.interaction.setState({ selection: new Set(result.createdIds) });
+  if (result?.createdIds !== undefined) selectElements(model, result.createdIds);
 }

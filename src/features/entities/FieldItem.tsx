@@ -59,7 +59,6 @@ function OptionsEditor({ entities, type, field }: Omit<FieldItemProps, 'previous
         </div>
       ))}
       <LazyInput
-        key={optionsOf(field).length}
         value=""
         placeholder={t('entities.types.addOption')}
         aria-label={t('entities.types.addOption')}

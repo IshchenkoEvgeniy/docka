@@ -1,6 +1,6 @@
 import type { BlockRange } from './blocks';
 import type { TextChange } from './frontmatter';
-import { outlineTree, type OutlineNode } from './outlineTree';
+import { codeLines, outlineTree, type OutlineNode } from './outlineTree';
 
 /**
  * Вид «колонки» (ТЗ, раздел 6А; ADR 0014): раздел с подзаголовками — подзаголовок колонка,
@@ -21,9 +21,10 @@ function headingColumns(text: string, block: BlockRange): ColumnsColumn[] {
   const top = SUBHEADING.exec(text.slice(block.from, firstLineEnd < 0 ? block.to : firstLineEnd));
   const level = top?.[1]?.length ?? 0;
   const starts: number[] = [];
+  const isCode = codeLines();
   let from = block.from;
   for (const line of text.slice(block.from, block.to).split('\n')) {
-    const match = SUBHEADING.exec(line);
+    const match = isCode(line) ? null : SUBHEADING.exec(line);
     if (match !== null && (match[1]?.length ?? 0) > level && from > block.from) starts.push(from);
     from += line.length + 1;
   }
@@ -55,7 +56,7 @@ function cardIndent(column: ColumnsColumn): string {
 /** Конец колонки: после последней карточки или после строки самой колонки. */
 function columnEnd(column: ColumnsColumn): number {
   const last = column.cards[column.cards.length - 1];
-  return last?.end ?? column.node.textTo;
+  return last?.end ?? (column.node.kind === 'item' ? column.node.end : column.node.textTo);
 }
 
 /**

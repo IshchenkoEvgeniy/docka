@@ -5,6 +5,8 @@ import { deviceIdFor, resolveConfig, type ConfigSources } from './config';
 const sources = (over: Partial<ConfigSources> = {}): ConfigSources => ({
   argv: [],
   appData: 'C:/AppData',
+  documents: ['C:/Документы', 'C:/OneDrive/Документы'],
+  exists: (path) => Promise.resolve(path === join('C:/Документы', 'Доска')),
   hostname: 'DESKTOP-ФЕРМА 1',
   join,
   readText: () => Promise.resolve(null),
@@ -24,27 +26,42 @@ describe('настройки сервера MCP', () => {
     );
     expect(fromArg.projectsFolder).toBe('E:/p');
     const fallback = await resolveConfig(sources());
-    expect(fallback.projectsFolder).toBe(join('C:/AppData', 'app.doska', 'projects'));
+    expect(fallback.projectsFolder).toBe(join('C:/Документы', 'Доска'));
   });
 
   it('битые настройки приложения не мешают запуску', async () => {
     const config = await resolveConfig(sources({ readText: () => Promise.resolve('{битый') }));
     expect(config.projectPaths).toEqual([]);
     const odd = await resolveConfig(sources({ readText: settings({ projectsFolder: 5 }) }));
-    expect(odd.projectsFolder).toBe(join('C:/AppData', 'app.doska', 'projects'));
+    expect(odd.projectsFolder).toBe(join('C:/Документы', 'Доска'));
   });
 
-  it('без APPDATA и без аргумента — понятная ошибка', async () => {
-    await expect(resolveConfig(sources({ appData: undefined }))).rejects.toThrow('--projects');
+  it('без APPDATA — папка приложения по умолчанию', async () => {
+    const config = await resolveConfig(sources({ appData: undefined }));
+    expect(config.projectsFolder).toBe(join('C:/Документы', 'Доска'));
   });
 
   it('устройство: имя компьютера, допустимое для папки; --device задаёт своё', async () => {
-    expect(deviceIdFor('DESKTOP-ФЕРМА 1')).toBe('mcp-DESKTOP-1');
+    expect(deviceIdFor('DESKTOP-ФЕРМА 1')).toMatch(/^mcp-DESKTOP-1-[0-9a-f]{8}$/);
+    expect(deviceIdFor('DESKTOP-1')).toBe('mcp-DESKTOP-1');
+    expect(deviceIdFor('Ноутбук')).not.toBe(deviceIdFor('Игровой'));
     expect(deviceIdFor('pc')).toBe('mcp-pc-device');
     expect(deviceIdFor('x'.repeat(100))).toHaveLength(64);
     const config = await resolveConfig(sources({ argv: ['--device', 'cursor'] }));
     expect(config.deviceId).toBe('mcp-cursor');
     expect(config.deviceName).toBe('ИИ (cursor)');
     expect((await resolveConfig(sources())).deviceName).toBe('ИИ (DESKTOP-ФЕРМА 1)');
+  });
+
+  it('«Документы» перенесены в OneDrive — папка находится там; не нашлась — подсказка', async () => {
+    const moved = join('C:/OneDrive/Документы', 'Доска');
+    const config = await resolveConfig(
+      sources({ exists: (path) => Promise.resolve(path === moved) }),
+    );
+    expect(config.projectsFolder).toBe(moved);
+    for (const found of [false, true])
+      await expect(
+        resolveConfig(sources({ exists: () => Promise.resolve(found) })),
+      ).rejects.toThrow('--projects');
   });
 });

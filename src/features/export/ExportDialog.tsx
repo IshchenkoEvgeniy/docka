@@ -34,27 +34,31 @@ export function ExportDialog({
   readonly onClose: () => void;
 }) {
   const [format, setFormat] = useState<ExportFormat>('png');
+  // Смена формата убрала бы панель вместе с идущим экспортом.
+  const [busy, setBusy] = useState(false);
   const hasSelection = source.selection.size > 0 || source.connectionSelection.size > 0;
   const scopeOptions: { value: ExportScope; label: string }[] = [
     { value: 'board', label: t('export.board') },
     ...(hasSelection ? [{ value: 'selection' as const, label: t('export.selection') }] : []),
   ];
-  const panel = { source, runtime, save, title, scopeOptions };
+  const panel = { source, runtime, save, title, scopeOptions, onBusy: setBusy };
   return (
     <Dialog title={t('export.title')} closeLabel={t('common.close')} onClose={onClose}>
       <div className={styles.form}>
-        <Segmented<ExportFormat>
-          label={t('export.format')}
-          value={format}
-          onChange={setFormat}
-          options={[
-            { value: 'png', label: t('export.png') },
-            { value: 'pdf', label: t('export.pdf.label') },
-            ...(markdown === null
-              ? []
-              : [{ value: 'markdown' as const, label: t('export.markdown.label') }]),
-          ]}
-        />
+        <fieldset className={styles.form} disabled={busy}>
+          <Segmented<ExportFormat>
+            label={t('export.format')}
+            value={format}
+            onChange={setFormat}
+            options={[
+              { value: 'png', label: t('export.png') },
+              { value: 'pdf', label: t('export.pdf.label') },
+              ...(markdown === null
+                ? []
+                : [{ value: 'markdown' as const, label: t('export.markdown.label') }]),
+            ]}
+          />
+        </fieldset>
         {format === 'png' && <PngExportPanel {...panel} />}
         {format === 'pdf' && <PdfExportPanel {...panel} boards={boards} />}
         {format === 'markdown' && markdown !== null && (

@@ -46,6 +46,8 @@ function pointerHandlers(tool: PaletteTool, parts: DragParts, click: () => void)
   return {
     onPointerDown: (event: ReactPointerEvent<HTMLButtonElement>) => {
       if (event.button !== 0) return;
+      // После протяжки пальцем click не приходит: старый запрет съел бы это нажатие.
+      suppressClick.current = false;
       press.current = { tool, start: { x: event.clientX, y: event.clientY }, dragging: false };
       event.currentTarget.setPointerCapture(event.pointerId);
     },

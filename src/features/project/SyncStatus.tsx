@@ -8,7 +8,7 @@ import styles from './Project.module.css';
 function DeviceList({ folder }: { readonly folder: string }) {
   const { services } = useWorkspace();
   const deviceId = useWorkspaceState((state) => state.settings.deviceId);
-  const [devices, setDevices] = useState<readonly ProjectDevice[] | null>(null);
+  const [devices, setDevices] = useState<readonly ProjectDevice[] | 'failed' | null>(null);
   useEffect(() => {
     let active = true;
     projectLocation(services, folder)
@@ -19,13 +19,14 @@ function DeviceList({ folder }: { readonly folder: string }) {
         },
         (error: unknown) => {
           console.error('Список устройств не прочитан', error);
-          if (active) setDevices([]);
+          if (active) setDevices('failed');
         },
       );
     return () => {
       active = false;
     };
   }, [services, folder]);
+  if (devices === 'failed') return <p role="alert">{t('project.sync.failed')}</p>;
   if (devices === null) return <p>{t('project.loading')}</p>;
   return (
     <ul className={styles.devices}>

@@ -1,4 +1,5 @@
 import type { AssetStore } from '../../data';
+import { t } from '../../i18n';
 
 /** Учитываются файлы, которые запросили именно экспортные карточки, включая картинки сущностей. */
 export function trackExportAssets(base: AssetStore | null) {
@@ -25,7 +26,7 @@ export function trackExportAssets(base: AssetStore | null) {
       const unsubscribe = base.subscribe(check);
       const timer = setTimeout(() => {
         unsubscribe();
-        reject(new Error('Файлы не прочитаны вовремя'));
+        reject(new Error(t('export.filesTimeout')));
       }, 30_000);
       check();
     });

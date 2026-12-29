@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as Y from 'yjs';
 import {
   createManualClock,
@@ -8,16 +8,18 @@ import {
   type ClipboardReader,
 } from '../../core';
 import { createAssetStore } from '../../data';
-import { createNote, copySelection } from './boardActions';
-import { appClipboard } from './clipboard';
+import { createNote } from './boardActions';
+import { copySelection } from './copySelection';
+import { NOTHING_COPIED, appClipboard } from './clipboard';
 import { clipboardFiles } from './clipboardFiles';
+import { rememberCopy } from './copying';
 import { NO_HOST } from './host';
 import { createBoardModel, type BoardModel } from './model';
 import { pasteFromApp } from './pasting';
 
 const models: BoardModel[] = [];
 afterEach(() => {
-  appClipboard.setState({ content: null, copiedAt: 0 });
+  appClipboard.setState(NOTHING_COPIED);
   for (const model of models.splice(0)) {
     model.destroy();
     model.doc.destroy();
@@ -96,6 +98,26 @@ describe('вставка системного буфера на доску', () 
     const model = setup(() => Promise.reject(new Error('not supported')));
     await pasteFromApp(model, { x: 100, y: 100 });
     expect(model.elements.getSnapshot().size).toBe(2);
+  });
+
+  it('картинка, скопированная в одном проекте, приносит свой файл в другой', async () => {
+    const source = setup(() => Promise.reject(new Error('не нужен')));
+    const target = setup(() => Promise.reject(new Error('not supported')));
+    const stored = await source.host.assets?.put(new Uint8Array([1, 2, 3]), 'image/png');
+    if (stored?.ok !== true) throw new Error('файл не записан');
+    const created = source.run({
+      kind: 'createElement',
+      type: 'image',
+      placement: { x: 0, y: 0, width: 100, height: 100 },
+      data: { asset: stored.value, naturalWidth: 10, naturalHeight: 10 },
+    })?.createdId;
+    if (created === undefined) throw new Error('нет картинки');
+    source.interaction.setState({ selection: new Set([created]) });
+    rememberCopy(source);
+    await pasteFromApp(target, { x: 0, y: 0 });
+    await vi.waitFor(() => {
+      expect(target.host.assets?.get(stored.value).status).toBe('ready');
+    });
   });
 
   it('WebView: получает файл из items, когда files пуст', () => {

@@ -1,4 +1,4 @@
-import { boardPath } from './board';
+import { boardPath, type Board } from './board';
 import type { BoardId, Timestamp } from './ids';
 
 /** Сколько удалённое лежит в корзине до окончательного удаления (ТЗ, раздел 3). */
@@ -19,4 +19,17 @@ export function isBoardInTrash<Id extends string = BoardId>(
     const deletedAt = deletedAtOf(id);
     return deletedAt !== null && deletedAt !== undefined;
   });
+}
+
+/** Доски вне корзины: у вложенных в удалённую доску своей отметки об удалении нет. */
+export function boardsOutsideTrash(boards: readonly Board[]): Board[] {
+  const byId = new Map(boards.map((board) => [board.id, board]));
+  return boards.filter(
+    (board) =>
+      !isBoardInTrash(
+        board.id,
+        (id) => byId.get(id)?.parentId,
+        (id) => byId.get(id)?.deletedAt,
+      ),
+  );
 }

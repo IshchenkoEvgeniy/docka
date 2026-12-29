@@ -87,11 +87,14 @@ async function fillBoard(
     if (from === undefined || to === undefined) continue;
     run({
       kind: 'createConnection',
-      from: { kind: 'element', elementId: from, side: 'auto' },
-      to: { kind: 'element', elementId: to, side: 'auto' },
+      from: { kind: 'element', elementId: from, side: connection.fromSide ?? 'auto' },
+      to: { kind: 'element', elementId: to, side: connection.toSide ?? 'auto' },
       style: {
         label: connection.label ?? '',
         ...(connection.lineStyle === undefined ? {} : { lineStyle: connection.lineStyle }),
+        ...(connection.color === undefined ? {} : { color: connection.color }),
+        ...(connection.startMarker === undefined ? {} : { startMarker: connection.startMarker }),
+        ...(connection.endMarker === undefined ? {} : { endMarker: connection.endMarker }),
       },
     });
   }

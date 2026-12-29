@@ -93,6 +93,46 @@ const lockedError = (ref: ProjectRef, config: McpConfig) =>
       'Закройте его или запустите этот сервер с другим --device.',
   );
 
+/** Проект, который правит другой сервер, только читается. */
+function readOnly(fs: FileSystem): FileSystem {
+  const skip = (): Promise<void> => Promise.resolve();
+  return {
+    ...fs,
+    writeFileAtomic: skip,
+    appendFile: skip,
+    removeFile: skip,
+    removeDirectory: skip,
+  };
+}
+
+/** Замок — до открытия: оно само пишет (миграция, корзина), а журнал устройства один на двоих. */
+async function openLocked(ref: ProjectRef, fs: FileSystem, config: McpConfig, deps: WorkspaceDeps) {
+  const own = await acquireLock(fs, config.deviceId, deps.lock);
+  const result = await openProject({
+    fs: own ? fs : readOnly(fs),
+    clock: deps.clock,
+    ids: deps.ids,
+    deviceId: config.deviceId,
+  });
+  if (!result.ok) {
+    if (own) await releaseLock(fs, config.deviceId, deps.lock.pid);
+    throw new ToolError(`Проект «${ref.name}» не открылся: ${result.error}`);
+  }
+  if (own) await recordDeviceName(fs, config.deviceId, config.deviceName);
+  return { project: result.value, own };
+}
+
+/** Не записалось — ИИ повторит вызов, поэтому несохранённое не должно остаться в памяти. */
+async function saveOrForget(project: OpenProject, forget: () => void): Promise<void> {
+  try {
+    await project.flushAll();
+  } catch (error: unknown) {
+    forget();
+    await project.close().catch(() => undefined);
+    throw error;
+  }
+}
+
 export function createWorkspace(config: McpConfig, deps: WorkspaceDeps): Workspace {
   const opened = new Map<string, Promise<OpenProject>>();
   /** Проекты, где замок устройства у этого процесса. */
@@ -102,12 +142,10 @@ export function createWorkspace(config: McpConfig, deps: WorkspaceDeps): Workspa
     const cached = opened.get(ref.path);
     if (cached !== undefined) return cached;
     const fs = deps.fsAt(ref.path);
-    const opening = openProject({ fs, clock: deps.clock, ids: deps.ids, deviceId: config.deviceId })
-      .then(async (result) => {
-        if (!result.ok) throw new ToolError(`Проект «${ref.name}» не открылся: ${result.error}`);
-        await recordDeviceName(fs, config.deviceId, config.deviceName);
-        if (await acquireLock(fs, config.deviceId, deps.lock)) locked.set(ref.path, result.value);
-        return result.value;
+    const opening = openLocked(ref, fs, config, deps)
+      .then(({ project, own }) => {
+        if (own) locked.set(ref.path, project);
+        return project;
       })
       .catch((error: unknown) => {
         opened.delete(ref.path);
@@ -129,7 +167,7 @@ export function createWorkspace(config: McpConfig, deps: WorkspaceDeps): Workspa
       try {
         return await action(project);
       } finally {
-        await project.flushAll();
+        await saveOrForget(project, () => opened.delete(ref.path));
       }
     },
     close: async () => {

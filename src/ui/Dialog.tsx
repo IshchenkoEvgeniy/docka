@@ -3,6 +3,9 @@ import { Button } from './Button';
 import styles from './Dialog.module.css';
 import { keepDialogFocus } from './dialogFocus';
 
+const FIELD = ':not([type="checkbox"], [type="radio"], [type="file"], [disabled])';
+const FIRST_FIELD = `input${FIELD}, textarea${FIELD}`;
+
 interface DialogProps {
   readonly title: string;
   /** Подпись кнопки закрытия (ui не знает о переводах — текст передаёт вызывающий). */
@@ -15,10 +18,19 @@ interface DialogProps {
 export function Dialog({ title, closeLabel, onClose, children }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const previousFocus = useRef(document.activeElement);
+  const pressedBackdrop = useRef(false);
+  const requestClose = (): void => {
+    // Поля записывают введённое при уходе из них.
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    onClose();
+  };
   useEffect(() => {
     const dialog = ref.current;
     const previous = previousFocus.current;
     dialog?.showModal();
+    // Окно открывают, чтобы ввести: курсор сразу в поле. На телефоне это вызвало бы клавиатуру.
+    if (dialog !== null && window.matchMedia('(pointer: fine)').matches)
+      dialog.querySelector<HTMLElement>(FIRST_FIELD)?.focus();
     return () => {
       dialog?.close();
       if (previous instanceof HTMLElement && previous.isConnected) previous.focus();
@@ -33,19 +45,23 @@ export function Dialog({ title, closeLabel, onClose, children }: DialogProps) {
       onKeyDown={keepDialogFocus}
       onCancel={(event) => {
         event.preventDefault();
-        onClose();
+        requestClose();
       }}
     >
       <div
         className={styles.backdrop}
         onPointerDown={(event) => {
-          if (event.target === event.currentTarget) onClose();
+          pressedBackdrop.current = event.target === event.currentTarget;
+        }}
+        onClick={(event) => {
+          // Выделение текста, законченное за краем окна, его не закрывает.
+          if (pressedBackdrop.current && event.target === event.currentTarget) requestClose();
         }}
       >
         <div className={styles.dialog}>
           <header className={styles.header}>
             <h2 className={styles.title}>{title}</h2>
-            <Button variant="ghost" onClick={onClose} autoFocus>
+            <Button variant="ghost" onClick={requestClose}>
               {closeLabel}
             </Button>
           </header>

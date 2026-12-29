@@ -9,8 +9,9 @@ import type { BoardModel } from './model';
  */
 export async function enrichElement(model: BoardModel, elementId: string): Promise<void> {
   const element = model.elements.getSnapshot().get(elementId);
-  const enrich = element === undefined ? null : definitionFor(element.type).enrich;
-  if (element === undefined || enrich === null) return;
+  if (element === undefined) return;
+  const { enrich, enrichSource } = definitionFor(element.type);
+  if (enrich === null) return;
   const network = model.host.network;
   if (network === null) {
     model.showNotice(t('board.notice.noNetwork'));
@@ -18,7 +19,12 @@ export async function enrichElement(model: BoardModel, elementId: string): Promi
   }
   try {
     const changes = await enrich(element.data, { network, assets: model.host.assets });
+    const current = model.elements.getSnapshot().get(elementId);
+    // Пока шёл запрос, адрес сменили: превью старого сайта на новой ссылке не нужно.
+    if (current === undefined || enrichSource(current.data) !== enrichSource(element.data)) return;
     if (changes === null) return;
+    // Превью приходит и через полминуты: карточка вырастет, её высоту нужно записать.
+    model.markForMeasure([elementId]);
     const result = fillElementData(model.doc, elementId, changes, model.now());
     if (!result.ok) console.error('Превью не записано', result.error);
   } catch (error: unknown) {

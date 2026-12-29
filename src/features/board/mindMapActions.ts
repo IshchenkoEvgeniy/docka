@@ -15,6 +15,7 @@ import { definitionFor } from '../../elements';
 import { t } from '../../i18n';
 import type { BoardModel } from './model';
 import type { MindMapSnapshot } from './mindMapView';
+import { selectElements } from './selecting';
 
 /**
  * Действия майнд-карты (ADR 0011). Модуль не зависит от boardActions: тот вызывает
@@ -40,7 +41,8 @@ export function canJoinMindMap(element: BoardElement): boolean {
 
 function editNew(model: BoardModel, id: string): void {
   model.markForMeasure([id]);
-  model.interaction.setState({ selection: new Set([id]), editingId: id });
+  selectElements(model, [id]);
+  model.interaction.setState({ editingId: id });
 }
 
 /** Новая пустая заметка — ветка (child) или соседняя; сразу открывается на правку. */
@@ -83,7 +85,7 @@ export function createMindMap(model: BoardModel, at: Point): void {
     if (id === undefined) return;
     model.run({ kind: 'makeMindMapRoot', elementId: id as ElementId }); // id новой заметки
     model.markForMeasure([id]);
-    model.interaction.setState({ selection: new Set([id]) });
+    selectElements(model, [id]);
   });
 }
 
@@ -116,8 +118,7 @@ export function selectMindMapNeighbor(model: BoardModel, arrow: MindMapArrow): b
   const node = selectedMindMapNode(model);
   if (node === null) return false;
   const next = mindMapNeighbor(model.mindMaps.getSnapshot().forest, node.id, arrow);
-  if (next !== null && model.elements.getSnapshot().has(next))
-    model.interaction.setState({ selection: new Set([next]) });
+  if (next !== null && model.elements.getSnapshot().has(next)) selectElements(model, [next]);
   return true;
 }
 
@@ -125,6 +126,17 @@ export function selectMindMapNeighbor(model: BoardModel, arrow: MindMapArrow): b
 export function revealMindMapNode(model: BoardModel, id: string): void {
   if (!model.mindMaps.getSnapshot().hidden.has(id)) return;
   model.run({ kind: 'revealMindMapNode', elementId: id as ElementId }); // скрытый узел доски
+}
+
+/** Убрать линию к родителю: лист выходит из карты, узел с ветками становится корнем своей карты. */
+export function detachMindMapNode(model: BoardModel, nodeId: string): void {
+  const node = mindMapNode(model, nodeId);
+  if (typeof node?.parentId !== 'string') return;
+  const elementId = node.id as ElementId; // узел доски
+  model.run({
+    kind: node.children.length === 0 ? 'removeFromMindMap' : 'detachMindMapBranch',
+    elementId,
+  });
 }
 
 /** Перекрасить ветку целиком цветом узла. */
@@ -241,5 +253,5 @@ export function createMindMapFromOutline(
   const created = model.run({ kind: 'createElements', elements });
   const ids = created?.createdIds ?? [];
   model.markForMeasure(ids);
-  if (ids[0] !== undefined) model.interaction.setState({ selection: new Set([ids[0]]) });
+  if (ids[0] !== undefined) selectElements(model, [ids[0]]);
 }

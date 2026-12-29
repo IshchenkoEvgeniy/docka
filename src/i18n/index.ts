@@ -38,11 +38,13 @@ export function currentLanguage(): string {
   return instance.language;
 }
 
-/** Дата и время по правилам текущего языка: «31 октября, 18:05». */
+/** Дата и время по правилам текущего языка: «31 октября, 18:05»; прошлые годы — с годом. */
 export function formatDateTime(milliseconds: number): string {
+  const thisYear = new Date(milliseconds).getFullYear() === new Date().getFullYear();
   return new Intl.DateTimeFormat(instance.language, {
     day: 'numeric',
     month: 'long',
+    ...(thisYear ? {} : { year: 'numeric' }),
     hour: '2-digit',
     minute: '2-digit',
   }).format(milliseconds);

@@ -364,3 +364,8 @@
 .emptyState .empty {
   margin: 0;
 }
+
+.favorite {
+  display: inline-flex;
+  align-items: center;
+}

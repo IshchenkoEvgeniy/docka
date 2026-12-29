@@ -152,11 +152,64 @@ function createMeasureTracker(
 }
 
 /** Выделение не должно ссылаться на удалённое (отмена, корзина, правка с другого устройства). */
-function pruneSelection(elements: BoardElementsStore, interaction: InteractionStore): void {
-  const { selection } = interaction.getState();
+function pruneSelection(
+  elements: BoardElementsStore,
+  interaction: InteractionStore,
+  isLine: (id: string) => boolean,
+): void {
+  const { selection, connectionSelection } = interaction.getState();
+  const lines = [...connectionSelection].filter(isLine);
+  if (lines.length !== connectionSelection.size)
+    interaction.setState({ connectionSelection: new Set(lines) });
   const snapshot = elements.getSnapshot();
   const kept = [...selection].filter((id) => snapshot.has(id));
   if (kept.length !== selection.size) interaction.setState({ selection: new Set(kept) });
+}
+
+function keepSelectionValid(
+  elements: BoardElementsStore,
+  connections: Pick<BoardModel['connections'], 'getSnapshot' | 'subscribe'>,
+  maps: MindMapView['maps'],
+  interaction: InteractionStore,
+): () => void {
+  /** Стрелка или линия ветви (её id — узел, у которого есть родитель). */
+  const isLine = (id: string): boolean =>
+    connections.getSnapshot().has(id) ||
+    typeof maps.getSnapshot().forest.nodes.get(id)?.parentId === 'string';
+  const prune = (): void => {
+    pruneSelection(elements, interaction, isLine);
+  };
+  const stops = [elements.subscribe(prune), connections.subscribe(prune)];
+  return () => {
+    stops.forEach((stop) => {
+      stop();
+    });
+  };
+}
+
+/** Колонки, в которых лежат элементы: после удаления карточки колонка становится ниже. */
+function parentsOf(elements: BoardElementsStore, ids: readonly string[]): string[] {
+  const snapshot = elements.getSnapshot();
+  return ids.flatMap((id) => snapshot.get(id)?.parentId ?? []);
+}
+
+/** Отмена меняет текст и состав колонок: у затронутых карточек высота измеряется заново. */
+function measuredUndo(
+  undo: CombinedUndoHistory,
+  elements: BoardElementsStore,
+  mark: BoardModel['markForMeasure'],
+): CombinedUndoHistory {
+  const measured = (step: () => boolean) => (): boolean => {
+    const before = elements.getSnapshot();
+    const done = step();
+    const after = elements.getSnapshot();
+    const changed = [...new Set([...before.keys(), ...after.keys()])].filter(
+      (id) => before.get(id) !== after.get(id),
+    );
+    mark(changed.flatMap((id) => [id, (after.get(id) ?? before.get(id))?.parentId ?? id]));
+    return done;
+  };
+  return { ...undo, undo: measured(undo.undo), redo: measured(undo.redo) };
 }
 
 /** История доски; правки сущностей с этой доски отменяются той же историей (ADR 0004). */
@@ -213,9 +266,7 @@ export function createBoardModel(
   const measure = createMeasureTracker(interaction);
   const settings = createStore<BoardSettings>(() => INITIAL_SETTINGS);
   const { notice, showNotice, stopNotices } = createNotices();
-  const unsubscribe = elements.subscribe(() => {
-    pruneSelection(elements, interaction);
-  });
+  const unsubscribe = keepSelectionValid(elements, connections, maps, interaction);
   return {
     doc,
     boardId,
@@ -224,7 +275,7 @@ export function createBoardModel(
     elements,
     mindMaps: maps,
     connections,
-    undo,
+    undo: measuredUndo(undo, elements, measure.markForMeasure),
     interaction,
     settings,
     drawing: createDrawingTool(),
@@ -232,8 +283,13 @@ export function createBoardModel(
     showNotice,
     ...documentParts(doc, environment),
     run: (command) => {
+      const columns =
+        command.kind === 'deleteElements' ? parentsOf(elements, command.elementIds) : [];
       const result = executeBoardCommand(doc, boardId, command, environment);
-      if (result.ok) return result.value;
+      if (result.ok) {
+        measure.markForMeasure(columns);
+        return result.value;
+      }
       showNotice(result.error);
       return null;
     },

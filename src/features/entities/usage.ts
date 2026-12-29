@@ -1,5 +1,5 @@
 import type * as Y from 'yjs';
-import { mentionedIds, type Board, type BoardId } from '../../core';
+import { boardsOutsideTrash, mentionedIds, type Board, type BoardId } from '../../core';
 import {
   entityTexts,
   fragmentToRich,
@@ -7,6 +7,7 @@ import {
   readElements,
   readEntities,
   textOf,
+  withBoard,
   type OpenProject,
 } from '../../data';
 import { definitionFor } from '../../elements';
@@ -61,15 +62,10 @@ export function mentionsInEntities(projectDoc: Y.Doc, entityId: string): string[
     .map((entity) => entity.id);
 }
 
-const liveBoards = (doc: Y.Doc): Board[] =>
-  readBoards(doc).items.filter((board) => board.deletedAt === null);
+const liveBoards = (doc: Y.Doc): Board[] => boardsOutsideTrash(readBoards(doc).items);
 
-async function scanProjectBoard(project: OpenProject, board: Board) {
-  const wasOpen = project.openBoardIds().includes(board.id);
-  const stored = await project.openBoard(board.id);
-  const counts = scanBoard(stored.doc);
-  if (!wasOpen) await project.closeBoard(board.id);
-  return counts;
+function scanProjectBoard(project: OpenProject, board: Board) {
+  return withBoard(project, board.id, (stored) => scanBoard(stored.doc));
 }
 
 export async function findEntityUsage(

@@ -6,6 +6,13 @@ import styles from './Properties.module.css';
 
 const KINDS: readonly PropertyKind[] = ['text', 'number', 'boolean', 'date', 'list', 'link'];
 
+/** Сегодня по местному времени: по UTC ночью получилось бы вчера. */
+function localToday(): string {
+  const now = new Date();
+  const pad = (part: number) => String(part).padStart(2, '0');
+  return `${String(now.getFullYear())}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
 /** Пустое значение нового свойства выбранного вида. */
 function emptyValue(kind: PropertyKind): PropertyValue {
   switch (kind) {
@@ -14,7 +21,7 @@ function emptyValue(kind: PropertyKind): PropertyValue {
     case 'boolean':
       return { kind, value: false };
     case 'date':
-      return { kind, value: new Date().toISOString().slice(0, 10) };
+      return { kind, value: localToday() };
     case 'list':
       return { kind, value: [] };
     case 'link':
@@ -67,6 +74,7 @@ export function AddPropertyForm({ taken, onAdd, onCancel }: AddPropertyFormProps
           </option>
         ))}
       </select>
+      {taken.has(key) && <p role="alert">{t('documents.properties.taken')}</p>}
       <Button type="submit" variant="primary" disabled={key === '' || taken.has(key)}>
         {t('documents.properties.add')}
       </Button>

@@ -127,7 +127,12 @@ function attach(state: State, command: Of<'attachToMindMap'>): Result<MindMapPla
   let order = orderAfterLast(state.forest, command.parentId);
   const side = sideFor(state, command.parentId);
   const oldRoots: string[] = [];
-  for (const id of command.elementIds) {
+  // Узел, чей предок тоже переносится, едет в его ветке и остаётся его потомком.
+  const moved = command.elementIds.filter(
+    (id) =>
+      !command.elementIds.some((other) => other !== id && isInBranch(state.forest, other, id)),
+  );
+  for (const id of moved) {
     const element = living(state, id);
     if (!element.ok) return element;
     if (isInBranch(state.forest, id, command.parentId))

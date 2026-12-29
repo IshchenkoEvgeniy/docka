@@ -80,6 +80,7 @@ export const image = defineElement<ImageData>({
   activate: 'view',
   createData: () => ({ asset: '', naturalWidth: 1, naturalHeight: 1 }),
   View: ImageView,
+  picture: (data) => data.asset,
   Viewer: ImageFullView,
   comment: {
     read: commentOf,

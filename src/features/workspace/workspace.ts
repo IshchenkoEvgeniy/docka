@@ -1,6 +1,6 @@
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { BoardId, DeviceSettings, DocumentId, Favorite } from '../../core';
-import { samePath, saveDeviceSettings, type CameraMemory } from '../../data';
+import { samePath, saveDeviceSettings, saveSharedInbox, type CameraMemory } from '../../data';
 import type { AppServices, SharedItem } from './services';
 
 /** Где пользователь сейчас: главный экран, настройки, доска или документ проекта. */
@@ -18,6 +18,8 @@ export type Route =
 export interface WorkspaceState {
   readonly settings: DeviceSettings;
   readonly route: Route;
+  /** Экран, с которого открыли настройки: туда ведёт «Назад». */
+  readonly previous: Route;
   /** Полученное через «Поделиться», ещё не положенное на доску. */
   readonly inbox: readonly SharedItem[];
 }
@@ -28,6 +30,8 @@ export interface Workspace {
   readonly cameras: CameraMemory;
   readonly store: StoreApi<WorkspaceState>;
   readonly updateSettings: (changes: Partial<Omit<DeviceSettings, 'version' | 'deviceId'>>) => void;
+  /** Новая папка проектов; true — выбор записан на диск, можно перезапускаться. */
+  readonly changeProjectsFolder: (folder: string | null) => Promise<boolean>;
   readonly openProject: (folder: string, boardId?: BoardId | null) => void;
   /** null — экран досок проекта. */
   readonly openBoard: (boardId: BoardId | null) => void;
@@ -90,7 +94,11 @@ function navigation(
       store.setState({ route: { screen: 'home' } });
     },
     openSettings: () => {
-      store.setState({ route: { screen: 'settings' } });
+      const { route, previous } = store.getState();
+      store.setState({
+        route: { screen: 'settings' },
+        previous: route.screen === 'settings' ? previous : route,
+      });
     },
     restoreRoute: (route) => {
       store.setState({ route });
@@ -106,49 +114,73 @@ function navigation(
   };
 }
 
+/** Полученное лежит и на диске, пока доска его не заберёт. Записи идут по очереди. */
+function keepInbox(store: StoreApi<WorkspaceState>, services: AppServices): void {
+  let saving = Promise.resolve();
+  store.subscribe(({ inbox }, previous) => {
+    if (inbox === previous.inbox) return;
+    saving = saving
+      .then(() => saveSharedInbox(services.settingsFs, inbox))
+      .catch((error: unknown) => {
+        console.error('Полученное через «Поделиться» не сохранено', error);
+      });
+  });
+}
+
+/** Записи идут по очереди: последняя всегда побеждает. Результат — true, когда записано. */
+function settingsWriter(store: StoreApi<WorkspaceState>, services: AppServices) {
+  let saving = Promise.resolve(true);
+  return (next: DeviceSettings): Promise<boolean> => {
+    store.setState({ settings: next });
+    saving = saving
+      .then(() => saveDeviceSettings(services.settingsFs, next))
+      .then(() => true)
+      .catch((error: unknown) => {
+        console.error('Настройки не сохранились', error);
+        return false;
+      });
+    return saving;
+  };
+}
+
 /** Состояние приложения на устройстве. Настройки сохраняются сразу после изменения. */
 export function createWorkspace(
   services: AppServices,
   settings: DeviceSettings,
   cameras: CameraMemory,
+  inbox: readonly SharedItem[] = [],
 ): Workspace {
   const store = createStore<WorkspaceState>(() => ({
     settings,
     route: { screen: 'home' },
-    inbox: [],
+    previous: { screen: 'home' },
+    inbox,
   }));
-  let saving = Promise.resolve();
-  const save = (next: DeviceSettings): void => {
-    store.setState({ settings: next });
-    // Записи идут по очереди: последняя всегда побеждает.
-    saving = saving
-      .then(() => saveDeviceSettings(services.settingsFs, next))
-      .catch((error: unknown) => {
-        console.error('Настройки не сохранились', error);
-      });
-  };
+  keepInbox(store, services);
+  const save = settingsWriter(store, services);
   const current = () => store.getState().settings;
   return {
     services,
     cameras,
     store,
     updateSettings: (changes) => {
-      save({ ...current(), ...changes });
+      void save({ ...current(), ...changes });
     },
+    changeProjectsFolder: (projectsFolder) => save({ ...current(), projectsFolder }),
     ...navigation(store),
     isFavorite: (folder, boardId) =>
       current().favorites.some((favorite) => sameFavorite(favorite, folder, boardId)),
     toggleFavorite: (favorite) => {
-      save({ ...current(), favorites: toggled(current().favorites, favorite) });
+      void save({ ...current(), favorites: toggled(current().favorites, favorite) });
     },
     addProjectPath: (path) => {
       const paths = current().projectPaths;
       if (!paths.some((known) => samePath(known, path)))
-        save({ ...current(), projectPaths: [...paths, path] });
+        void save({ ...current(), projectPaths: [...paths, path] });
     },
     removeProjectPath: (path) => {
       const settings = current();
-      save({
+      void save({
         ...settings,
         projectPaths: settings.projectPaths.filter((known) => !samePath(known, path)),
         favorites: settings.favorites.filter((favorite) => favorite.projectFolder !== path),

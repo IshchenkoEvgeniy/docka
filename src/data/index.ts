@@ -28,7 +28,7 @@ export {
   fillElementData,
   executeProjectCommand,
 } from './commands';
-export type { CombinedUndoHistory, UndoHistory, UndoOptions } from './commands';
+export type { CombinedUndoHistory, UndoHistory, UndoStep, UndoOptions } from './commands';
 export {
   createBoardConnectionsStore,
   createBoardElementsStore,
@@ -70,6 +70,8 @@ export {
 } from './projectDocument';
 export { createRecord, readCollection, updateRecord } from './yjsRecords';
 export type { ReadResult, RecordMap } from './yjsRecords';
+export { withBoard, withText } from './documentAccess';
+export { loadSharedInbox, saveSharedInbox } from './sharedInbox';
 export { SETTINGS_FILE, loadDeviceSettings, saveDeviceSettings } from './deviceSettings';
 export type { SettingsDefaults } from './deviceSettings';
 export {

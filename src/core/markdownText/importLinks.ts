@@ -5,8 +5,10 @@
  */
 
 const FILE_EMBED = /!\[\[([^[\]|#\n]+\.[A-Za-z0-9]{1,5})(\|[^[\]\n]*)?\]\]/g;
-const MARKDOWN_LINK = /(!?)\[([^\]\n]*)\]\(([^)\s]+)\)/g;
-const EXTERNAL = /^([a-z][a-z0-9+.-]*:|#|assets\/)/i;
+/** Адрес — в `<…>` (с пробелами) или как есть (со скобками внутри); за ним может быть подпись. */
+const MARKDOWN_LINK =
+  /(!?)\[([^\]\n]*)\]\(\s*(?:<([^<>\n]+)>|((?:[^()\s]|\([^()\s]*\))+))(?:\s+"[^"\n]*")?\s*\)/g;
+const EXTERNAL = /^([a-z][a-z0-9+.-]*:|#|assets\/[0-9a-f]{64}\.)/i;
 
 /** Путь файла, на который ссылается документ, относительно корня импорта. */
 export function resolveImportPath(documentPath: string, target: string): string {
@@ -42,7 +44,9 @@ export function importFileLinks(
     const found = asset(name.trim(), true);
     return found === null ? whole : `![${fileName(name.trim())}](assets/${found})`;
   });
-  return embedded.replace(MARKDOWN_LINK, (whole, bang: string, label: string, target: string) => {
+  return embedded.replace(MARKDOWN_LINK, (whole, bang: string, label: string, ...rest) => {
+    const [spaced, plain] = rest as (string | undefined)[]; // группы адреса: одна из двух
+    const target = spaced ?? plain ?? '';
     if (EXTERNAL.test(target) || target.toLowerCase().endsWith('.md')) return whole;
     const found = asset(resolveImportPath(documentPath, target), false);
     return found === null ? whole : `${bang}[${label}](assets/${found})`;

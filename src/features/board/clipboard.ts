@@ -198,6 +198,14 @@ export function placePayload(payload: ClipboardPayload, center: Point): NewEleme
   });
 }
 
+export const NOTHING_COPIED = {
+  content: null,
+  copiedAt: 0,
+  written: false,
+  picture: null,
+  assets: new Map<string, Promise<Uint8Array | null>>(),
+};
+
 /**
  * Последнее скопированное в приложении: вставка из меню (у меню нет события paste)
  * и запасной путь, если система не сохранила свой формат.
@@ -205,7 +213,10 @@ export function placePayload(payload: ClipboardPayload, center: Point): NewEleme
 export const appClipboard = createStore<{
   readonly content: ClipboardContent | null;
   readonly copiedAt: number;
-}>(() => ({
-  content: null,
-  copiedAt: 0,
-}));
+  /** Копия попала и в системный буфер: тогда при вставке его содержимому можно верить. */
+  readonly written: boolean;
+  /** PNG, положенный в системный буфер: по нему узнаётся своя картинка. */
+  readonly picture: Uint8Array | null;
+  /** Файлы скопированных элементов: в другом проекте их может не быть. */
+  readonly assets: ReadonlyMap<string, Promise<Uint8Array | null>>;
+}>(() => NOTHING_COPIED);

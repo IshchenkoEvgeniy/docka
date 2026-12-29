@@ -1,6 +1,6 @@
 import { boundsOf, type Rect } from '../../canvas';
 import { t } from '../../i18n';
-import { exportFits, paddedBounds, type ExportPlan } from './plan';
+import { fittingScale, paddedBounds, type ExportPlan } from './plan';
 import { waitForPreviews } from './waitForPreview';
 
 export const nextFrame = (): Promise<void> =>
@@ -14,7 +14,14 @@ async function settleScene(node: HTMLElement): Promise<void> {
   await document.fonts.ready;
   await waitForPreviews(node);
   await nextFrame();
-  await Promise.all([...node.querySelectorAll('img')].map((img) => img.decode()));
+  const images = [...node.querySelectorAll('img')];
+  const decoded = await Promise.allSettled(images.map((img) => img.decode()));
+  decoded.forEach((result, index) => {
+    if (result.status === 'fulfilled') return;
+    // Одна битая картинка не срывает экспорт: вместо неё остаётся пустое место.
+    console.error('Картинка не вошла в экспорт', result.reason);
+    images[index]?.removeAttribute('src');
+  });
 }
 
 /** Реальная высота текста и ширина подписей могут отличаться от сохранённых размеров. */
@@ -65,10 +72,10 @@ export async function sceneBounds(node: HTMLElement, plan: ExportPlan): Promise<
 export async function capturePng(
   node: HTMLElement,
   plan: ExportPlan,
-  scale: number,
+  wanted: number,
 ): Promise<Uint8Array> {
   const bounds = await sceneBounds(node, plan);
-  if (!exportFits(bounds, scale)) throw new Error(t('export.tooLarge'));
+  const scale = fittingScale(bounds, wanted);
   showRegion(node, bounds);
   const { toBlob } = await import('html-to-image');
   const blob = await toBlob(node, renderOptions(bounds, scale));

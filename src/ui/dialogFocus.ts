@@ -1,9 +1,11 @@
 import type { KeyboardEvent } from 'react';
 
+const DIALOG = 'dialog, [role="dialog"]';
+
 /** Явный цикл Tab не даёт фокусу уходить из модального содержимого в оболочку WebView. */
-export function keepDialogFocus(event: KeyboardEvent<HTMLDialogElement>): void {
+export function keepDialogFocus(event: KeyboardEvent<HTMLElement>): void {
   if (event.key !== 'Tab') return;
-  if (event.target instanceof Element && event.target.closest('dialog') !== event.currentTarget)
+  if (event.target instanceof Element && event.target.closest(DIALOG) !== event.currentTarget)
     return;
   const selector = 'button, [href], input, select, textarea, [tabindex]';
   const nodes = [...event.currentTarget.querySelectorAll<HTMLElement>(selector)].filter(

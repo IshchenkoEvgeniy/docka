@@ -34,18 +34,29 @@ async function finish(
   project: OpenProject,
   environment: CommandEnvironment,
   template: Template | null,
-): Promise<void> {
+): Promise<boolean> {
+  let complete = true;
   if (template !== null) {
     const applied = await applyTemplate(project, environment, template, {
       boardId: project.meta.rootBoardId,
     });
-    if (!applied.ok) console.error('Шаблон проекта не применён', applied.error);
+    if (!applied.ok) {
+      console.error('Шаблон проекта не применён', applied.error);
+      complete = false;
+    }
   }
   await project.close();
+  return complete;
 }
 
 export type Placed =
-  { readonly ok: true; readonly key: string } | { readonly ok: false; readonly error: string };
+  | {
+      readonly ok: true;
+      readonly key: string;
+      /** Проект создан пустым: выбранный шаблон не применился. */
+      readonly templateFailed?: boolean;
+    }
+  | { readonly ok: false; readonly error: string };
 
 /** Новый проект: в папке проектов (parent = null) или в выбранной папке. */
 export async function createProjectAt(
@@ -61,14 +72,15 @@ export async function createProjectAt(
   if (inLibrary || services.openFolder === null) {
     const created = await createProjectIn(services.projectsFs, context, name);
     if (!created.ok) return created;
-    await finish(created.value.project, context, template);
-    return { ok: true, key: created.value.folder };
+    const complete = await finish(created.value.project, context, template);
+    return { ok: true, key: created.value.folder, templateFailed: !complete };
   }
   const folder = await services.openFolder(parent);
   const created = await createProjectIn(folder.fs, context, name);
   if (!created.ok) return created;
-  await finish(created.value.project, context, template);
-  return { ok: true, key: remember(workspace, joinPath(folder.path, created.value.folder)) };
+  const complete = await finish(created.value.project, context, template);
+  const key = remember(workspace, joinPath(folder.path, created.value.folder));
+  return { ok: true, key, templateFailed: !complete };
 }
 
 /** Уже существующий проект из любой папки (например, привезённый Syncthing отдельно). */

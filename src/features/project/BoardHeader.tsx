@@ -3,7 +3,7 @@ import type { OpenProject } from '../../data';
 import { t } from '../../i18n';
 import { Button } from '../../ui';
 import { Breadcrumbs } from './Breadcrumbs';
-import { BoardsButton, FavoriteButton, SearchButtons, pathTo } from './ProjectParts';
+import { BackButton, BoardsButton, FavoriteButton, SearchButtons, pathTo } from './ProjectParts';
 import { SyncStatus } from './SyncStatus';
 import styles from './Project.module.css';
 
@@ -48,6 +48,28 @@ export function BoardHeader(props: {
       />
       <SyncStatus folder={folder} />
       <FavoriteButton project={project} folder={folder} board={board} />
+    </header>
+  );
+}
+
+/** Шапка экрана досок проекта: назад, название, поиск, сущности, документы, синхронизация. */
+export function GalleryHeader(props: {
+  readonly name: string;
+  readonly folder: string;
+  readonly onSearch: () => void;
+  readonly onLibrary: () => void;
+  readonly onDocuments: () => void;
+}) {
+  return (
+    <header className={styles.header}>
+      <BackButton />
+      <h1 className={styles.projectTitle}>{props.name}</h1>
+      <SearchButtons
+        onSearch={props.onSearch}
+        onLibrary={props.onLibrary}
+        onDocuments={props.onDocuments}
+      />
+      <SyncStatus folder={props.folder} />
     </header>
   );
 }

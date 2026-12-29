@@ -17,6 +17,7 @@ export interface EntityLinks {
   readonly directory: EntityDirectory;
   readonly assets: AssetStore | null;
   readonly openEntity: (entityId: string) => void;
+  readonly openUrl: (url: string) => void;
   /** Теги проекта (ADR 0006): для «#» в тексте и чипов тегов. */
   readonly tags: Live<Tag>;
   /** Новый тег по имени из текста («#новый»); null — не создан. */

@@ -10,6 +10,7 @@ import type { BoardModel } from './model';
 import { selectedElements } from './boardActions';
 import { viewSize, worldPoint } from './view';
 import styles from './FrameNavigator.module.css';
+import { selectElements } from './selecting';
 
 /** Обвести выделенное или создать пустую зону в центре видимой части доски. */
 function addFrame(model: BoardModel, controls: CameraControls): void {
@@ -40,11 +41,9 @@ function addFrame(model: BoardModel, controls: CameraControls): void {
     data: {},
     richText: plainToRichText(''),
   });
-  if (result?.createdId !== undefined)
-    model.interaction.setState({
-      selection: new Set([result.createdId]),
-      editingId: result.createdId,
-    });
+  if (result?.createdId === undefined) return;
+  selectElements(model, [result.createdId]);
+  model.interaction.setState({ editingId: result.createdId });
 }
 
 function visitFrame(model: BoardModel, controls: CameraControls, frame: BoardElement): void {
@@ -54,7 +53,7 @@ function visitFrame(model: BoardModel, controls: CameraControls, frame: BoardEle
   // Панель закрывается при переходе, поэтому рамка получает всю доступную ширину.
   const camera = fitBounds(frame, { ...size, height: Math.max(1, size.height - 80) });
   controls.controller.setCamera({ ...camera, offsetY: camera.offsetY + 80 });
-  model.interaction.setState({ selection: new Set([frame.id]) });
+  selectElements(model, [frame.id]);
 }
 
 /** Список геометрических зон: работает и для рамок вне текущего экрана. */

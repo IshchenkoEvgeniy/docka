@@ -32,7 +32,7 @@ export async function createDocumentWithText(
   if (id === null) return null;
   const stored = await session.project.openText(id);
   stored.doc.transact(() => {
-    documentTextOf(stored.doc).insert(0, markdown);
+    documentTextOf(stored.doc).insert(0, markdown.replace(/\r\n?/g, '\n'));
   }, LOCAL_ORIGIN);
   return id;
 }

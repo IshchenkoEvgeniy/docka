@@ -30,4 +30,23 @@ describe('импорт Markdown: ссылки на файлы', () => {
       names: ['a.png'],
     });
   });
+
+  it('адрес со скобками, пробелами в <…> и подписью; чужая папка assets — не файлы проекта', () => {
+    const seen: string[] = [];
+    const text =
+      '![а](карта(1).png) ![б](<мой план.png>) ![в](вид.png "Подпись") ![г](assets/фото.png)';
+    const result = importFileLinks(text, 'Сюжет.md', (path) => {
+      seen.push(path);
+      return 'f.png';
+    });
+    expect(seen).toEqual(['карта(1).png', 'мой план.png', 'вид.png', 'assets/фото.png']);
+    expect(result).toBe(
+      '![а](assets/f.png) ![б](assets/f.png) ![в](assets/f.png) ![г](assets/f.png)',
+    );
+  });
+
+  it('файл проекта повторно не переводится', () => {
+    const text = `![а](assets/${'a'.repeat(64)}.png)`;
+    expect(importFileLinks(text, 'Сюжет.md', () => 'другой.png')).toBe(text);
+  });
 });

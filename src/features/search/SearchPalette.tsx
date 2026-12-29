@@ -2,11 +2,11 @@ import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
 import type { Board } from '../../core';
 import { definitionFor, typeName, useEntityTypes, useTags } from '../../elements';
 import { t } from '../../i18n';
-import { cx } from '../../ui';
+import { cx, keepDialogFocus } from '../../ui';
 import { matchCommands, type PaletteCommand } from './commands';
 import { PaletteFilters } from './PaletteFilters';
 import type { SearchDoc } from './searchDocs';
-import { NO_FILTERS, type SearchFilters, type SearchIndex } from './searchIndex';
+import { MAX_RESULTS, NO_FILTERS, type SearchFilters, type SearchIndex } from './searchIndex';
 import styles from './Search.module.css';
 
 export interface SearchPaletteProps {
@@ -43,6 +43,22 @@ function useRefreshed(index: SearchIndex): boolean {
   return ready;
 }
 
+/** Выбранная стрелками строка остаётся видимой. */
+const showActive = (row: HTMLElement | null): void => {
+  row?.scrollIntoView({ block: 'nearest' });
+};
+
+/** После закрытия фокус возвращается туда, откуда открыли поиск. */
+function useReturnFocus(): void {
+  const [previous] = useState(() => document.activeElement);
+  useEffect(
+    () => () => {
+      if (previous instanceof HTMLElement && previous.isConnected) previous.focus();
+    },
+    [previous],
+  );
+}
+
 /** Где лежит найденное: доска элемента, тип сущности. */
 function useContextOf(boards: readonly Board[]) {
   const types = useEntityTypes();
@@ -73,6 +89,11 @@ export function SearchPalette({
   const [filters, setFilters] = useState<SearchFilters>(NO_FILTERS);
   const [active, setActive] = useState(0);
   const contextOf = useContextOf(boards);
+  useReturnFocus();
+  const changeFilters = (next: SearchFilters): void => {
+    setFilters(next);
+    setActive(0);
+  };
   const rows = useMemo((): Row[] => {
     const found = ready ? index.search(query, filters, tags) : [];
     return [
@@ -91,7 +112,6 @@ export function SearchPalette({
     else if (event.key === 'ArrowUp')
       setActive((active - 1 + rows.length) % Math.max(1, rows.length));
     else if (event.key === 'Enter') choose(rows[active]);
-    else if (event.key === 'Escape') onClose();
     else return;
     event.preventDefault();
   };
@@ -107,6 +127,10 @@ export function SearchPalette({
         role="dialog"
         aria-modal="true"
         aria-label={t('search.title')}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') onClose();
+          keepDialogFocus(event);
+        }}
       >
         <input
           className={styles.query}
@@ -120,10 +144,13 @@ export function SearchPalette({
           }}
           onKeyDown={onKeyDown}
         />
-        <PaletteFilters filters={filters} boards={boards} now={now} onChange={setFilters} />
+        <PaletteFilters filters={filters} boards={boards} now={now} onChange={changeFilters} />
         {!ready && <p className={styles.status}>{t('search.indexing')}</p>}
         {ready && rows.length === 0 && query.trim() !== '' && (
           <p className={styles.status}>{t('search.nothing')}</p>
+        )}
+        {rows.length >= MAX_RESULTS && (
+          <p className={styles.status}>{t('search.limited', { count: MAX_RESULTS })}</p>
         )}
         <ul className={styles.results} role="listbox" aria-label={t('search.results')}>
           {rows.map((row, position) => (
@@ -133,7 +160,8 @@ export function SearchPalette({
                 role="option"
                 aria-selected={position === active}
                 className={cx(styles.result, position === active && styles.active)}
-                onPointerEnter={() => {
+                ref={position === active ? showActive : undefined}
+                onPointerMove={() => {
                   setActive(position);
                 }}
                 onClick={() => {

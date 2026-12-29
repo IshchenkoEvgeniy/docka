@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import type { FileSaver } from '../../core';
 import type { ElementRuntime } from '../../elements';
 import { t } from '../../i18n';
@@ -17,15 +18,21 @@ export function PdfExportPanel({
   title,
   boards,
   scopeOptions,
+  onBusy,
 }: {
   readonly source: ExportSource;
   readonly runtime: ElementRuntime;
   readonly save: FileSaver;
   readonly title: string;
+  readonly onBusy: (busy: boolean) => void;
   readonly boards: PdfBoards;
   readonly scopeOptions: readonly { readonly value: ExportScope; readonly label: string }[];
 }) {
   const state = usePdfExport(source, runtime, save, title, boards);
+  const { busy } = state;
+  useEffect(() => {
+    onBusy(busy);
+  }, [busy, onBusy]);
   return (
     <>
       <div className={styles.form} aria-busy={state.busy}>
@@ -80,7 +87,7 @@ export function PdfExportPanel({
           {state.busy ? t('export.pdf.busy') : t('export.pdf.save')}
         </Button>
       </div>
-      <ExportStaging job={state.job} transparent={false} sceneRef={state.sceneRef} />
+      <ExportStaging job={state.job} transparent={false} light sceneRef={state.sceneRef} />
     </>
   );
 }

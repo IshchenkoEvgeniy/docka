@@ -177,6 +177,7 @@ createRoot(root).render(
       assets,
       createTag: () => null,
       openEntity: ignore,
+      openUrl: ignore,
       directory: {
         entities: { subscribe: () => ignore, getSnapshot: () => entities },
         types: { subscribe: () => ignore, getSnapshot: () => types },

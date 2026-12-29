@@ -7,6 +7,7 @@ import {
 } from '../../elements';
 import type { ClipboardPayload } from './clipboard';
 import type { BoardModel } from './model';
+import { selectElements } from './selecting';
 
 /**
  * Элементы-представления сущностей (ADR 0004). При копировании пользователь выбирает:
@@ -26,8 +27,7 @@ export function referencedEntities(model: BoardModel, elements: readonly NewElem
 
 function create(model: BoardModel, elements: readonly NewElement[]): void {
   const result = model.run({ kind: 'createElements', elements });
-  if (result?.createdIds !== undefined)
-    model.interaction.setState({ selection: new Set(result.createdIds) });
+  if (result?.createdIds !== undefined) selectElements(model, result.createdIds);
 }
 
 /** Создаёт элементы; если среди них ссылки на сущности и ask — сначала спрашивает. */

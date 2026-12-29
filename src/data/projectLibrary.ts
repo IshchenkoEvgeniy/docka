@@ -48,7 +48,15 @@ export function sortProjects(entries: readonly ProjectEntry[]): ProjectEntry[] {
 export async function listProjects(fs: FileSystem): Promise<ProjectEntry[]> {
   const folders = (await fs.listDir('')).filter((name) => name.endsWith(PROJECT_EXTENSION));
   const entries = await Promise.all(
-    folders.map((folder) => readProjectEntry(scopedFileSystem(fs, folder), folder)),
+    folders.map((folder) =>
+      readProjectEntry(scopedFileSystem(fs, folder), folder).catch(
+        (error: unknown): ProjectEntry => {
+          // Занятый файл одного проекта не должен прятать весь список.
+          console.error('Проект не прочитан', folder, error);
+          return { status: 'broken', folder, error: String(error), modifiedAt: null };
+        },
+      ),
+    ),
   );
   return sortProjects(entries.filter((entry): entry is ProjectEntry => entry !== null));
 }

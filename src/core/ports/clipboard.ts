@@ -11,5 +11,14 @@ export interface SystemClipboard {
   readonly files: readonly ClipboardFile[];
 }
 
+/** Что положить в системный буфер: картинку (PNG) или, если её нет, текст. */
+export interface ClipboardOutput {
+  readonly text: string;
+  /** Обещание, а не байты: запись должна начаться сразу по действию пользователя. */
+  readonly png: Promise<Uint8Array> | null;
+}
+
+export type ClipboardWriter = (output: ClipboardOutput) => Promise<void>;
+
 /** Только явное действие пользователя; адаптер может отказать в доступе. */
 export type ClipboardReader = () => Promise<SystemClipboard>;

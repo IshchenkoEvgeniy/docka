@@ -7,10 +7,12 @@ import { ExportScene } from './ExportScene';
 export function ExportStaging({
   job,
   transparent,
+  light = false,
   sceneRef,
 }: {
   readonly job: ExportJob | null;
   readonly transparent: boolean;
+  readonly light?: boolean;
   readonly sceneRef: Ref<HTMLDivElement>;
 }) {
   const entities = useEntityLinks();
@@ -24,6 +26,7 @@ export function ExportStaging({
         plan={job.plan}
         runtime={job.runtime}
         transparent={transparent}
+        light={light}
         sceneRef={sceneRef}
       />
     </EntityContext.Provider>

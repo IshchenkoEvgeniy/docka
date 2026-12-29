@@ -21,6 +21,8 @@ export interface DocumentNotice {
 export interface DocumentAnchor {
   readonly documentId: DocumentId;
   readonly heading: string;
+  /** Который по счёту раздел с таким названием (с нуля). */
+  readonly index: number;
 }
 
 /** Документы открытого проекта: библиотека, команды, сообщения, переход к разделу. */

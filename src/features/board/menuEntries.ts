@@ -4,22 +4,21 @@ import { action } from './menuAction';
 import type { MenuEntry } from '../../ui';
 import {
   alignSelection,
-  copySelection,
   createNote,
   deleteSelection,
   distributeSelection,
-  duplicateSelection,
   reorderSelection,
   selectAll,
   selectedElements,
   toggleLockSelection,
 } from './boardActions';
-import { appClipboard } from './clipboard';
+import { copyToClipboards } from './copying';
+import { deleteCopied, duplicateSelection } from './copySelection';
 import type { BoardModel } from './model';
 import { connectionMenuEntries } from './connectionMenu';
 import { elementTypeEntries } from './elementMenu';
 import { mindMapArcEntries } from './mindMapArcMenu';
-import { mindMapEntries } from './mindMapMenu';
+import { mindMapEntries, mindMapLineEntries } from './mindMapMenu';
 import { pasteAsMindMap, pasteFromApp } from './pasting';
 
 export interface MenuContext {
@@ -79,11 +78,11 @@ function arrangeEntries(model: BoardModel, count: number): MenuEntry[] {
 
 function clipboardEntries(model: BoardModel, at: Point): MenuEntry[] {
   const copy = (): void => {
-    appClipboard.setState({ content: copySelection(model), copiedAt: Date.now() });
+    copyToClipboards(model);
   };
   const cut = (): void => {
     copy();
-    deleteSelection(model);
+    deleteCopied(model);
   };
   const paste = (): void => {
     void pasteFromApp(model, at);
@@ -202,7 +201,9 @@ export function boardMenuEntries(context: MenuContext): MenuEntry[] {
   const { target, model } = context;
   if (target.kind === 'connection') {
     const connection = model.connections.getSnapshot().get(target.id);
-    return connection === undefined ? [] : connectionMenuEntries(model, connection);
+    return connection === undefined
+      ? mindMapLineEntries(model, target.id)
+      : connectionMenuEntries(model, connection);
   }
   return target.kind === 'background' ? backgroundEntries(context) : elementEntries(context);
 }

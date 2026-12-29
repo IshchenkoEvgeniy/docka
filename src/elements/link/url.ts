@@ -1,14 +1,20 @@
 /** Адреса ссылок: распознавание во вставленном тексте и встраивание по белому списку (ADR 0005). */
 
 const SCHEME = /^https?:\/\//i;
-/** Похоже на адрес без схемы: «example.com/путь». */
-const BARE_HOST = /^[\p{L}\d-]+(\.[\p{L}\d-]+)+(:\d+)?(\/\S*)?$/u;
+/** Похоже на адрес без схемы: «example.com/путь». Зона — буквы: «1.5» и дата — не адреса. */
+const BARE_HOST = /^[\p{L}\d-]+(\.[\p{L}\d-]+)*\.(xn--[\da-z-]+|\p{L}{2,})(:\d+)?(\/\S*)?$/u;
+/** Имя файла без пути («README.md») — тоже не адрес, хотя такие зоны бывают. */
+const FILE_NAME =
+  /\.(md|txt|pdf|docx?|xlsx?|pptx?|csv|json|xml|ya?ml|zip|rar|7z|exe|png|jpe?g|gif|webp|svg|psd|mp[34]|wav|ogg|html?|css|jsx?|tsx?|py|rs|cs|cpp|sh)$/i;
+
+const isBareAddress = (value: string) =>
+  BARE_HOST.test(value) && (value.includes('/') || !FILE_NAME.test(value));
 
 /** Адрес из вставленного текста: одна строка, http/https (схему можно не писать); иначе null. */
 export function normalizeUrl(text: string): string | null {
   const value = text.trim();
   if (value === '' || /\s/.test(value) || value.length > 2000) return null;
-  const candidate = SCHEME.test(value) ? value : BARE_HOST.test(value) ? `https://${value}` : null;
+  const candidate = SCHEME.test(value) ? value : isBareAddress(value) ? `https://${value}` : null;
   if (candidate === null) return null;
   try {
     const url = new URL(candidate);

@@ -13,6 +13,7 @@ import {
 import { branchOf, isInBranch, type BoardElement, type ElementId } from '../../core';
 import { compareInColumn, definitionFor, withRegionContents } from '../../elements';
 import { t } from '../../i18n';
+import { ORDER_STEP, slotKeys } from './columnOrder';
 import { runMoves } from './runMoves';
 import { attachToMindMap, mindMapNode } from './mindMapActions';
 import { stopEditing } from './boardActions';
@@ -38,7 +39,6 @@ interface MoveSession {
 }
 
 const isContainer = (element: BoardElement) => definitionFor(element.type).container;
-const ORDER_STEP = 16;
 
 /** Соседи для прилипания: верхний уровень и только около экрана. */
 function neighbours(model: BoardModel, exclude: ReadonlySet<string>, view: Rect | null): Rect[] {
@@ -49,6 +49,19 @@ function neighbours(model: BoardModel, exclude: ReadonlySet<string>, view: Rect 
       !exclude.has(element.id) &&
       (area === null || intersects(area, element)),
   );
+}
+
+/** Колонки, куда можно положить взятое. */
+function columnTargets(
+  elements: Iterable<BoardElement>,
+  moved: ReadonlySet<string>,
+  view: GestureContext['view'],
+) {
+  return [...elements]
+    .filter(
+      (element) => isContainer(element) && element.parentId === null && !moved.has(element.id),
+    )
+    .map((element) => ({ id: element.id, rect: view.measure(element.id) ?? element }));
 }
 
 function startSession({ model, view, selection }: GestureContext): MoveSession | null {
@@ -77,14 +90,7 @@ function startSession({ model, view, selection }: GestureContext): MoveSession |
   if (bounds === null) return null;
   const ids = new Set(start.map((element) => element.id));
   const hasNodes = start.some((element) => mindMapNode(model, element.id) !== null);
-  const columns =
-    !regional && !hasNodes && start.some((element) => !isContainer(element))
-      ? [...snapshot.values()]
-          .filter(
-            (element) => isContainer(element) && element.parentId === null && !ids.has(element.id),
-          )
-          .map((element) => ({ id: element.id, rect: view.measure(element.id) ?? element }))
-      : [];
+  const droppable = !regional && !hasNodes && start.some((element) => !isContainer(element));
   const raise = new Set(
     start.flatMap((element) => (element.parentId === null ? [] : [element.parentId])),
   );
@@ -95,11 +101,20 @@ function startSession({ model, view, selection }: GestureContext): MoveSession |
     rects,
     bounds,
     others: neighbours(model, ids, view.getVisibleRect()),
-    columns,
+    columns: droppable ? columnTargets(snapshot.values(), ids, view) : [],
     raise,
     nodes: regional ? [] : nodeTargets(model, ids),
-    picked: picked.map((element) => element.id),
+    picked: topNodes(
+      model,
+      picked.map((element) => element.id),
+    ),
   };
+}
+
+/** Без узлов, чей предок тоже взят: они едут в его ветке и остаются его потомками. */
+function topNodes(model: BoardModel, ids: readonly string[]): string[] {
+  const { forest } = model.mindMaps.getSnapshot();
+  return ids.filter((id) => !ids.some((other) => other !== id && isInBranch(forest, other, id)));
 }
 
 /** Ветки взятых узлов едут вместе с ними (видимые; свёрнутые и так не на доске). */
@@ -164,12 +179,26 @@ function intoColumn(
     .map((element) => ({ element, y: center(context.view.measure(element.id) ?? element).y }));
   const incoming = dropped.map(({ element, rect }) => ({ element, y: center(rect).y }));
   const ordered = [...staying, ...incoming].sort((a, b) => a.y - b.y);
-  return ordered.map(({ element }, index) => ({
+  const place = (element: BoardElement, y: number): Placement => ({
     elementId: element.id,
     x: 0,
-    y: (index + 1) * ORDER_STEP,
+    y,
     parentId: columnId,
-  }));
+  });
+  // Оставшиеся карточки не трогаются: среди них может быть закреплённая.
+  const arriving = new Set(incoming.map(({ element }) => element.id));
+  const result: Placement[] = [];
+  for (let index = 0; index < ordered.length; index += 1) {
+    const next = ordered.findIndex((item, at) => at >= index && !arriving.has(item.element.id));
+    const run = ordered.slice(index, next === -1 ? undefined : next);
+    if (run.length === 0) continue;
+    const keys = slotKeys(ordered[index - 1]?.element.y, ordered[next]?.element.y, run.length);
+    if (keys === null)
+      return ordered.map(({ element }, at) => place(element, (at + 1) * ORDER_STEP));
+    run.forEach(({ element }, at) => result.push(place(element, keys[at] ?? 0)));
+    index += run.length - 1;
+  }
+  return result;
 }
 
 /** Куда легли элементы: в колонку, из колонки на доску или просто на новое место. */
@@ -246,11 +275,13 @@ export function moveHandlers(
         });
       return move !== null;
     },
-    updateMove: (delta) => {
+    updateMove: (delta, free) => {
       if (move === null) return;
       const moved = { ...move.bounds, x: move.bounds.x + delta.x, y: move.bounds.y + delta.y };
       const threshold = SNAP_THRESHOLD_PX / view.getCamera().zoom;
-      const snap = snapMove(moved, move.others, threshold, gridSnap() ? GRID_SIZE : null);
+      const snap = free
+        ? { dx: 0, dy: 0, guides: [] }
+        : snapMove(moved, move.others, threshold, gridSnap() ? GRID_SIZE : null);
       const dx = Math.round(delta.x + snap.dx);
       const dy = Math.round(delta.y + snap.dy);
       const target = dropTarget(move, dx, dy);

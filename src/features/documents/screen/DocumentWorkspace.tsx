@@ -64,9 +64,10 @@ function useAnchorJump(view: EditorView | null, session: DocumentsSession, docum
   useEffect(() => {
     if (view === null || anchor?.documentId !== documentId) return;
     const wanted = normalizeName(anchor.heading);
-    const heading = documentOutline(view.state.doc.toString()).find(
+    const same = documentOutline(view.state.doc.toString()).filter(
       (item) => normalizeName(item.title) === wanted,
     );
+    const heading = same[anchor.index] ?? same[0];
     if (heading !== undefined)
       view.dispatch({
         selection: EditorSelection.cursor(heading.from),

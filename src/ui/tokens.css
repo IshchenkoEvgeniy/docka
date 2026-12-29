@@ -34,7 +34,8 @@
 }
 
 :root,
-:root[data-theme='light'] {
+:root[data-theme='light'],
+[data-theme-scope='light'] {
   color-scheme: light;
   --color-canvas: #f4f3f0;
   --color-grid: #dedcd6;

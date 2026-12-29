@@ -22,6 +22,9 @@ describe('адреса ссылок', () => {
     expect(normalizeUrl('javascript:alert(1)')).toBeNull();
     expect(normalizeUrl('два слова')).toBeNull();
     expect(normalizeUrl('Таверна')).toBeNull();
+    for (const text of ['1.5', '12.05.2026', '192.168', 'README.md', 'отчёт.docx'])
+      expect(normalizeUrl(text)).toBeNull();
+    expect(normalizeUrl('example.com/readme.md')).toBe('https://example.com/readme.md');
     expect(draftFromPastedText('https://example.com')?.type).toBe('link');
   });
 

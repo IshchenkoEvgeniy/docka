@@ -86,7 +86,11 @@ export async function importDocuments(
   const folderOf = folderResolver(session.actions, null);
   let documents = 0;
   for (const { path, text } of texts) {
-    const title = baseName(path).replace(/\.(md|markdown)$/i, '');
+    // Знаки ссылок в названии не дали бы сослаться на документ через [[…]].
+    const title = baseName(path)
+      .replace(/\.(md|markdown)$/i, '')
+      .replace(/\s*[[\]#|]+\s*/g, ' ')
+      .trim();
     const body = importFileLinks(text, path, stored.assetOf);
     if ((await createDocumentWithText(session, title, body, folderOf(path))) !== null)
       documents += 1;

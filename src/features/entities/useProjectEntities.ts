@@ -41,6 +41,7 @@ export function useProjectEntities(
   environment: CommandEnvironment,
   assets: AssetStore | null,
   tags: Pick<EntityLinks, 'tags' | 'createTag'> | null,
+  openUrl: (url: string) => Promise<void>,
 ): ProjectEntitiesSession | null {
   const [base, setBase] = useState<ReturnType<typeof createSession> | null>(null);
   useEffect(() => {
@@ -60,10 +61,15 @@ export function useProjectEntities(
               directory: base.entities.directory,
               assets,
               openEntity: base.ui.openEntity,
+              openUrl: (url) => {
+                openUrl(url).catch((error: unknown) => {
+                  console.error('Ссылка не открылась', error);
+                });
+              },
               tags: tags.tags,
               createTag: tags.createTag,
             },
           },
-    [base, assets, tags],
+    [base, assets, tags, openUrl],
   );
 }

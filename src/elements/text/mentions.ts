@@ -79,7 +79,8 @@ function suggestion(
   return {
     char,
     pluginKey: new PluginKey(key),
-    allowSpaces: true,
+    // Тег — одно слово: иначе Enter в конце строки «#идея дальше текст» создавал бы тег из неё.
+    allowSpaces: char !== TAG_MENTION_CHAR,
     items: ({ query }: { query: string }) => source.find(query).slice(0, MAX_ITEMS),
     render: () => ({
       onStart: show,

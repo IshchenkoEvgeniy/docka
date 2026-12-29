@@ -16,6 +16,7 @@ import type { ProjectHealth, ProjectWarning } from './projectHealth';
 const AUTOSAVE_MS = 1000;
 /** На телефоне слежение за папкой ненадёжно — дополнительно опрос. */
 const MOBILE_POLL_MS = 5000;
+const BACKUP_CHECK_MS = 60 * 60 * 1000;
 
 export type Loading<T> =
   | { readonly status: 'loading' }
@@ -35,7 +36,7 @@ function attachProject(
   services: AppServices,
   watcher: FolderWatcher | null,
   health: ProjectHealth,
-): { readonly detach: () => void; readonly backup: Promise<unknown> } {
+): { readonly detach: () => void; readonly backup: () => Promise<unknown> } {
   const sync: LiveSync = startLiveSync(project.refreshAll, {
     ...(watcher === null ? {} : { watcher }),
     ...(services.deviceKind === 'mobile' ? { pollMs: MOBILE_POLL_MS } : {}),
@@ -54,18 +55,26 @@ function attachProject(
   };
   window.addEventListener('focus', onFocus);
   document.addEventListener('visibilitychange', onVisibility);
-  const backup =
-    services.backupsFs === null
-      ? Promise.resolve()
-      : ensureDailyBackup(project, services.backupsFs, services.clock.now()).catch(
-          report('Резервная копия не создана', health, 'backup'),
-        );
+  let backup: Promise<unknown> = Promise.resolve();
+  const { backupsFs } = services;
+  const runBackup = (): void => {
+    if (backupsFs === null) return;
+    backup = backup
+      .then(() => ensureDailyBackup(project, backupsFs, services.clock.now()))
+      .catch(report('Резервная копия не создана', health, 'backup'));
+  };
+  runBackup();
+  // Проект может быть открыт неделю: новый день замечаем и без перезапуска.
+  const backupTimer = setInterval(runBackup, BACKUP_CHECK_MS);
+  const stopClose = services.onClose?.(project.flushAll);
   const detach = (): void => {
+    stopClose?.();
     window.removeEventListener('focus', onFocus);
     document.removeEventListener('visibilitychange', onVisibility);
+    clearInterval(backupTimer);
     sync.stop();
   };
-  return { detach, backup };
+  return { detach, backup: () => backup };
 }
 
 interface ProjectSession {
@@ -105,7 +114,7 @@ async function startProject(
     close: async () => {
       attached.detach();
       // Копия по очереди открывает доски: она должна закончить до окончательного закрытия.
-      await Promise.all([nameWrite, attached.backup]);
+      await Promise.all([nameWrite, attached.backup()]);
       await project.close();
     },
   };

@@ -16,6 +16,8 @@ test('галерея проекта: плитка «Из шаблона» соз
   await expect(page.locator('[data-view]')).toHaveCount(14);
   await expect(page.getByText('Начало разработки')).toBeVisible();
   await page.getByRole('button', { name: '← Доски' }).click();
-  await expect(page.getByRole('main').getByText('Карта развития', { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('main').getByRole('button', { name: /^Карта развития/ }),
+  ).toBeVisible();
   expect(errors).toEqual([]);
 });

@@ -81,11 +81,15 @@ function useStableNavigation(input: ProjectDocumentsInput, openTab: (id: Documen
     };
     // id приходят из целей ссылок и карточек — проверяются схемой, а не приводятся.
     const navigate: DocumentNavigation = {
-      openDocument: (id, heading) => {
+      openDocument: (id, heading, headingIndex = 0) => {
         const parsed = DocumentIdSchema.safeParse(id);
         if (!parsed.success) return;
         if (heading !== null)
-          latest.current.documents.setAnchor({ documentId: parsed.data, heading });
+          latest.current.documents.setAnchor({
+            documentId: parsed.data,
+            heading,
+            index: headingIndex,
+          });
         openDocument(parsed.data);
       },
       openBoard: (id) => {

@@ -14,6 +14,7 @@ import {
   addMindMapBranch,
   canJoinMindMap,
   colorMindMapBranch,
+  detachMindMapNode,
   mindMapNode,
   moveMindMapSibling,
 } from './mindMapActions';
@@ -51,13 +52,13 @@ function branchEntries(model: BoardModel, id: ElementId, offset: boolean, leaf: 
           }),
         ]
       : []),
-    leaf
-      ? action('mindMap-remove', 'mindMap.remove', () => {
-          model.run({ kind: 'removeFromMindMap', elementId: id });
-        })
-      : action('mindMap-detach', 'mindMap.detach', () => {
-          model.run({ kind: 'detachMindMapBranch', elementId: id });
-        }),
+    action(
+      leaf ? 'mindMap-remove' : 'mindMap-detach',
+      leaf ? 'mindMap.remove' : 'mindMap.detach',
+      () => {
+        detachMindMapNode(model, id);
+      },
+    ),
   ];
 }
 
@@ -111,6 +112,21 @@ function storyEntries(model: BoardModel, id: string): MenuEntry[] {
     action('mindMap-focus', focused ? 'mindMap.focus.exit' : 'mindMap.focus.enter', () => {
       toggleMindMapFocus(model, id);
     }),
+  ];
+}
+
+/** Меню линии ветви: карточка остаётся, пропадает только связь с родителем. */
+export function mindMapLineEntries(model: BoardModel, childId: string): MenuEntry[] {
+  if ((mindMapNode(model, childId)?.parentId ?? null) === null) return [];
+  return [
+    action(
+      'mindMap-removeLine',
+      'mindMap.removeLine',
+      () => {
+        detachMindMapNode(model, childId);
+      },
+      { danger: true, hotkey: 'delete' },
+    ),
   ];
 }
 

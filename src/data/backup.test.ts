@@ -57,7 +57,7 @@ describe('резервные копии', () => {
   it('копия содержит все доски, даже закрытые, и восстанавливается в пустую папку', async () => {
     const { project, boardId, clock } = await projectWithContent(createMemoryFileSystem());
     const backups = createMemoryFileSystem();
-    const path = await writeBackup(project, backups, clock.now());
+    const { path } = await writeBackup(project, backups, clock.now());
     expect(path).toBe(`${project.meta.id}/2026-10-31.doskabackup`);
     expect(project.openBoardIds()).toEqual([]);
 
@@ -87,7 +87,7 @@ describe('резервные копии', () => {
     const fs = createMemoryFileSystem();
     const { project, clock } = await projectWithContent(fs);
     const backups = createMemoryFileSystem();
-    const path = await writeBackup(project, backups, clock.now());
+    const { path } = await writeBackup(project, backups, clock.now());
     const data = backups.snapshot().get(path) ?? new Uint8Array();
     expect(await restoreBackup(data, fs, 'pc')).toEqual({
       ok: false,

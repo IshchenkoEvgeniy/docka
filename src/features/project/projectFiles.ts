@@ -1,6 +1,6 @@
 import {
+  boardsOutsideTrash,
   folderLookup,
-  isBoardInTrash,
   isDocumentInTrash,
   type Board,
   type BoardId,
@@ -25,21 +25,11 @@ function uniquePaths() {
 
 /** Живые доски: корневая первой, остальные по названию. */
 export function liveBoards(boards: readonly Board[]): Board[] {
-  const byId = new Map(boards.map((board) => [board.id, board]));
-  return boards
-    .filter(
-      (board) =>
-        !isBoardInTrash(
-          board.id,
-          (id) => byId.get(id)?.parentId,
-          (id) => byId.get(id)?.deletedAt,
-        ),
-    )
-    .sort(
-      (left, right) =>
-        Number(left.parentId !== null) - Number(right.parentId !== null) ||
-        left.title.localeCompare(right.title),
-    );
+  return boardsOutsideTrash(boards).sort(
+    (left, right) =>
+      Number(left.parentId !== null) - Number(right.parentId !== null) ||
+      left.title.localeCompare(right.title),
+  );
 }
 
 /** Папка документа в экспорте: «Мир/Города/» по папкам библиотеки. */

@@ -1,5 +1,6 @@
 import * as Y from 'yjs';
 import type { FileSystem } from '../core';
+import { debounce } from './debounce';
 import { crc32, decodeFrames, encodeFrame } from './logFormat';
 
 /**
@@ -59,6 +60,8 @@ const FROM_DISK = Symbol('from-disk');
 const snapshotPath = (deviceId: string, docId: string) =>
   `${DATA_DIR}/${deviceId}/${docId}.snapshot`;
 const logPath = (deviceId: string, docId: string) => `${DATA_DIR}/${deviceId}/${docId}.log`;
+const damagedLogPath = (deviceId: string, docId: string) =>
+  `${DATA_DIR}/${deviceId}/${docId}.log-damaged`;
 
 interface ReadResult {
   readonly corruptFiles: string[];
@@ -119,6 +122,14 @@ async function readDevices(
   return { corruptFiles, ownLogBytes, ownLogCorrupt };
 }
 
+/** Сжатие стёрло бы нечитаемые правки навсегда: первая повреждённая копия журнала остаётся рядом. */
+async function keepDamagedLog(fs: FileSystem, deviceId: string, docId: string): Promise<void> {
+  const path = damagedLogPath(deviceId, docId);
+  const damaged = await fs.readFile(logPath(deviceId, docId));
+  if (damaged === null || (await fs.readFile(path)) !== null) return;
+  await fs.writeFileAtomic(path, damaged);
+}
+
 async function listDevices(fs: FileSystem): Promise<string[]> {
   const names = await fs.listDir(DATA_DIR);
   return names.filter((name) => DEVICE_ID_PATTERN.test(name));
@@ -149,7 +160,10 @@ export async function openDocument(
   const stopAutoFlush = startAutoFlush(doc, writer.flush, options);
 
   // Свой журнал с испорченным хвостом нельзя дописывать: новые кадры встали бы после мусора.
-  if (initial.ownLogCorrupt) await writer.compact();
+  if (initial.ownLogCorrupt) {
+    await keepDamagedLog(fs, deviceId, docId);
+    await writer.compact();
+  }
 
   return {
     doc,
@@ -167,6 +181,11 @@ export async function openDocument(
   };
 }
 
+/** Непрерывный набор не откладывает запись дольше, чем на столько задержек автосохранения. */
+const MAX_WAIT_DELAYS = 5;
+/** Диск бывает занят (синхронизация, антивирус): неудачная запись повторяется сама. */
+const RETRY_MS = 5000;
+
 /** Запускает flush через autoFlushMs после последней своей правки; возвращает остановку. */
 function startAutoFlush(
   doc: Y.Doc,
@@ -175,17 +194,24 @@ function startAutoFlush(
 ): () => void {
   const delay = options.autoFlushMs;
   if (delay === undefined) return () => undefined;
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  let retry: ReturnType<typeof setTimeout> | undefined;
+  let stopped = false;
+  const save = (): void => {
+    clearTimeout(retry);
+    flush().catch((error: unknown) => {
+      options.onAutoFlushError?.(error);
+      if (!stopped) retry = setTimeout(save, RETRY_MS);
+    });
+  };
+  const saving = debounce(save, delay, delay * MAX_WAIT_DELAYS);
   const onUpdate = (_update: Uint8Array, origin: unknown): void => {
-    if (origin === FROM_DISK) return;
-    clearTimeout(timer);
-    timer = setTimeout(() => {
-      flush().catch((error: unknown) => options.onAutoFlushError?.(error));
-    }, delay);
+    if (origin !== FROM_DISK) saving.schedule();
   };
   doc.on('update', onUpdate);
   return () => {
-    clearTimeout(timer);
+    stopped = true;
+    saving.cancel();
+    clearTimeout(retry);
     doc.off('update', onUpdate);
   };
 }

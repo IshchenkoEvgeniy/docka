@@ -47,6 +47,8 @@ function registerSync(server: McpServer, workspace: Workspace): void {
             if (dryRun) return syncReportText(plan, countPlan(plan), { dryRun });
             const applied = applySync(snapshot, plan, workspace.environment);
             if (!applied.ok) throw new ToolError(applied.error);
+            // Отметка — только о записанном: иначе сбой диска выглядел бы как готовая синхронизация.
+            await opened.flushAll();
             if (marker !== undefined)
               await writeSyncMarker(opened.fs, workspace.config.deviceId, snapshot.board.id, {
                 marker,

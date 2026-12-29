@@ -159,6 +159,8 @@ export interface ElementDefinition<D extends ElementData> {
   readonly menuActions?: (data: D) => readonly ElementMenuAction[];
   /** К элементу можно написать комментарий (пункт меню «Комментарий…»). */
   readonly comment?: ElementComment<D>;
+  /** Файл-картинка элемента: при копировании попадает в системный буфер изображением. */
+  readonly picture?: (data: D) => string;
   /** Просмотр на весь экран (activate = 'view'): картинка, PDF. */
   readonly Viewer?: ComponentType<ElementViewProps<D>>;
   /** Окно элемента (activate = 'panel'): секция — задачи, схема, заметки, связи. */
@@ -167,6 +169,8 @@ export interface ElementDefinition<D extends ElementData> {
   readonly fromPastedText?: (text: string) => ElementDraft | null;
   /** Дополнить данные из сети (превью ссылки); null — нечего добавить. */
   readonly enrich?: (data: D, tools: EnrichTools) => Promise<Partial<D> | null>;
+  /** Для чего загружается дополнение (адрес): сменилось, пока шёл запрос, — ответ не нужен. */
+  readonly enrichSource?: (data: D) => string;
   /** Файлы, которые кладутся на доску этим типом (видео, любой файл). */
   readonly fromFile?: {
     readonly accepts: (mime: string) => boolean;
@@ -220,12 +224,15 @@ export interface RegisteredElement {
   readonly menuActions: (element: BoardElement) => readonly ElementMenuAction[];
   /** null — у типа нет комментария. */
   readonly comment: RegisteredComment | null;
+  /** Имя файла-картинки; null — элемент не картинка или данные битые. */
+  readonly picture: (element: BoardElement) => string | null;
   /** Просмотр на весь экран; null — у типа его нет или данные битые. */
   readonly Viewer: ComponentType<{ readonly element: BoardElement }> | null;
   /** Окно элемента; null — у типа его нет или данные битые. */
   readonly Panel: ComponentType<PanelContext & { readonly element: BoardElement }> | null;
   readonly fromPastedText: ((text: string) => ElementDraft | null) | null;
   readonly fromFile: NonNullable<ElementDefinition<ElementData>['fromFile']> | null;
+  readonly enrichSource: (data: Readonly<Record<string, unknown>>) => string;
   readonly enrich:
     | ((data: Readonly<Record<string, unknown>>, tools: EnrichTools) => Promise<ElementData | null>)
     | null;

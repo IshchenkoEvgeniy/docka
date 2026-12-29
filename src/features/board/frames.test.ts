@@ -9,13 +9,8 @@ import {
   type NewElement,
 } from '../../core';
 import { compareElementLayers, withRegionContents } from '../../elements';
-import {
-  copySelection,
-  createElementAt,
-  deleteSelection,
-  duplicateSelection,
-  nudgeSelection,
-} from './boardActions';
+import { createElementAt, deleteSelection, nudgeSelection } from './boardActions';
+import { copySelection, duplicateSelection } from './copySelection';
 import { createGestureHandlers } from './gestureHandlers';
 import { createBoardModel, type BoardModel } from './model';
 import { expandRegionMoves } from './regionMoves';

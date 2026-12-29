@@ -56,7 +56,7 @@ function ChecklistView({ element, data, editing }: ElementViewProps<ChecklistDat
       <ul className={styles.items}>
         {items.map((item, index) => (
           <TaskRow
-            key={`${item.id}:${item.text}`}
+            key={item.id}
             elementId={element.id}
             field="items"
             classes={ROW_CLASSES}

@@ -1,6 +1,6 @@
 import * as Y from 'yjs';
 import { analyzeDocument, type DocumentFacts, type MarkdownDocument } from '../../../core';
-import { documentTextOf, type OpenProject } from '../../../data';
+import { documentTextOf, withText, type OpenProject } from '../../../data';
 
 /**
  * Индекс документов в памяти (ADR 0014, как поиск в ADR 0006): ссылки, теги и задачи каждого
@@ -22,19 +22,18 @@ export interface DocumentIndex {
 const versionOf = (doc: Y.Doc) => Y.encodeStateVector(doc).join(',');
 
 /** Свежие сведения о документе или null, если текст не менялся с прошлого чтения. */
-async function readFacts(
+function readFacts(
   project: OpenProject,
   versions: Map<string, string>,
   document: MarkdownDocument,
 ): Promise<DocumentFacts | null> {
-  const wasOpen = project.openTextIds().includes(document.id);
-  const stored = await project.openText(document.id);
-  const version = versionOf(stored.doc);
-  const changed = versions.get(document.id) !== version;
-  const facts = changed ? analyzeDocument(documentTextOf(stored.doc).toJSON()) : null;
-  versions.set(document.id, version);
-  if (!wasOpen) await project.closeText(document.id);
-  return facts;
+  return withText(project, document.id, (stored) => {
+    const version = versionOf(stored.doc);
+    const changed = versions.get(document.id) !== version;
+    const facts = changed ? analyzeDocument(documentTextOf(stored.doc).toJSON()) : null;
+    versions.set(document.id, version);
+    return facts;
+  });
 }
 
 export function createDocumentIndex(project: OpenProject): DocumentIndex {

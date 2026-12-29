@@ -49,4 +49,12 @@ describe('дерево списка для майнд-карты', () => {
   it('в блоке без пунктов дерева нет', () => {
     expect(outlineTree('просто абзац', whole('просто абзац'), 'Сюжет')).toBeNull();
   });
+
+  it('строки кода — не пункты; продолжение пункта входит в его границы', () => {
+    const text = '- Один\n  продолжение\n```\n- код\n```\n- Два';
+    const tree = outlineTree(text, whole(text), 'Сюжет');
+    expect(lines(tree)).toEqual(['Сюжет', '  Один', '  Два']);
+    const first = tree?.children[0];
+    expect(text.slice(0, first?.end)).toBe('- Один\n  продолжение');
+  });
 });

@@ -1,11 +1,14 @@
 import { z } from 'zod';
 
+/** Предел текста пункта: поле и вставка обрезают по нему, иначе карточка перестала бы читаться. */
+export const TASK_TEXT_LIMIT = 2000;
+
 /**
  * Пункты задач чек-листа и секции: объект по id (в Yjs — вложенные карты), поэтому отметки
  * и правки разных пунктов с разных устройств не затирают друг друга. Удалённый — removed.
  */
 export const TaskItemSchema = z.object({
-  text: z.string().max(2000),
+  text: z.string().max(TASK_TEXT_LIMIT),
   done: z.boolean(),
   order: z.number(),
   removed: z.boolean().optional(),
@@ -38,6 +41,34 @@ export interface TaskCount {
 export function countTasks(items: readonly TaskItem[]): TaskCount {
   const filled = items.filter((item) => item.text.trim() !== '');
   return { done: filled.filter((item) => item.done).length, total: filled.length };
+}
+
+/** Строки вставленного списка без маркеров «-», «•», «1.» и «[ ]»; пустые пропускаются. */
+export function taskLines(text: string): string[] {
+  return text
+    .split(/\r\n?|\n/)
+    .map((line) => line.replace(/^\s*(?:(?:[-*+•]|\d+[.)])\s+)?(?:\[[ xXхХ]?\]\s*)?/, '').trim())
+    .filter((line) => line !== '');
+}
+
+/** Новые пункты с текстами texts сразу после item. */
+export function tasksAfter(
+  texts: readonly string[],
+  item: TaskItem,
+  next: TaskItem | undefined,
+  newId: () => string,
+): Record<string, TaskItemData> {
+  const step = next === undefined ? 1 : (next.order - item.order) / (texts.length + 1);
+  return Object.fromEntries(
+    texts.map((text, index) => [
+      newId(),
+      {
+        text: text.slice(0, TASK_TEXT_LIMIT),
+        done: false,
+        order: item.order + step * (index + 1),
+      },
+    ]),
+  );
 }
 
 /** Порядок нового пункта между item и следующим за ним (или в конце). */

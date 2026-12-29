@@ -63,7 +63,6 @@ function TypeForm({
     <div className={styles.typeForm}>
       <div className={styles.inline}>
         <LazyInput
-          key={`icon-${type.icon}`}
           className={styles.iconInput}
           value={type.icon}
           maxLength={4}
@@ -73,7 +72,6 @@ function TypeForm({
           }}
         />
         <LazyInput
-          key={`name-${type.name}`}
           value={type.name === '' ? typeName(type) : type.name}
           maxLength={100}
           aria-label={t('entities.types.name')}

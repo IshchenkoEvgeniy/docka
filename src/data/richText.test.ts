@@ -78,6 +78,8 @@ describe('текст элементов в Yjs', () => {
   it('старой заметке текст создаётся один раз; высота пишется без шага отмены', () => {
     const doc = new Y.Doc();
     const id = create(doc);
+    // Прежние версии создавали заметку без поля текста.
+    (doc.getMap('elements').get(id) as Y.Map<unknown>).delete('text');
     const undo = createUndoHistory(doc, ['elements']);
     expect(textOf(doc, id)).toBeNull();
     const fragment = ensureText(doc, id, plainToRichText('было'));

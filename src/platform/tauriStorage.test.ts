@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { scopedFolderWatcher } from '../core';
 import type { EventCallback } from '@tauri-apps/api/event';
 import {
   StorageError,
@@ -146,5 +147,15 @@ describe('слежение через Tauri', () => {
     await Promise.resolve();
     await Promise.resolve();
     expect(unlistened()).toBe(1);
+  });
+
+  it('сбой слежения (пустой путь) доходит и до проекта внутри папки проектов', async () => {
+    const { bridge, emit } = fakeBridge();
+    const seen: (readonly string[])[] = [];
+    const project = scopedFolderWatcher(createTauriFolderWatcher(ROOT, bridge), 'Игра.doska');
+    project.watch('data', (paths) => seen.push(paths));
+    await Promise.resolve();
+    emit({ root: ROOT, paths: [''] });
+    expect(seen).toEqual([['data/']]);
   });
 });

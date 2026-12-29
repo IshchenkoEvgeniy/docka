@@ -1,7 +1,7 @@
 import { createStore } from 'zustand/vanilla';
 import type { SaveState } from '../../data';
 
-export type ProjectWarning = 'backup' | 'sync' | 'corrupt';
+export type ProjectWarning = 'backup' | 'sync' | 'corrupt' | 'assets' | 'boardCard';
 
 /** Состояние записи отдельных документов: успешная запись одного не скрывает ошибку другого. */
 export function createProjectHealth() {

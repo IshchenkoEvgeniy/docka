@@ -67,6 +67,7 @@ function projectWindows(ui: ProjectUi, currentId: BoardId, workspace: Workspace)
     saveFile: workspace.services.saveFile,
     saveFolder: workspace.services.saveFolder,
     readClipboard: workspace.services.readClipboard,
+    writeClipboard: workspace.services.writeClipboard,
     openTagManager: () => {
       ui.setState({ tagManager: true });
     },

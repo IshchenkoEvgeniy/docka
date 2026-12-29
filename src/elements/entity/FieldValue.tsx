@@ -5,6 +5,7 @@ import { fragmentToRich } from '../../data';
 import { formatDate, formatNumber, t } from '../../i18n';
 import { cardColor } from '../../ui';
 import { useAssetIn } from '../image';
+import { normalizeUrl } from '../link';
 import { RichTextView } from '../text';
 import { useEntities, useEntityLinks } from '../entityLinks';
 import { entityName, optionName } from '../entityLabels';
@@ -77,6 +78,26 @@ function LongText({ entityId, fieldId }: { readonly entityId: string; readonly f
   return <RichTextView nodes={nodes} />;
 }
 
+/** Адрес из поля «ссылка»: щелчок открывает его в браузере. */
+function UrlValue({ address }: { readonly address: string }) {
+  const links = useEntityLinks();
+  const url = normalizeUrl(address);
+  if (url === null || links === null) return <span className={styles.plain}>{address}</span>;
+  return (
+    <button
+      {...control}
+      type="button"
+      className={styles.linkChip}
+      onClick={(event) => {
+        event.stopPropagation();
+        links.openUrl(url);
+      }}
+    >
+      {address}
+    </button>
+  );
+}
+
 /** Значение поля для показа; null — пусто. */
 export function FieldValue({
   entity,
@@ -115,5 +136,6 @@ export function FieldValue({
     return <span>{value ? t('entities.yes') : t('entities.no')}</span>;
   if (typeof value === 'number') return <span>{formatNumber(value)}</span>;
   if (field.kind === 'date' && typeof value === 'string') return <span>{formatDate(value)}</span>;
+  if (field.kind === 'url' && typeof value === 'string') return <UrlValue address={value} />;
   return typeof value === 'string' ? <span className={styles.plain}>{value}</span> : null;
 }

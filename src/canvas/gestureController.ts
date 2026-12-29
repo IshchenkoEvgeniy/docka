@@ -42,6 +42,8 @@ export const LONG_PRESS_MS = 500;
 const DRAG_THRESHOLD_PX: Readonly<Record<PointerKind, number>> = { mouse: 4, pen: 6, touch: 10 };
 const LEFT_BUTTON = 0;
 const DOUBLE_CLICK_MS = 400;
+/** Вместо id элемента в памяти о последнем щелчке. */
+const BACKGROUND_CLICK = '';
 const DOUBLE_CLICK_PX = 6;
 
 interface Tracked {
@@ -106,7 +108,11 @@ export class GestureController {
   readonly pointerDown = (input: GesturePointerInput): boolean => {
     if (this.phase.kind !== 'idle') return this.secondPointer(input);
     if (input.kind === 'mouse' && this.startPan(input, false)) return true;
-    if (input.kind === 'mouse' && input.button !== LEFT_BUTTON) return false;
+    if (input.kind === 'mouse' && input.button !== LEFT_BUTTON) {
+      // Меню между двумя щелчками: второй щелчок — уже не двойной.
+      this.lastClick = null;
+      return false;
+    }
     const handlers = this.getHandlers();
     if (handlers === null) return this.startPan(input, true);
     if (handlers.strokeMode()) return this.startStroke(input, handlers);
@@ -216,9 +222,8 @@ export class GestureController {
   private secondPointer(input: GesturePointerInput): boolean {
     const phase = this.phase;
     if (input.kind === 'mouse' || phase.kind === 'idle') return false;
-    // Ладонь, коснувшаяся экрана во время штриха стилусом, его не прерывает.
-    if (phase.kind === 'stroke' && phase.pointerKind === 'pen' && input.kind === 'touch')
-      return false;
+    // Ладонь, коснувшаяся экрана во время жеста стилусом, его не прерывает.
+    if (phase.kind !== 'pan' && phase.pointerKind === 'pen' && input.kind === 'touch') return false;
     if (phase.kind === 'pan') return this.startPan(input, true);
     if (phase.kind === 'press' && phase.panning) {
       phase.cancelTimer();
@@ -280,7 +285,7 @@ export class GestureController {
     if (handlers === null || phase.kind === 'idle' || phase.kind === 'pan') return;
     const current = screenToWorld(this.panZoom.getCamera(), phase.last);
     const delta = { x: current.x - phase.startWorld.x, y: current.y - phase.startWorld.y };
-    if (phase.kind === 'move') handlers.updateMove(delta);
+    if (phase.kind === 'move') handlers.updateMove(delta, phase.modifiers?.fromCenter === true);
     else if (phase.kind === 'resize') handlers.updateResize(delta, phase.modifiers);
     else if (phase.kind === 'connect') handlers.updateConnect(current);
     else if (phase.kind === 'stroke') handlers.updateStroke(current);
@@ -315,7 +320,11 @@ export class GestureController {
       if (!commit) return;
       if (phase.target.kind === 'element')
         handlers.releaseElement(phase.target.id, this.releaseKind(phase, phase.target.id));
-      else if (phase.target.kind === 'background') handlers.clickBackground();
+      else if (phase.target.kind === 'background') {
+        handlers.clickBackground();
+        if (this.releaseKind(phase, BACKGROUND_CLICK) === 'doubleClick')
+          handlers.doubleClickBackground(phase.startWorld);
+      }
     } else if (phase.kind === 'stroke') handlers.endStroke(commit);
     else if (phase.kind === 'move') handlers.endMove(commit);
     else if (phase.kind === 'resize') handlers.endResize(commit);

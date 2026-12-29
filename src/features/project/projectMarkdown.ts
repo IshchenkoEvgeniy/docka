@@ -18,6 +18,8 @@ import {
   readEntityTypes,
   readProjectName,
   textOf,
+  withBoard,
+  withText,
   type AssetStore,
   type OpenProject,
 } from '../../data';
@@ -78,46 +80,41 @@ function entitySource(projectDoc: Y.Doc, paths: AssetPaths) {
 }
 
 /** Доска файлом: ссылки на доски и документы ведут на их файлы в той же папке. */
-async function boardFile(job: ProjectExport, boardId: BoardId, path: string): Promise<FolderFile> {
+function boardFile(job: ProjectExport, boardId: BoardId, path: string): Promise<FolderFile> {
   const { project, titles } = job;
-  const wasOpen = project.openBoardIds().includes(boardId);
-  const board = await project.openBoard(boardId);
-  const entities = entitySource(project.projectDoc.doc, job.paths);
-  const { markdown } = boardMarkdown(
-    {
-      title: titles.get(boardId) ?? '',
-      elements: new Map(readElements(board.doc).items.map((element) => [element.id, element])),
-      richTextOf: (id) => {
-        const fragment = textOf(board.doc, id);
-        return fragment === null ? null : fragmentToRich(fragment);
+  return withBoard(project, boardId, (board) => {
+    const entities = entitySource(project.projectDoc.doc, job.paths);
+    const { markdown } = boardMarkdown(
+      {
+        title: titles.get(boardId) ?? '',
+        elements: new Map(readElements(board.doc).items.map((element) => [element.id, element])),
+        richTextOf: (id) => {
+          const fragment = textOf(board.doc, id);
+          return fragment === null ? null : fragmentToRich(fragment);
+        },
+        entity: (entityId) => entityMarkdown(entityId, entities),
+        board: (id) =>
+          fileLink(
+            t('export.markdown.board', { title: titles.get(id) ?? '' }),
+            path,
+            job.boardPaths.get(id),
+          ),
+        document: (id, blockId) => documentLink(job, path, id, blockId),
       },
-      entity: (entityId) => entityMarkdown(entityId, entities),
-      board: (id) =>
-        fileLink(
-          t('export.markdown.board', { title: titles.get(id) ?? '' }),
-          path,
-          job.boardPaths.get(id),
-        ),
-      document: (id, blockId) => documentLink(job, path, id, blockId),
-    },
-    job.paths,
-  );
-  if (!wasOpen) await project.closeBoard(boardId);
-  return { path, bytes: encoder.encode(markdown) };
+      job.paths,
+    );
+    return { path, bytes: encoder.encode(markdown) };
+  });
 }
 
 /** Документ файлом как есть; ссылки на файлы проекта — на копии в общей папке assets/. */
 async function documentFile(job: ProjectExport, id: DocumentId, path: string): Promise<FolderFile> {
   const { project } = job;
-  const wasOpen = project.openTextIds().includes(id);
-  const stored = await project.openText(id);
-  const text = documentTextOf(stored.doc)
-    .toJSON()
-    .replace(DOCUMENT_ASSET, (_whole, asset: string) =>
-      relativePath(path, job.paths.pathOf(asset, asset)),
-    );
-  if (!wasOpen) await project.closeText(id);
-  return { path, bytes: encoder.encode(text) };
+  const text = await withText(project, id, (stored) => documentTextOf(stored.doc).toJSON());
+  const linked = text.replace(DOCUMENT_ASSET, (_whole, asset: string) =>
+    relativePath(path, job.paths.pathOf(asset, asset)),
+  );
+  return { path, bytes: encoder.encode(linked) };
 }
 
 /**

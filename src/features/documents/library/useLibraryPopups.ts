@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { DocumentFolder, DocumentFolderId, DocumentId, MarkdownDocument } from '../../../core';
 import type { MenuEntry } from '../../../ui';
 import type { LibraryActions } from './libraryActions';
-import { documentMenu, folderMenu, moveMenu } from './libraryMenus';
+import { documentMenu, folderMenu, moveMenu, documentLabel } from './libraryMenus';
 import { folderOptions } from './libraryModel';
 
 interface Point {
@@ -72,7 +72,7 @@ function documentEntries(
       const pick = (folderId: DocumentFolderId | null) =>
         actions.run({ kind: 'moveDocument', documentId: document.id, folderId });
       const entries = moveMenu(folderOptions(context.folders), document.folderId, pick);
-      setters.showMenu({ title: document.title, position: at, entries });
+      setters.showMenu({ title: documentLabel(document), position: at, entries });
     },
     remove: () => {
       context.remove(document);
@@ -132,7 +132,7 @@ export function useLibraryPopups(context: PopupContext) {
     setDialog,
     documentMenuAt: (document: MarkdownDocument, at: Point) => {
       const entries = documentEntries(document, at, context, setters);
-      setMenu({ title: document.title, position: at, entries });
+      setMenu({ title: documentLabel(document), position: at, entries });
     },
     folderMenuAt: (folder: DocumentFolder, at: Point) => {
       setMenu({

@@ -12,6 +12,7 @@ import {
 } from '../../../core';
 import { applyTextChange } from '../../../data';
 import { t } from '../../../i18n';
+import { useDraft } from '../../../ui';
 import styles from './Block.module.css';
 
 /** Текст документа как строка; перечитывается при каждой правке (виды небольшие). */
@@ -69,25 +70,41 @@ export function ChecklistView({ text, source, block }: ViewProps) {
 }
 
 /** Ячейка таблицы: правится на месте, сохраняется по Enter и при уходе из поля. */
-function Cell({ text, cell, header }: { text: Y.Text; cell: TableCell; header: boolean }) {
-  const [draft, setDraft] = useState<string | null>(null);
-  const commit = () => {
-    if (draft !== null && draft !== cell.text) applyTextChange(text, cellChange(cell, draft));
-    setDraft(null);
-  };
+function Cell({
+  text,
+  source,
+  cell,
+  header,
+}: {
+  readonly text: Y.Text;
+  /** Текст, по которому посчитано место ячейки. */
+  readonly source: string;
+  readonly cell: TableCell;
+  readonly header: boolean;
+}) {
+  const [base, setBase] = useState(cell.text);
+  const draft = useDraft(cell.text, (value) => {
+    // Место ячейки устарело или в ней уже другое значение (правка с другого устройства сдвинула
+    // строки): запись попала бы в чужой кусок документа.
+    if (text.toJSON() !== source || cell.text !== base) return;
+    applyTextChange(text, cellChange(cell, value));
+  });
   const Tag = header ? 'th' : 'td';
   return (
     <Tag>
       <input
         className={styles.cell}
         aria-label={t('documents.views.cell')}
-        value={draft ?? cell.text}
+        value={draft.text}
+        {...(draft.changed ? { 'data-draft': '' } : {})}
         onChange={(event) => {
-          setDraft(event.target.value);
+          if (!draft.changed) setBase(cell.text);
+          draft.change(event.target.value);
         }}
-        onBlur={commit}
+        onBlur={draft.commit}
         onKeyDown={(event) => {
           if (event.key === 'Enter') event.currentTarget.blur();
+          if (event.key === 'Escape') draft.discard();
         }}
       />
     </Tag>
@@ -103,16 +120,16 @@ export function TableView({ text, source, block }: ViewProps) {
       <table className={styles.table}>
         <thead>
           <tr>
-            {table.header.map((cell) => (
-              <Cell key={cell.from} text={text} cell={cell} header />
+            {table.header.map((cell, column) => (
+              <Cell key={column} text={text} source={source} cell={cell} header />
             ))}
           </tr>
         </thead>
         <tbody>
-          {table.rows.map((row) => (
-            <tr key={row[0]?.from ?? 0}>
-              {row.map((cell) => (
-                <Cell key={cell.from} text={text} cell={cell} header={false} />
+          {table.rows.map((row, line) => (
+            <tr key={line}>
+              {row.map((cell, column) => (
+                <Cell key={column} text={text} source={source} cell={cell} header={false} />
               ))}
             </tr>
           ))}

@@ -49,16 +49,24 @@ export function ExportScene({
   plan,
   runtime,
   transparent,
+  light = false,
   sceneRef,
 }: {
   readonly plan: ExportPlan;
   readonly runtime: ElementRuntime;
   readonly transparent: boolean;
+  /** Листы PDF печатают: фон светлый и в тёмной теме. */
+  readonly light?: boolean;
   readonly sceneRef: Ref<HTMLDivElement>;
 }) {
   const read = useMemo(() => readonlyRuntime(runtime, plan), [runtime, plan]);
   return (
-    <div className={styles.staging} aria-hidden="true" inert>
+    <div
+      className={styles.staging}
+      aria-hidden="true"
+      inert
+      {...(light ? { 'data-theme-scope': 'light' } : {})}
+    >
       <div
         ref={sceneRef}
         className={styles.scene}

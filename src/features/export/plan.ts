@@ -168,17 +168,14 @@ export function paddedBounds(bounds: Rect): Rect {
   };
 }
 
-export function exportFits(bounds: Rect, scale: number): boolean {
-  const width = Math.ceil(bounds.width * scale);
-  const height = Math.ceil(bounds.height * scale);
-  return (
-    [1, 2, 3].includes(scale) &&
-    width > 0 &&
-    height > 0 &&
-    Number.isFinite(width * height) &&
-    width <= MAX_EXPORT_SIDE &&
-    height <= MAX_EXPORT_SIDE &&
-    width * height <= MAX_EXPORT_PIXELS
+/** Масштаб не больше желаемого, при котором картинка помещается в пределы: большая доска уменьшится. */
+export function fittingScale(bounds: Rect, wanted: number): number {
+  const { width, height } = bounds;
+  return Math.min(
+    wanted,
+    // Запас в пиксель: размеры картинки округляются вверх.
+    (MAX_EXPORT_SIDE - 1) / Math.max(width, height),
+    Math.sqrt(MAX_EXPORT_PIXELS / (width * height)) * 0.999,
   );
 }
 

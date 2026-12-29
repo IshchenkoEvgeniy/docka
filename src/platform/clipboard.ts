@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { ClipboardReader, SystemClipboard } from '../core';
+import type { ClipboardReader, ClipboardWriter, SystemClipboard } from '../core';
 
 const AndroidClipboardSchema = z.object({
   id: z.string(),
@@ -81,7 +81,7 @@ export function androidClipboardReader(): ClipboardReader | null {
     });
 }
 
-/** Сначала изображение; текст — для обычной вставки и сверки с внутренним буфером карточек. */
+/** Текст, а если его нет — изображение. Текст нужен для обычной вставки и сверки с внутренним буфером карточек. */
 export async function readBrowserClipboard(): Promise<SystemClipboard> {
   const clipboard = Reflect.get(navigator, 'clipboard') as Clipboard | undefined; // Стандартное DOM-свойство может отсутствовать в WebView.
   if (clipboard === undefined) throw new Error('Clipboard API unavailable');
@@ -90,6 +90,14 @@ export async function readBrowserClipboard(): Promise<SystemClipboard> {
   const files: SystemClipboard['files'][number][] = [];
   const text: string[] = [];
   for (const item of items) {
+    const plain = item.types.includes('text/plain')
+      ? await (await item.getType('text/plain')).text()
+      : '';
+    // Excel и Word кладут рядом с текстом его снимок: нужен сам текст, а не картинка таблицы.
+    if (plain.trim() !== '') {
+      text.push(plain);
+      continue;
+    }
     const mime = item.types.find((type) => type.startsWith('image/'));
     if (mime !== undefined)
       files.push({
@@ -97,11 +105,22 @@ export async function readBrowserClipboard(): Promise<SystemClipboard> {
         mime,
         bytes: new Uint8Array(await (await item.getType(mime)).arrayBuffer()),
       });
-    else if (item.types.includes('text/plain'))
-      text.push(await (await item.getType('text/plain')).text());
   }
   return { text: text.join('\n'), files };
 }
 
 export const readSystemClipboard: ClipboardReader = () =>
   (androidClipboardReader() ?? readBrowserClipboard)();
+
+/** Картинка — чтобы вставить её в другую программу; иначе текст копии. */
+export const writeSystemClipboard: ClipboardWriter = async ({ text, png }) => {
+  const clipboard = Reflect.get(navigator, 'clipboard') as Clipboard | undefined; // Стандартное DOM-свойство может отсутствовать в WebView.
+  if (clipboard === undefined) throw new Error('Clipboard API unavailable');
+  if (png === null) {
+    await clipboard.writeText(text);
+    return;
+  }
+  const type = 'image/png';
+  const blob = png.then((bytes) => new Blob([bytes.slice().buffer], { type }));
+  await clipboard.write([new ClipboardItem({ [type]: blob })]);
+};

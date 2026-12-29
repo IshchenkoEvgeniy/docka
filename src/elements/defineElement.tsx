@@ -141,10 +141,18 @@ export function defineElement<D extends ElementData>(
         : definition.menuActions(data);
     },
     comment: registerComment(definition, parse),
+    picture: (element) => {
+      const data = parse(element.data);
+      return data === null || definition.picture === undefined ? null : definition.picture(data);
+    },
     Viewer: wrapWhole(definition.Viewer, dataSchema),
     Panel: wrapPanel(definition.Panel, dataSchema),
     fromPastedText: definition.fromPastedText ?? null,
     fromFile: definition.fromFile ?? null,
+    enrichSource: (raw) => {
+      const data = parse(raw);
+      return data === null ? '' : (definition.enrichSource?.(data) ?? '');
+    },
     enrich:
       definition.enrich === undefined
         ? null

@@ -1,5 +1,5 @@
 import type * as Y from 'yjs';
-import type { Board, BoardId, DocumentId } from '../../../core';
+import { boardsOutsideTrash, type Board, type BoardId, type DocumentId } from '../../../core';
 import { readBoards, readElements, type OpenProject } from '../../../data';
 import { definitionFor } from '../../../elements';
 
@@ -19,8 +19,7 @@ export function countOnBoard(doc: Y.Doc, documentId: string): number {
   }).length;
 }
 
-const liveBoards = (doc: Y.Doc): Board[] =>
-  readBoards(doc).items.filter((board) => board.deletedAt === null);
+const liveBoards = (doc: Y.Doc): Board[] => boardsOutsideTrash(readBoards(doc).items);
 
 /**
  * Где лежит документ (ADR 0014): доски с его карточками. Считается по запросу — открываются

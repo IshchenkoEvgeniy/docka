@@ -73,16 +73,24 @@ export function maskFrontmatter(text: string): string {
   return text.slice(0, range.to).replace(/[^\n]/g, ' ') + text.slice(range.to);
 }
 
-const unquote = (raw: string) => {
+/** Значение без кавычек; экранирование внутри них раскрывается так же, как пишет scalarText. */
+const unquote = (raw: string): string => {
   const value = raw.trim();
-  if (
-    value.length >= 2 &&
-    ((value.startsWith('"') && value.endsWith('"')) ||
-      (value.startsWith("'") && value.endsWith("'")))
-  )
+  if (value.length < 2) return value;
+  if (value.startsWith("'") && value.endsWith("'")) return value.slice(1, -1).replace(/''/g, "'");
+  if (!value.startsWith('"') || !value.endsWith('"')) return value;
+  try {
+    return String(JSON.parse(value));
+  } catch {
     return value.slice(1, -1);
-  return value;
+  }
 };
+
+/** Элементы списка `[a, "b, c"]`: запятая внутри кавычек список не делит, апостроф в слове — не кавычка. */
+const listItems = (inner: string): string[] =>
+  (inner.match(/\s*(?:"(?:[^"\\]|\\.)*"|'(?:[^']|'')*')\s*(?=,|$)|[^,]+/g) ?? [])
+    .map(unquote)
+    .filter((item) => item !== '');
 
 const LINK = /^\[\[([^[\]]+)\]\]$/;
 const NUMBER = /^-?\d+(\.\d+)?$/;
@@ -92,17 +100,7 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 export function parseScalar(raw: string): PropertyValue {
   const trimmed = raw.trim();
   if (trimmed.startsWith('[') && trimmed.endsWith(']') && !LINK.test(trimmed)) {
-    const inner = trimmed.slice(1, -1).trim();
-    return {
-      kind: 'list',
-      value:
-        inner === ''
-          ? []
-          : inner
-              .split(',')
-              .map(unquote)
-              .filter((item) => item !== ''),
-    };
+    return { kind: 'list', value: listItems(trimmed.slice(1, -1)) };
   }
   const value = unquote(trimmed);
   const link = LINK.exec(value);

@@ -8,11 +8,10 @@ export function createBoardReader(project: OpenProject): BoardReader {
   return async (boardId) => {
     const parsed = BoardIdSchema.safeParse(boardId);
     if (!parsed.success) return null;
-    const wasOpen = project.openBoardIds().includes(parsed.data);
     const stored = await project.openBoard(parsed.data);
     return {
       ...readBoardContent(stored.doc),
-      release: () => (wasOpen ? Promise.resolve() : project.closeBoard(parsed.data)),
+      release: () => project.closeBoard(parsed.data),
     };
   };
 }

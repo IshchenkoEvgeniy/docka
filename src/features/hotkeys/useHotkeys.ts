@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
-import { isEditableTarget, isModalOpen } from '../../ui';
+import { isClaimedKey, isEditableTarget, isModalOpen } from '../../ui';
 import { isMacPlatform } from './combo';
 import { findHotkey, parseHotkeys, type HotkeyDefinition } from './registry';
 
@@ -23,9 +23,17 @@ export function useHotkeys(
   useEffect(() => {
     if (!enabled) return undefined;
     const isMac = isMacPlatform();
+    const repeating = new Set(
+      parsed.flatMap(({ definition }) => (definition.repeats === true ? [definition.id] : [])),
+    );
     const onKeyDown = (event: KeyboardEvent): void => {
-      if (isEditableTarget(event.target) || isModalOpen()) return;
+      if (isEditableTarget(event.target) || isModalOpen() || isClaimedKey(event)) return;
       const id = findHotkey(parsed, event, isMac);
+      if (id !== null && event.repeat && !repeating.has(id)) {
+        // Удержание Ctrl+D плодило бы копии; действие браузера по этой клавише тоже не нужно.
+        event.preventDefault();
+        return;
+      }
       const handler = id === null ? undefined : handlersRef.current[id];
       if (handler === undefined || handler() === false) return;
       event.preventDefault();

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ComponentProps } from 'react';
 import type { BoardId } from '../../core';
 import { t } from '../../i18n';
 import { Button, cx } from '../../ui';
@@ -113,5 +113,18 @@ export function BoardTree({
         {t('templates.fromTemplate')}
       </Button>
     </nav>
+  );
+}
+
+/** Дерево с затемнением: на телефоне оно лежит поверх доски и закрывается касанием мимо. */
+export function TreeDrawer({
+  onClose,
+  ...tree
+}: ComponentProps<typeof BoardTree> & { readonly onClose: () => void }) {
+  return (
+    <>
+      <div className={styles.treeBackdrop} onPointerDown={onClose} />
+      <BoardTree {...tree} />
+    </>
   );
 }

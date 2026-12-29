@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import {
+  CONNECTION_ID_ATTRIBUTE,
   CONTROL_ATTRIBUTE,
   MIND_MAP_ARC_FRAME,
   mindMapArcFrames,
@@ -9,7 +10,7 @@ import {
 } from '../../canvas';
 import type { BoardElement, ElementId } from '../../core';
 import { t } from '../../i18n';
-import { Icon, inkColor } from '../../ui';
+import { cx, Icon, inkColor } from '../../ui';
 import type { BoardModel } from './model';
 import type { MindMapSnapshot } from './mindMapView';
 import { previewRect, type Preview } from './previewRect';
@@ -28,6 +29,7 @@ function useMindMapState(model: BoardModel) {
 /** Линии ветвей майнд-карт: под карточками, как стрелки (ADR 0011). */
 export function MindMapLines({ model }: { readonly model: BoardModel }) {
   const { elements, maps, rectOf } = useMindMapState(model);
+  const selection = useInteraction(model.interaction, (state) => state.connectionSelection);
   if (maps.forest.nodes.size === 0) return null;
   const branches = mindMapBranches(elements, rectOf);
   const arcs = mindMapArcFrames(elements, rectOf);
@@ -53,12 +55,15 @@ export function MindMapLines({ model }: { readonly model: BoardModel }) {
         </g>
       ))}
       {branches.map((branch) => (
-        <path
+        <g
           key={branch.childId}
-          className={styles.branch}
-          d={branch.path}
+          {...{ [CONNECTION_ID_ATTRIBUTE]: branch.childId }}
+          className={cx(selection.has(branch.childId) && styles.branchSelected)}
           style={{ color: inkColor(branch.color) }}
-        />
+        >
+          <path className={styles.branchHit} d={branch.path} />
+          <path className={styles.branch} d={branch.path} />
+        </g>
       ))}
     </svg>
   );

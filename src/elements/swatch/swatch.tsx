@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { CONTROL_ATTRIBUTE } from '../../canvas';
 import { t } from '../../i18n';
 import { cx } from '../../ui';
@@ -62,6 +62,19 @@ function SwatchEditor({
     if (normalized !== data.hex || name !== (data.name ?? ''))
       runtime.updateData(elementId, { hex: normalized, name: name.trim() });
   };
+  // Событие change приходит, когда окно выбора цвета закрыли: один выбор — один шаг отмены.
+  const pickerRef = useCallback(
+    (picker: HTMLInputElement | null) => {
+      const save = (): void => {
+        if (picker !== null) runtime.updateData(elementId, { hex: picker.value.toUpperCase() });
+      };
+      picker?.addEventListener('change', save);
+      return () => {
+        picker?.removeEventListener('change', save);
+      };
+    },
+    [runtime, elementId],
+  );
   const keys = (event: React.KeyboardEvent): void => {
     if (event.key === 'Enter' || event.key === 'Escape') {
       commit();
@@ -78,8 +91,8 @@ function SwatchEditor({
         value={normalizeHex(hex) ?? data.hex}
         onChange={(event) => {
           setHex(event.target.value.toUpperCase());
-          runtime.updateData(elementId, { hex: event.target.value.toUpperCase() });
         }}
+        ref={pickerRef}
       />
       <input
         {...control}
